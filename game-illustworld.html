@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>イラストワールド 特設サイト | DREM PLAY</title>
-<meta name="description" content="イラストの世界を自由に歩き回り、城壁・門・家・柵などを置いて自分だけの世界を作るビルドワールド。置物は3Dでも表示でき、モンスターとのバトルもあります。10言語対応。">
+<meta name="description" content="作りたいものを作って遊ぼう。イラストの世界を自由に歩き回り、城壁・門・家・柵などを置いて自分だけの世界を作るビルドワールド。置物はイラストと3Dから選べ、モンスターとのバトルもあります。10言語対応。">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:#0a1020; color:#16233f; overflow-x:hidden; }
@@ -20,6 +20,18 @@
   .secttl { text-align:center; padding:58px 20px 6px; color:#fff; }
   .secttl .kick { color:#7fd4ff; font-weight:900; letter-spacing:.45em; font-size:12px; }
   .secttl h2 { font-size:clamp(26px,6vw,42px); font-weight:900; margin-top:8px; }
+  .movies { max-width:1020px; margin:0 auto; padding:26px 20px 62px; display:flex; gap:26px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
+  .movies figure { text-align:center; }
+  .movies video { border-radius:16px; border:5px solid #fff; box-shadow:0 16px 36px rgba(0,0,0,.4); background:#000; }
+  .movies video.pc { width:min(560px,92vw); }
+  .movies video.phone { width:min(300px,80vw); }
+  .movies figcaption { color:#a9c3ee; font-weight:900; margin-top:10px; font-size:14.5px; }
+  .chars { max-width:1020px; margin:0 auto; padding:30px 20px 64px; display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:20px; }
+  .char { background:#eef3ff; border-radius:18px; padding:22px 18px 18px; text-align:center; box-shadow:0 14px 30px rgba(0,0,0,.3); }
+  .char img { height:190px; width:auto; max-width:100%; object-fit:contain; }
+  .char h3 { font-size:21px; font-weight:900; margin:10px 0 2px; }
+  .char .role { color:#2f6bff; font-weight:900; font-size:12.5px; letter-spacing:.15em; }
+  .char p { font-size:13.5px; line-height:1.8; margin-top:8px; text-align:left; }
   .band { padding:64px 20px; background:#eef3ff; }
   .band.alt { background:#12203c; color:#e6eeff; }
   .band .inner { max-width:1020px; margin:0 auto; display:flex; gap:36px; align-items:center; flex-wrap:wrap; }
@@ -32,6 +44,15 @@
   .band img.shot { flex:0 1 520px; width:min(520px,92vw); border-radius:16px; border:5px solid #fff; box-shadow:0 16px 36px rgba(10,20,40,.28); transform:rotate(1.6deg); }
   .band .inner.rev img.shot { transform:rotate(-1.6deg); }
   .band img.shot.phone { flex:0 1 300px; width:min(300px,80vw); }
+  .kakera { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
+  .kakera figure { text-align:center; }
+  .kakera img { height:150px; width:auto; }
+  .kakera figcaption { font-weight:900; margin-top:6px; font-size:14px; }
+  .steps { max-width:820px; margin:0 auto; padding:26px 20px 62px; display:grid; gap:16px; }
+  .step { background:#eef3ff; border-radius:16px; padding:18px 22px; box-shadow:0 10px 24px rgba(0,0,0,.25); display:flex; gap:16px; align-items:flex-start; }
+  .step .num { flex:0 0 auto; width:38px; height:38px; border-radius:50%; background:linear-gradient(90deg,#2f6bff,#3ec6ff); color:#fff; font-weight:900; font-size:19px; display:flex; align-items:center; justify-content:center; }
+  .step h3 { font-size:16.5px; font-weight:900; margin-bottom:4px; }
+  .step p { font-size:14px; line-height:1.8; }
   .feats { max-width:1020px; margin:0 auto; padding:30px 20px 64px; display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:20px; }
   .feat { background:#eef3ff; border-radius:18px; padding:22px 18px 18px; box-shadow:0 14px 30px rgba(0,0,0,.3); }
   .feat h3 { font-size:18px; font-weight:900; margin-bottom:8px; }
@@ -64,21 +85,48 @@
 <section class="hero">
   <span class="kicker">ビルドワールド</span>
   <h1>イラストワールド</h1>
-  <p class="catch">歩いて、置いて、作る世界。イラストの世界を自由に歩き回り、自分だけの世界を作るゲームです。</p>
+  <p class="catch">作りたいものを作って遊ぼう。イラストの世界を自由に歩き回り、自分だけの世界を作るゲームです。</p>
   <picture><source media="(orientation: portrait)" srcset="assets/games/hero_illustworld_tate.jpg"><img class="shot" src="assets/games/hero_illustworld_yoko.jpg" alt="イラストワールド"></picture>
 </section>
 
-<section class="band"><div class="inner rev"><div class="txt"><div class="kick">BUILD</div><h2>置くたびに、世界が広がっていく。</h2><p>城壁・門・家・柵・木・店など、置物は60種以上。人物やモンスターも置けます。置いた物はイラストと3Dを切り替えて表示でき、壁や柵は自動でまっすぐそろうので、誰でもズレずにきれいに作れます。建物には中に入れて、お店で買い物もできます。</p></div><img class="shot" src="assets/games/shot_illustworld_enclosure.jpg" alt="城壁と門で囲った世界"></div></section>
+<div class="secttl"><div class="kick">PR MOVIE</div><h2>プレイ動画</h2></div>
+<div class="movies">
+  <figure><video class="pc" src="assets/illustworld-pc.mp4" poster="assets/games/shot_illustworld_play.jpg" controls playsinline preload="metadata"></video><figcaption>💻 PCで撮った動画（言語の切り替え・お城とお店の中）</figcaption></figure>
+  <figure><video class="phone" src="assets/illustworld-phone.mp4" poster="assets/games/booth_illustworld.jpg" controls playsinline preload="metadata"></video><figcaption>📱 スマホで撮った動画（モンスターを置いてバトル）</figcaption></figure>
+</div>
 
-<section class="band alt"><div class="inner"><div class="txt"><div class="kick">PLAY</div><h2>作った世界で、そのまま冒険。</h2><p>置いたモンスターとはその場でバトル。倒しても1分で復活するので、何度でも戦えます。作り終わったら「遊ぶだけ版」（本編に同梱）でセーブを読むと、置く・消すボタンなしで、作った世界を歩いて遊ぶだけができます。</p></div><img class="shot phone" src="assets/games/shot_illustworld_play.jpg" alt="スマホで遊んでいる様子"></div></section>
+<div class="secttl"><div class="kick">CHARACTER</div><h2>キャラクター</h2></div>
+<div class="chars">
+  <div class="char">
+    <img src="assets/games/chara_illustworld_senshi.png" alt="戦士">
+    <h3>戦士</h3>
+    <div class="role">主人公</div>
+    <p>この世界を作るのも、作った世界を冒険するのもこの戦士。剣でモンスターと戦い、レベルを上げて強くなります。世界に置いた人物やモンスターと一緒に、自分の世界で暮らすように遊べます。</p>
+  </div>
+</div>
+
+<section class="band"><div class="inner rev"><div class="txt"><div class="kick">BUILD</div><h2>置くたびに、世界が広がっていく。</h2><p>城壁・門・家・柵・木・店など、置物は60種以上。人物やモンスターも置けます。置くときは、置物ごとにイラストと3Dから形を選べます。壁や柵は自動でまっすぐそろうので、誰でもズレずにきれいに作れます。建物には中に入れて、お店で買い物もできます。</p></div><img class="shot" src="assets/games/shot_illustworld_enclosure.jpg" alt="城壁と門で囲った世界"></div></section>
+
+<section class="band alt"><div class="inner"><div class="txt"><div class="kick">MOON FRAGMENTS</div><h2>月の欠片を集めると、力が手に入る。</h2><p>世界に置ける「月の欠片」は、魔法・力・才能の3種類。上を歩くと拾って、その場で力が手に入ります。欠片・魔法は月の魔法（全30種）のどれかを覚え、欠片・力は攻撃が1上がり、欠片・才能は才能の技を覚えます。自分の世界に欠片を置いて、拾って育てる楽しみ方もできます。モンスターを倒しても、月の魔法が手に入ることがあります。</p>
+<div class="kakera">
+  <figure><img src="assets/games/kakera_magic.png" alt="欠片・魔法"><figcaption>欠片・魔法</figcaption></figure>
+  <figure><img src="assets/games/kakera_power.png" alt="欠片・力"><figcaption>欠片・力</figcaption></figure>
+  <figure><img src="assets/games/kakera_talent.png" alt="欠片・才能"><figcaption>欠片・才能</figcaption></figure>
+</div></div></div></section>
+
+<section class="band"><div class="inner rev"><div class="txt"><div class="kick">PLAY</div><h2>作った世界で、そのまま冒険。</h2><p>置いたモンスターとはその場でバトル。倒しても1分で復活するので、何度でも戦えます。</p></div><img class="shot phone" src="assets/games/shot_illustworld_play.jpg" alt="スマホで遊んでいる様子"></div></section>
+
+<div class="secttl"><div class="kick">HOW TO PLAY ONLY</div><h2>作り終わったら、遊ぶだけ版で</h2></div>
+<div class="steps">
+  <div class="step"><div class="num">1</div><div><h3>本編で世界を作る</h3><p>本編のイラストワールドで、好きなだけ世界を作ります。</p></div></div>
+  <div class="step"><div class="num">2</div><div><h3>セーブを渡す</h3><p>作り終わったら「セーブを渡す」で、作った世界のセーブをファイルに残します。</p></div></div>
+  <div class="step"><div class="num">3</div><div><h3>遊ぶだけ版で読み込んで遊ぶ</h3><p>本編に入っている「遊ぶだけ版」を開いて「セーブを読む」でそのセーブを読み込むと、作った世界がそのまま出てきます。置く・消すボタンはないので、世界を壊さずに歩いて遊ぶだけができます。</p></div></div>
+</div>
+
+<section class="band alt"><div class="inner"><div class="txt"><div class="kick">LANGUAGE</div><h2>世界の言葉が、全部その言語になる。</h2><p>入り口で言語が選べます。日本語・英語・中国語（簡体字・繁体字）・韓国語・スペイン語・フランス語・ドイツ語・ポルトガル語・ロシア語の10言語対応。選んだ言語で、画面の文字はもちろん、アイテムや技の名前まで全部その言語になります。</p></div></div></section>
 
 <div class="secttl"><div class="kick">FEATURE</div><h2>特徴</h2></div>
 <div class="feats">
-  <div class="feat">
-    <div class="role">WORLD LANGUAGE</div>
-    <h3>10言語対応</h3>
-    <p>入り口で言語が選べます。日本語・英語・中国語（簡体字・繁体字）・韓国語・スペイン語・フランス語・ドイツ語・ポルトガル語・ロシア語。選んだ言語で、アイテムや技の名前まで全部その言語になります。</p>
-  </div>
   <div class="feat">
     <div class="role">PC CONTROLS</div>
     <h3>キーボードとマウスでも遊べる</h3>
