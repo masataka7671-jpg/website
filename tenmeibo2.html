@@ -817,8 +817,15 @@ body{top:0!important}
 .goog-te-gadget{color:#eef1f8!important;font-size:10px!important}
 .goog-te-gadget select{background:#171a26;color:#eef1f8;border:1px solid #33406b;border-radius:8px;padding:1px 2px;font-size:11px;max-width:110px}
 .goog-te-gadget .goog-te-combo{margin:0!important}
+@media (max-width:700px){
+  #lang-box{padding:8px 12px;cursor:pointer}
+  #lang-box .lbl::after{content:' 言語'}
+  #lang-box #google_translate_element{display:none}
+  #lang-box.open #google_translate_element{display:inline-block}
+}
 </style>
 <div id="lang-box"><span class="lbl">🌐</span><span id="google_translate_element"></span></div>
+<script>document.getElementById('lang-box').addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#google_translate_element'))return;this.classList.toggle('open');});</script>
 <script>
 (function(){try{
   var done=sessionStorage.getItem('gt_auto');
