@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>階段で地形が上がるジェネレーター</title>
+<meta name="claude:search" content="階段を作るたびに地形が隆起し、上がった台地の先にさらに階段と台地が続いていく3Dジェネレーター。直進・左折・右折で山道のように登り続ける。ボクセル風のブロック地形、ステップ式ピラミッドやゲームのダンジョンのような見た目。">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<style>
+:root{--bg:rgba(255,255,255,.92);--fg:#1e293b;--sub:#64748b;--line:#cbd5e1;--btn:#f59e0b;--btnfg:#1c1917;--btn2:#e2e8f0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:rgba(15,23,42,.9);--fg:#e2e8f0;--sub:#94a3b8;--line:#334155;--btn2:#334155}}
+:root[data-theme="dark"]{--bg:rgba(15,23,42,.9);--fg:#e2e8f0;--sub:#94a3b8;--line:#334155;--btn2:#334155}
+html,body{height:100%;margin:0;background:#cfe3f2;font-family:"Noto Sans JP",system-ui,sans-serif;color:var(--fg)}
+#view{position:absolute;inset:0}
+#panel{position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(330px,calc(100% - 20px));max-height:52%;overflow-y:auto;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:12px;backdrop-filter:blur(8px);font-size:13px}
+h1{font-size:14px;margin:0 0 8px}
+label{display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px;color:var(--sub);font-size:12px}
+input[type=range]{width:100%;accent-color:#f59e0b}
+select{background:var(--btn2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;background:var(--btn2);color:var(--fg)}
+button.main{background:var(--btn);color:var(--btnfg);width:100%;margin-top:8px;font-size:14px}
+.row{display:flex;gap:6px;margin-top:6px}.row button{flex:1}
+button:disabled{opacity:.5;cursor:default}
+#stat{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--sub);font-size:12px;line-height:1.6}
+#stat b{color:var(--fg)}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <h1>🪜 階段で地形が上がる</h1>
+  <label>段数 <b id="v-steps">6</b></label><input id="steps" type="range" min="2" max="12" value="6">
+  <label>1段の高さ <b id="v-rise">0.5</b></label><input id="rise" type="range" min="0.2" max="1.2" step="0.1" value="0.5">
+  <label>階段の幅 <b id="v-wid">3</b></label><input id="wid" type="range" min="1" max="7" step="2" value="3">
+  <label>台地の広さ <b id="v-plat">5</b></label><input id="plat" type="range" min="3" max="9" step="2" value="5">
+  <label>進む向き
+    <select id="turn"><option value="random">ランダム</option><option value="straight">直進</option><option value="left">左折</option><option value="right">右折</option></select>
+  </label>
+  <button class="main" id="go">⬆ 階段を作る（地形が上がる）</button>
+  <div class="row"><button id="go5">×5 続ける</button><button id="reset">最初から</button></div>
+  <label style="margin-top:8px"><span>カメラが登っていく</span><input type="checkbox" id="follow" checked></label>
+  <div id="stat"></div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var S={steps:6,rise:.5,wid:3,plat:5};
+['steps','rise','wid','plat'].forEach(function(k){$(k).oninput=function(){S[k]=parseFloat(this.value);$('v-'+k).textContent=this.value}});
+
+var view=$('view'),scene=new THREE.Scene();
+scene.background=new THREE.Color(0xcfe3f2);scene.fog=new THREE.Fog(0xcfe3f2,60,160);
+var cam=new THREE.PerspectiveCamera(45,1,.1,500);
+var ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;
+view.appendChild(ren.domElement);
+var ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b7a66,.75));
+var sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(18,30,12);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);var sc=sun.shadow.camera;sc.left=sc.bottom=-34;sc.right=sc.top=34;sc.far=120;
+scene.add(sun);scene.add(sun.target);
+
+var MAX=40000;
+var mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),MAX);
+mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;
+mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAX*3),3);
+scene.add(mesh);
+
+var cells,list,pathSet,cx,cz,dx,dz,h,segs,stairs,clock,focus=new THREE.Vector3(),busy=false;
+var dummy=new THREE.Object3D(),col=new THREE.Color();
+var stops=[[0,'#5a9e4b'],[6,'#8aa04a'],[12,'#8a7a60'],[20,'#9a9a9a'],[30,'#f4f6f8']].map(function(s){return[s[0],new THREE.Color(s[1])]});
+function colorFor(y,stair,c){
+  var a=stops[0];for(var i=1;i<stops.length;i++){if(y<=stops[i][0]){var t=(y-a[0])/(stops[i][0]-a[0]);col.copy(a[1]).lerp(stops[i][1],Math.max(0,t));return fin()}a=stops[i]}
+  col.copy(stops[stops.length-1][1]);return fin();
+  function fin(){var v=.93+((c.x*73+c.z*151)%11)/80;col.multiplyScalar(v);if(stair)col.lerp(new THREE.Color(0xffffff),.22);return col}
+}
+function hash(x,z){var n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
+function K(x,z){return x+','+z}
+function put(x,z,hh,stair,path,delay){
+  var k=K(x,z),c=cells.get(k);
+  if(!c){c={x:x,z:z,h:hh,cur:-4,t0:delay,stair:stair,path:path,i:list.length};cells.set(k,c);list.push(c)}
+  else{if(c.path&&!path)return;c.h=hh;c.stair=stair;c.path=path;c.t0=delay}
+  mesh.setColorAt(c.i,colorFor(c.h,c.stair,c));
+}
+function skirt(c0){
+  var R=4;
+  for(var a=-R;a<=R;a++)for(var b=-R;b<=R;b++){
+    var d=Math.hypot(a,b);if(d>R||d===0)continue;
+    var x=c0.x+a,z=c0.z+b,k=K(x,z);if(pathSet.has(k))continue;
+    var hh=c0.h-d*1.1+hash(x,z)*.8-.3;if(hh<-3)continue;
+    var ex=cells.get(k);if(ex&&ex.h>=hh)continue;
+    put(x,z,hh,false,false,c0.t0+d*.05);
+  }
+}
+function segment(ddx,ddz){
+  var half=(S.plat-1)/2,wh=(S.wid-1)/2,n=S.steps,px=-ddz,pz=ddx,out=[],i,j,a,b;
+  for(i=1;i<n;i++)for(j=-wh;j<=wh;j++)out.push({x:cx+ddx*(half+i)+px*j,z:cz+ddz*(half+i)+pz*j,h:h+i*S.rise,s:true,o:i});
+  for(a=-half;a<=half;a++)for(b=-half;b<=half;b++)out.push({x:cx+ddx*(2*half+n+a)+px*b,z:cz+ddz*(2*half+n+a)+pz*b,h:h+n*S.rise,s:false,o:n+Math.abs(a)*.3});
+  return{cells:out,ncx:cx+ddx*(2*half+n),ncz:cz+ddz*(2*half+n)};
+}
+function extend(){
+  if(list.length>MAX-1500){$('stat').insertAdjacentHTML('beforeend','<br>これ以上は作れません');return false}
+  var t=$('turn').value,opts={straight:[dx,dz],left:[dz,-dx],right:[-dz,dx]},order;
+  if(t==='random'){order=['straight','left','right'].sort(function(){return Math.random()-.5})}
+  else order=[t,'straight','left','right'];
+  var seg=null,dir;
+  for(var q=0;q<order.length&&!seg;q++){
+    var d=opts[order[q]],s=segment(d[0],d[1]);
+    if(!s.cells.some(function(c){return pathSet.has(K(c.x,c.z))})){seg=s;dir=d}
+  }
+  if(!seg){$('stat').insertAdjacentHTML('beforeend','<br>行き止まりです。「最初から」で作り直せます');return false}
+  var now=clock.getElapsedTime(),added=[];
+  seg.cells.forEach(function(c){pathSet.add(K(c.x,c.z));put(c.x,c.z,c.h,c.s,true,now+c.o*.14);added.push(cells.get(K(c.x,c.z)))});
+  added.forEach(skirt);
+  mesh.instanceColor.needsUpdate=true;
+  dx=dir[0];dz=dir[1];cx=seg.ncx;cz=seg.ncz;h+=S.steps*S.rise;segs++;stairs+=S.steps;
+  mesh.count=list.length;anim=true;
+  focus.set(cx,h,cz);updateStat();return true;
+}
+function plateau(){
+  var half=(S.plat-1)/2,now=clock.getElapsedTime();
+  for(var a=-half;a<=half;a++)for(var b=-half;b<=half;b++){pathSet.add(K(a,b));put(a,b,0,false,true,now+Math.hypot(a,b)*.05)}
+  for(var i=0;i<list.length;i++)if(list[i].path)skirt(list[i]);
+  mesh.instanceColor.needsUpdate=true;mesh.count=list.length;anim=true;
+}
+function reset(){
+  cells=new Map();list=[];pathSet=new Set();cx=cz=0;dx=0;dz=1;h=0;segs=0;stairs=0;
+  mesh.count=0;focus.set(0,0,0);ctl.target.set(0,0,0);cam.position.set(14,11,-14);
+  plateau();updateStat();
+}
+function updateStat(){$('stat').innerHTML='現在の標高 <b>'+h.toFixed(1)+'</b> ｜ 階段 <b>'+segs+'</b> 本（計 <b>'+stairs+'</b> 段）<br>ブロック数 <b>'+list.length.toLocaleString()+'</b>'}
+
+var anim=true;
+function frame(){
+  requestAnimationFrame(frame);
+  if(anim){
+    var t=clock.getElapsedTime(),moving=false;
+    for(var i=0;i<list.length;i++){
+      var c=list[i];
+      if(t>=c.t0&&Math.abs(c.h-c.cur)>.002){c.cur+=(c.h-c.cur)*.14;moving=true}
+      else if(t<c.t0)moving=true;
+      dummy.position.set(c.x,(c.cur-4)/2,c.z);dummy.scale.set(1,Math.max(c.cur+4,.001),1);dummy.updateMatrix();
+      mesh.setMatrixAt(i,dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate=true;if(!moving)anim=false;
+  }
+  if($('follow').checked){
+    var d=focus.clone().sub(ctl.target).multiplyScalar(.04);ctl.target.add(d);cam.position.add(d);
+    sun.target.position.copy(ctl.target);sun.position.copy(ctl.target).add(new THREE.Vector3(18,30,12));
+  }
+  ctl.update();ren.render(scene,cam);
+}
+function resize(){var w=view.clientWidth,hh=view.clientHeight;ren.setSize(w,hh);cam.aspect=w/hh;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);
+
+$('go').onclick=function(){extend()};
+$('go5').onclick=function(){
+  if(busy)return;busy=true;$('go5').disabled=true;var n=0;
+  var iv=setInterval(function(){if(!extend()||++n>=5){clearInterval(iv);busy=false;$('go5').disabled=false}},900);
+};
+$('reset').onclick=reset;
+
+window.__exportGLB=function(name){
+  return new Promise(function(res,rej){
+    try{
+      var pos=[],nor=[],col=[],idx=[],tmpC=new THREE.Color();
+      for(var i=0;i<list.length;i++){
+        var c=list[i],hgt=c.h+4;
+        if(hgt<=0.01)continue;
+        var g=new THREE.BoxGeometry(1,hgt,1);
+        g.translate(c.x,hgt/2,c.z);
+        mesh.getColorAt(i,tmpC);
+        var p=g.attributes.position,n=g.attributes.normal,ix=g.index,base=pos.length/3;
+        for(var v=0;v<p.count;v++){pos.push(p.getX(v),p.getY(v),p.getZ(v));nor.push(n.getX(v),n.getY(v),n.getZ(v));col.push(tmpC.r,tmpC.g,tmpC.b)}
+        for(var v2=0;v2<ix.count;v2++)idx.push(ix.getX(v2)+base);
+        g.dispose();
+      }
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+      geo.setIndex(idx);
+      var m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));
+      new THREE.GLTFExporter().parse(m,function(buf){
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'}));
+        a.download=name;a.click();res(list.length);
+      },{binary:true});
+    }catch(e){rej(e)}
+  });
+};
+clock=new THREE.Clock();resize();reset();frame();
+})();
+</script>
+</body>
+</html>
