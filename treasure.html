@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30種類 宝箱 3Dジェネレーター（凝った個別造形・角丸）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/draco_encoder.js" defer></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    canvas { display: block; outline: none; }
+    input[type="range"] { accent-color: #f59e0b; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
+  <div class="flex flex-col lg:flex-row min-h-screen lg:h-screen w-full lg:overflow-hidden">
+    <!-- 左コントロールパネル -->
+    <aside class="w-full lg:w-[410px] xl:w-[440px] shrink-0 bg-slate-900/95 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:h-full z-20 shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-bold text-lg shrink-0">
+            💎
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold tracking-tight text-white truncate">30種類 宝箱 3Dジェネレーター</h1>
+            <p class="text-[11px] text-slate-400 truncate">全30種別造形・開閉でお宝が出現（丁寧な角丸）</p>
+          </div>
+        </div>
+        <button id="btn-toggle-open" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition shrink-0">
+          🔓 開ける
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- 1. 宝箱カタログ (30種類) -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              1. 宝箱カタログ（全30種類）
+            </h2>
+            <span id="current-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">
+              #01
+            </span>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button data-cat="all" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 text-slate-950 transition">すべて (30)</button>
+            <button data-cat="pirate" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:text-white transition">海賊・冒険</button>
+            <button data-cat="royal" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:text-white transition">王室・歴史</button>
+            <button data-cat="japanese" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:text-white transition">和風・東洋</button>
+            <button data-cat="ancient" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:text-white transition">古代・神話</button>
+            <button data-cat="fantasy" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:text-white transition">ファンタジー</button>
+          </div>
+
+          <div id="catalog-grid" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- 2. 大きさ・角丸調整 -->
+        <section class="space-y-3 pt-2 border-t border-slate-800/80">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              2. 大きさ・角丸調整
+            </h2>
+            <button id="btn-reset-size" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              ↺ 初期化
+            </button>
+          </div>
+
+          <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">全体の大きさ</span>
+                <span id="val-scale" class="font-mono text-amber-400">1.00x</span>
+              </div>
+              <input id="slider-scale" type="range" min="0.5" max="2.5" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">角丸の丁寧さ（丸み強度）</span>
+                <span id="val-round" class="font-mono text-emerald-400">1.20x</span>
+              </div>
+              <input id="slider-round" type="range" min="0.4" max="2.0" step="0.1" value="1.2" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. カラーカスタマイズ -->
+        <section class="space-y-3 pt-2 border-t border-slate-800/80">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              3. カラー変更
+            </h2>
+            <button id="btn-reset-color" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+              ↺ 標準色に戻す
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+            <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+              <span class="text-[10px] text-slate-300">本体色</span>
+              <input id="color-primary" type="color" value="#78350f" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+            <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+              <span class="text-[10px] text-slate-300">金具・縁色</span>
+              <input id="color-metal" type="color" value="#f59e0b" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+            <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+              <span class="text-[10px] text-slate-300">お宝アクセント</span>
+              <input id="color-treasure" type="color" value="#ef4444" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. 環境・Draco圧縮＆書き出し -->
+        <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+            4. 表示・Draco圧縮＆3D書き出し
+          </h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-lighting" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+              ☀️ 昼間モード
+            </button>
+            <button id="btn-wireframe" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              🕸️ ワイヤーOFF
+            </button>
+          </div>
+
+          <!-- Draco 圧縮設定パネル -->
+          <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="chk-draco-glb" class="flex items-center gap-2 text-xs font-semibold text-emerald-300 cursor-pointer select-none">
+                <input id="chk-draco-glb" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-500 cursor-pointer" />
+                <span>🗜️ GLBにDraco圧縮を適用</span>
+              </label>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">KHR_draco</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400 shrink-0">圧縮プリセット</span>
+              <select id="select-draco-preset" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-amber-400">
+                <option value="balanced" selected>バランス (Edgebreaker Lv.5)</option>
+                <option value="max">最高圧縮 (Edgebreaker Lv.0 / 軽量重視)</option>
+                <option value="fast">高速デコード (Sequential Lv.10)</option>
+              </select>
+            </div>
+
+            <div id="draco-stats" class="text-[11px] font-mono text-slate-400 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 truncate">
+              Draco準備完了（GLB/DRC書き出しで圧縮率表示）
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-export-glb" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              📦 GLB 保存
+            </button>
+            <button id="btn-export-drc" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              🗜️ DRC 保存
+            </button>
+            <button id="btn-export-obj" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+              📄 OBJ 保存
+            </button>
+          </div>
+
+          <!-- Draco / GLB 読み込み検証 -->
+          <div class="flex gap-2">
+            <input id="input-import-model" type="file" accept=".glb,.gltf,.drc" class="hidden" />
+            <button id="btn-import-model" class="flex-1 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+              📂 Draco / GLB 読込検証
+            </button>
+            <button id="btn-restore-chest" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition">
+              ↩️ 宝箱に戻る
+            </button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 右3Dビューポート -->
+    <main class="relative flex-1 h-[58vh] lg:h-full bg-slate-950 overflow-hidden">
+      <div id="viewport-container" class="w-full h-full"></div>
+
+      <!-- 上部HUD -->
+      <div class="pointer-events-none absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-2">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-4 py-2.5 shadow-xl max-w-md">
+          <div class="flex items-center gap-2">
+            <span id="hud-icon" class="text-lg">🏴‍☠️</span>
+            <span id="hud-title" class="text-sm font-bold text-white">海賊の鉄鋲アーチ宝箱</span>
+            <span id="hud-state" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              🔒 閉じています
+            </span>
+          </div>
+          <p id="hud-desc" class="text-xs text-slate-400 mt-1">湾曲板蓋と鉄帯・髑髏紋章の王道海賊チェスト</p>
+          <p id="hud-treasure" class="text-xs text-amber-300 font-medium mt-1">✨ 中のお宝：金貨の山・ルビー・宝の地図</p>
+        </div>
+
+        <button id="btn-viewport-open" class="pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500/95 hover:bg-amber-400 text-slate-950 shadow-xl transition">
+          🔓 クリックで開ける / 閉じる
+        </button>
+      </div>
+
+      <!-- 下部操作ヒント -->
+      <div class="pointer-events-none absolute bottom-4 left-4 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 text-[11px] text-slate-400">
+        宝箱をクリック または Spaceキーで開閉 ｜ ドラッグで回転・ズーム
+      </div>
+
+      <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { DRACOExporter } from 'three/addons/exporters/DRACOExporter.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    // ==========================================
+    // 30種類の宝箱カタログ（すべて異なる造形・異なるお宝）
+    // ==========================================
+    const CHEST_CATALOG = [
+      // 海賊・冒険 (6)
+      { id: 'pirate-arch', cat: 'pirate', icon: '🏴‍☠️', name: '海賊の鉄鋲アーチ宝箱', desc: '湾曲板蓋と鉄帯・鋲打ちの王道海賊チェスト', treasure: '金貨の山・ルビー・宝の地図', colors: ['#78350f', '#334155', '#ef4444'] },
+      { id: 'captain-coffer', cat: 'pirate', icon: '🧭', name: '船長の真鍮装飾コファー', desc: '段付き蓋と真鍮コーナー金具・縄取っ手の航海箱', treasure: '真鍮の羅針盤・金の延べ棒・真珠', colors: ['#5c2d16', '#eab308', '#38bdf8'] },
+      { id: 'sunken-barnacle', cat: 'pirate', icon: '🐚', name: '沈没船の珊瑚＆貝殻箱', desc: '流木板に珊瑚とフジツボが宿る海底の宝箱', treasure: '大粒の輝く真珠貝・珊瑚の冠', colors: ['#475569', '#0d9488', '#f472b6'] },
+      { id: 'smuggler-trunk', cat: 'pirate', icon: '🧳', name: '密輸人の革ベルトトランク', desc: '丸みのある革帯とバックル錠が並ぶ旅行鞄型宝箱', treasure: '銀塊・エメラルド指輪・懐中時計', colors: ['#451a03', '#b45309', '#10b981'] },
+      { id: 'guild-supply', cat: 'pirate', icon: '⚔️', name: '冒険者ギルドの補給箱', desc: '頑丈な樫板に盾紋章と鉄枠を組んだギルド箱', treasure: '回復ポーション瓶・短剣・金貨', colors: ['#854d0e', '#64748b', '#ef4444'] },
+      { id: 'caravan-spice', cat: 'pirate', icon: '🐪', name: '砂漠のキャラバン細工箱', desc: '透かし格子と真鍮鋲を飾った異国情緒の木箱', treasure: '魔法の黄金ランプ・琥珀・香辛料壺', colors: ['#9a3412', '#f59e0b', '#fbbf24'] },
+
+      // 王室・歴史 (6)
+      { id: 'royal-crown', cat: 'royal', icon: '👑', name: '王家の紅天鵞絨王冠箱', desc: '深紅ベルベットと純金装飾が輝く王室戴冠箱', treasure: '宝石付き黄金王冠・王笏・聖杯', colors: ['#7f1d1d', '#f59e0b', '#38bdf8'] },
+      { id: 'victorian-jewel', cat: 'royal', icon: '💍', name: 'ヴィクトリア朝の八角宝石匣', desc: '八角形の紫檀に象牙象嵌を施した貴婦人の宝石箱', treasure: 'ダイヤのティアラ・真珠首飾り', colors: ['#4c1d95', '#e2e8f0', '#ec4899'] },
+      { id: 'templar-reliquary', cat: 'royal', icon: '⛪', name: '中世騎士団の聖遺物箱', desc: '切妻屋根型の黄金シャッセ（聖遺物匣）', treasure: '黄金十字架・聖なる光の宝珠', colors: ['#fef3c7', '#d97706', '#38bdf8'] },
+      { id: 'banker-strongbox', cat: 'royal', icon: '🏦', name: '大商人の鋼鉄金庫箱', desc: '円形ダイヤル錠と重厚なリベット鋼板の金庫', treasure: '純金インゴット・大粒ダイヤモンド', colors: ['#334155', '#94a3b8', '#38bdf8'] },
+      { id: 'cassone-art', cat: 'royal', icon: '🦁', name: 'ルネサンスの獅子脚カッソーネ', desc: '彫刻脚と浮き彫りパネルを備えたイタリア婚礼箱', treasure: '金貨メダル・彩色写本・カメオ', colors: ['#713f12', '#d97706', '#dc2626'] },
+      { id: 'cathedral-coffer', cat: 'royal', icon: '🕊️', name: '大聖堂の白大理石奉献箱', desc: '白大理石とステンドグラス嵌め込みの奉献箱', treasure: '黄金の香炉・サファイアの聖杯', colors: ['#f1f5f9', '#eab308', '#2563eb'] },
+
+      // 和風・東洋 (6)
+      { id: 'senryo-bako', cat: 'japanese', icon: '🪙', name: '江戸の千両箱（欅・鉄金具）', desc: '欅板に黒鉄の隅金具と掛け金を付けた時代劇の千両箱', treasure: '山積みの大判・小判', colors: ['#92400e', '#1e293b', '#facc15'] },
+      { id: 'samurai-urushi', cat: 'japanese', icon: '🏯', name: '戦国武将の黒漆家紋箱', desc: '艶やかな黒漆に金蒔絵と朱色組紐を結んだ軍用箱', treasure: '翡翠の勾玉・金の兜飾り・巻物', colors: ['#18181b', '#eab308', '#10b981'] },
+      { id: 'raden-box', cat: 'japanese', icon: '🌸', name: '京都の六角螺鈿細工箱', desc: '藍漆の六角箱に真珠母貝の螺鈿が煌めく京小箱', treasure: '桜のかんざし・翡翠指輪・真珠', colors: ['#1e1b4b', '#a5f3fc', '#f472b6'] },
+      { id: 'shinobi-karakuri', cat: 'japanese', icon: '🥷', name: '忍者のからくり秘密箱', desc: '寄木細工の幾何学ブロックが噛み合う仕掛け箱', treasure: '黄金の手裏剣・苦無・秘伝書', colors: ['#78350f', '#d97706', '#e2e8f0'] },
+      { id: 'paulownia-tea', cat: 'japanese', icon: '🍵', name: '茶室の桐箱（紫組紐付き）', desc: '優しい白木桐材に丸みを持たせ紫紐を掛けた茶道具箱', treasure: '金縁の茶碗・茶筅・棗', colors: ['#fef3c7', '#7e22ce', '#22c55e'] },
+      { id: 'tamatebako', cat: 'japanese', icon: '🐢', name: '龍宮城の朱漆玉手箱', desc: '朱漆と金波文様の二段重に珊瑚を飾った玉手箱', treasure: '光を放つ龍宮の宝玉・珊瑚枝', colors: ['#dc2626', '#fbbf24', '#38bdf8'] },
+
+      // 古代・神話 (6)
+      { id: 'pharaoh-ankh', cat: 'ancient', icon: '🏺', name: 'ファラオのラピス黄金箱', desc: '台形石棺型の蒼金装飾にアンク紋章を掲げた王墓箱', treasure: '黄金のアンク・スカラベ・宝石壺', colors: ['#1d4ed8', '#fbbf24', '#2dd4bf'] },
+      { id: 'viking-rune', cat: 'ancient', icon: '🛡️', name: 'ヴァイキングの龍首ルーン箱', desc: '龍頭飾りとルーン刻板を備えた北方戦士の樫箱', treasure: '黄金の角杯・ルーン石・銀腕輪', colors: ['#57534e', '#94a3b8', '#f59e0b'] },
+      { id: 'celtic-knot', cat: 'ancient', icon: '☘️', name: 'ケルト結界の苔石箱', desc: '深い緑苔と金組紐文様を刻んだドルイドの石箱', treasure: '輝くエメラルドの聖印・銀の首環', colors: ['#4d7c0f', '#eab308', '#34d399'] },
+      { id: 'greek-marble', cat: 'ancient', icon: '🏛️', name: '神殿のギリシャ大理石箱', desc: '溝彫り円柱と三角破風を備えたアテネの神殿箱', treasure: '黄金の月桂冠・竪琴・黒絵壺', colors: ['#f8fafc', '#d97706', '#f59e0b'] },
+      { id: 'aztec-sun', cat: 'ancient', icon: '☀️', name: 'アステカ太陽の黒曜石箱', desc: '階段状ピラミッド蓋と太陽円盤錠の古代石箱', treasure: '太陽の黄金円盤・翡翠の豹像', colors: ['#1e293b', '#f59e0b', '#10b981'] },
+      { id: 'roman-porphyry', cat: 'ancient', icon: '🦅', name: 'ローマ皇帝の紫斑岩箱', desc: '帝政紫の石材に青銅の鷲紋章を据えた元老院箱', treasure: '皇帝の金冠・デナリウス銀貨・勅書', colors: ['#581c87', '#b45309', '#fde047'] },
+
+      // ファンタジー (6)
+      { id: 'elven-crystal', cat: 'fantasy', icon: '🌿', name: 'エルフの森の白銀結晶箱', desc: '葉脈銀細工と象牙板が優雅にカーブする森の宝匣', treasure: '浮遊する蒼いマナ結晶群・月長石', colors: ['#e2e8f0', '#94a3b8', '#38bdf8'] },
+      { id: 'dwarf-forge', cat: 'fantasy', icon: '⚒️', name: 'ドワーフ鍛冶炉の溶岩鉄箱', desc: '重厚な黒鉄と青銅に溶岩ルーンが脈打つ炉の宝箱', treasure: 'ミスリルインゴット・炎のルビー・戦槌', colors: ['#27272a', '#b45309', '#f97316'] },
+      { id: 'steampunk-gear', cat: 'fantasy', icon: '⚙️', name: 'スチームパンクの歯車箱', desc: '回転する真鍮歯車と圧力計が付いた機関士の宝箱', treasure: '発光エーテル炉心・真鍮天球儀', colors: ['#7c2d12', '#d97706', '#22d3ee'] },
+      { id: 'dragon-scale', cat: 'fantasy', icon: '🐉', name: '紅蓮竜の鱗＆角宝箱', desc: '重なり合う竜鱗装甲と湾曲角を持つドラゴンの宝庫', treasure: '輝く竜の卵・大粒ルビーの群れ', colors: ['#991b1b', '#f59e0b', '#fb7185'] },
+      { id: 'celestial-star', cat: 'fantasy', icon: '🌌', name: '星界のプラネタリウム箱', desc: '夜空色の八角箱に天球リングが巡る占星術師の箱', treasure: '浮遊する星の宝珠・三日月の杖頭', colors: ['#1e1b4b', '#eab308', '#fde047'] },
+      { id: 'mimic-chest', cat: 'fantasy', icon: '👾', name: '悪戯ミミック宝箱（牙と目玉）', desc: '蓋を開けると鋭い牙と光る目玉・長い舌が覗く魔物箱', treasure: '呪いの紫魂石・散らばった金貨', colors: ['#78350f', '#475569', '#a855f7'] }
+    ];
+
+    const state = {
+      selectedId: CHEST_CATALOG[0].id,
+      activeCat: 'all',
+      isOpen: false,
+      openProgress: 0,
+      scale: 1.0,
+      roundScale: 1.2,
+      colorCustom: false,
+      primaryColor: '#78350f',
+      metalColor: '#334155',
+      treasureColor: '#ef4444',
+      lighting: 'day',
+      wireframe: false,
+      chestRoot: null,
+      lidPivot: null,
+      treasureGroup: null,
+      sparkles: [],
+      treasureLight: null,
+      mimicEye: null,
+      externalRoot: null,
+      isExternalPreview: false
+    };
+
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-600/60 text-emerald-200'
+        : type === 'error'
+          ? 'bg-rose-950/95 border-rose-600/60 text-rose-200'
+          : 'bg-slate-900/95 border-slate-700 text-slate-100';
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl backdrop-blur-md transition-all duration-300 ${cls}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2200);
+    }
+
+    // ==========================================
+    // Three.js シーン構築
+    // ==========================================
+    const viewport = document.getElementById('viewport-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, viewport.clientWidth / viewport.clientHeight, 0.1, 200);
+    camera.position.set(2.9, 2.35, 3.6);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewport.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 0.72, 0);
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.2);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.3);
+    sunLight.position.set(5, 8, 6);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 0.5;
+    sunLight.shadow.camera.far = 30;
+    const sc = 4;
+    sunLight.shadow.camera.left = -sc;
+    sunLight.shadow.camera.right = sc;
+    sunLight.shadow.camera.top = sc;
+    sunLight.shadow.camera.bottom = -sc;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.7);
+    fillLight.position.set(-5, 4, -4);
+    scene.add(fillLight);
+
+    // 展示台座（角丸円形ステージ）
+    const stageMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.15 });
+    const stageMesh = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.5, 0.18, 48), stageMat);
+    stageMesh.position.y = -0.09;
+    stageMesh.receiveShadow = true;
+    scene.add(stageMesh);
+
+    const rimMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(3.22, 0.04, 12, 48),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.35 })
+    );
+    rimMesh.rotation.x = Math.PI / 2;
+    rimMesh.position.y = 0.0;
+    scene.add(rimMesh);
+
+    // ==========================================
+    // 丁寧な角丸ジオメトリビルダー
+    // ==========================================
+    const geoCache = new Map();
+    function getRoundedBoxGeo(w, h, d, r = 0.04) {
+      const rad = Math.min(r * state.roundScale, w * 0.45, h * 0.45, d * 0.45);
+      if (rad <= 0.002) return new THREE.BoxGeometry(w, h, d);
+      const key = `${w.toFixed(3)}_${h.toFixed(3)}_${d.toFixed(3)}_${rad.toFixed(3)}`;
+      if (geoCache.has(key)) return geoCache.get(key);
+      const wi = Math.max(0.002, w - rad * 2);
+      const hi = Math.max(0.002, h - rad * 2);
+      const di = Math.max(0.002, d - rad * 2);
+      const hw = wi / 2, hh = hi / 2;
+      const sh = new THREE.Shape();
+      sh.moveTo(-hw, -hh); sh.lineTo(hw, -hh); sh.lineTo(hw, hh); sh.lineTo(-hw, hh); sh.closePath();
+      const geo = new THREE.ExtrudeGeometry(sh, {
+        depth: di,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: rad,
+        bevelThickness: rad,
+        curveSegments: 6
+      });
+      geo.center();
+      geo.computeVertexNormals();
+      geoCache.set(key, geo);
+      return geo;
+    }
+
+    function addRB(parent, w, h, d, x, y, z, mat, r = 0.035, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(getRoundedBoxGeo(w, h, d, r), mat);
+      m.position.set(x, y, z);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addCyl(parent, rT, rB, h, segs, x, y, z, mat, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, segs), mat);
+      m.position.set(x, y, z);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addSph(parent, r, x, y, z, mat, sx = 1, sy = 1, sz = 1) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addGem(parent, r, x, y, z, mat, sy = 1.35) {
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(r, 0), mat);
+      m.position.set(x, y, z);
+      m.scale.y = sy;
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    // ==========================================
+    // 30種：個別スペック（本体形状・蓋・脚・錠・装飾・お宝をすべて別々に組合せ）
+    // ==========================================
+    const SPEC = {
+      'pirate-arch':{lid:'arch',feet:'block',trim:'corners',lock:'plate',deco:['studs','skull'],tr:['coins','chalice']},
+      'captain-coffer':{W:1.7,H:.7,D:1,lid:'step',feet:'ball',trim:'corners',lock:'ring',deco:['handles','rope'],tr:['ingots','armillary']},
+      'sunken-barnacle':{lid:'arch',feet:'none',trim:'bands',lock:'plate',deco:['coral','shells'],tr:['pearls']},
+      'smuggler-trunk':{W:1.55,H:.78,lid:'dome',feet:'block',trim:'plain',lock:'buckle',deco:['straps'],tr:['ingots','ring']},
+      'guild-supply':{lid:'flat',feet:'block',trim:'corners',lock:'shield',deco:['studs'],tr:['potions','sword']},
+      'caravan-spice':{lid:'dome',feet:'bun',trim:'plain',lock:'plate',deco:['lattice'],tr:['lamp','coins']},
+      'royal-crown':{lid:'arch',feet:'lion',trim:'corners',lock:'plate',deco:['medals','crownTop'],tr:['crown','chalice'],inner:0x991b1b},
+      'victorian-jewel':{poly:8,H:.65,lid:'polydome',feet:'bun',trim:'plain',lock:'none',deco:['diamonds'],tr:['tiara','pearls'],inner:0x6d28d9},
+      'templar-reliquary':{lid:'gable',feet:'block',trim:'corners',lock:'plate',deco:['cross'],tr:['cross','orb']},
+      'banker-strongbox':{lid:'flat',feet:'block',trim:'corners',lock:'dial',deco:['rivets'],tr:['ingots','crystals'],inner:0x1e293b},
+      'cassone-art':{lid:'step',feet:'lion',trim:'plain',lock:'plate',deco:['medals'],tr:['coins','scroll']},
+      'cathedral-coffer':{lid:'gable',feet:'ball',trim:'corners',lock:'none',deco:['glass','columns'],tr:['chalice','orb']},
+      'senryo-bako':{W:1.35,H:.62,D:.9,lid:'flat',feet:'none',trim:'jp',lock:'plate',deco:['rope'],tr:['koban'],inner:0x451a03},
+      'samurai-urushi':{lid:'flat',feet:'block',trim:'jp',lock:'none',deco:['kamon','tassel'],tr:['scroll']},
+      'raden-box':{poly:6,H:.65,lid:'polydome',feet:'bun',trim:'plain',lock:'none',deco:['sakura'],tr:['pearls','ring'],inner:0x312e81},
+      'shinobi-karakuri':{lid:'flat',feet:'none',trim:'plain',lock:'none',deco:['puzzle'],tr:['sword','scroll']},
+      'paulownia-tea':{W:1.25,H:.78,D:1,lid:'flat',feet:'none',trim:'plain',lock:'none',deco:['cord'],tr:['tea'],inner:0xfef3c7},
+      'tamatebako':{lid:'step',feet:'bun',trim:'jp',lock:'none',deco:['waves','coral'],tr:['orb','crystals']},
+      'pharaoh-ankh':{lid:'pyr',feet:'block',trim:'corners',lock:'none',deco:['ankh','stripes'],tr:['scarab','chalice']},
+      'viking-rune':{W:1.9,H:.7,D:.95,lid:'arch',feet:'block',trim:'bands',lock:'plate',deco:['horns','runes'],tr:['horn','coins']},
+      'celtic-knot':{lid:'dome',feet:'bun',trim:'plain',lock:'none',deco:['moss','knots'],tr:['crystals','ring']},
+      'greek-marble':{lid:'gable',feet:'block',trim:'plain',lock:'none',deco:['columns'],tr:['laurel','chalice']},
+      'aztec-sun':{lid:'zig',feet:'block',trim:'corners',lock:'none',deco:['sun'],tr:['egg','coins']},
+      'roman-porphyry':{lid:'flat',feet:'lion',trim:'corners',lock:'none',deco:['eagle'],tr:['crown','coins']},
+      'elven-crystal':{lid:'arch',feet:'none',trim:'plain',lock:'none',deco:['leaves'],tr:['crystals','orb'],inner:0x0f766e},
+      'dwarf-forge':{lid:'flat',feet:'block',trim:'corners',lock:'none',deco:['lava','rivets'],tr:['ingots','sword'],inner:0x431407},
+      'steampunk-gear':{lid:'dome',feet:'ball',trim:'bands',lock:'none',deco:['gears'],tr:['armillary','orb']},
+      'dragon-scale':{lid:'arch',feet:'lion',trim:'plain',lock:'none',deco:['scales','horns2'],tr:['egg','coins'],inner:0x450a0a},
+      'celestial-star':{poly:8,H:.65,lid:'polydome',feet:'ball',trim:'plain',lock:'none',deco:['stars'],tr:['orb','armillary'],inner:0x1e1b4b},
+      'mimic-chest':{lid:'arch',feet:'lion',trim:'corners',lock:'none',deco:['teeth'],tr:['coins','crystals'],inner:0x4c0519}
+    };
+
+    // 中空の角丸ボックス本体
+    function buildHollowBox(parent, W, H, D, wallT, bodyMat, trimMat, innerMat, cornerPosts = true) {
+      addRB(parent, W, wallT, D, 0, wallT / 2, 0, bodyMat, 0.03);
+      addRB(parent, W - wallT * 2.1, 0.04, D - wallT * 2.1, 0, wallT + 0.02, 0, innerMat, 0.015);
+      addRB(parent, W, H, wallT, 0, H / 2, D / 2 - wallT / 2, bodyMat, 0.03);
+      addRB(parent, W, H, wallT, 0, H / 2, -D / 2 + wallT / 2, bodyMat, 0.03);
+      addRB(parent, wallT, H, D - wallT * 1.4, -W / 2 + wallT / 2, H / 2, 0, bodyMat, 0.03);
+      addRB(parent, wallT, H, D - wallT * 1.4, W / 2 - wallT / 2, H / 2, 0, bodyMat, 0.03);
+      if (cornerPosts) for (const sx of [-1, 1]) for (const sz of [-1, 1])
+        addRB(parent, wallT * 1.35, H + 0.02, wallT * 1.35, sx * (W / 2 - wallT * 0.4), H / 2, sz * (D / 2 - wallT * 0.4), trimMat, 0.03);
+    }
+
+    function buildChest(cfg) {
+      const root = new THREE.Group();
+      state.sparkles = []; state.mimicEye = null; state.spin = [];
+      const sp = SPEC[cfg.id] || SPEC['pirate-arch'];
+      const night = state.lighting === 'night', wf = state.wireframe;
+      const [cP, cM, cT] = state.colorCustom ? [state.primaryColor, state.metalColor, state.treasureColor] : cfg.colors;
+      const tint = (h, dl) => new THREE.Color(h).offsetHSL(0, 0, dl);
+      const mk = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, metalness: .12, wireframe: wf, side: THREE.DoubleSide, ...o });
+      const glow = (c, k = .45) => mk(c, { emissive: c, emissiveIntensity: night ? k * 3.3 : k, roughness: .15, metalness: .25 });
+      const M = {
+        body: mk(cP, { roughness: .68, metalness: .1 }), dark: mk(tint(cP, -.1), { roughness: .72 }), light: mk(tint(cP, .12)),
+        metal: mk(cM, { metalness: .82, roughness: .28 }), gold: mk(0xfbbf24, { metalness: .88, roughness: .22 }),
+        silver: mk(0xe2e8f0, { metalness: .85, roughness: .22 }), inner: mk(sp.inner || 0x7f1d1d, { roughness: .92 }),
+        gem: glow(cT), alt: glow(0x38bdf8, .4), white: mk(0xf8fafc, { roughness: .3 }), red: mk(0xdc2626, { roughness: .5 }),
+        black: mk(0x111827, { roughness: .4 }), green: mk(0x4d7c0f, { roughness: .9 }), cord: mk(0xd6b98c, { roughness: .9 })
+      };
+      const poly = sp.poly, W = sp.W || 1.65, H = sp.H || .72;
+      const R = .76, D = poly ? 2 * R * Math.cos(Math.PI / poly) : (sp.D || 1.05), wt = .09;
+      const lid = new THREE.Group();
+      lid.position.set(0, H, -D / 2 + .04);
+      const zf = D / 2 + .04;       // 正面の z
+      const tg = new THREE.Group(); tg.position.set(0, .18, 0);
+      const RB = (p, w, h, d, x, y, z, m, r, rx, ry, rz) => addRB(p, w, h, d, x, y, z, m, r, rx, ry, rz);
+
+      // ---------- 本体 ----------
+      if (poly) {
+        const n = poly, r = R * Math.cos(Math.PI / n);
+        addCyl(root, R, R * .95, .1, n, 0, .05, 0, M.body);
+        addCyl(root, R * .84, R * .84, .04, n, 0, .11, 0, M.inner);
+        for (let i = 0; i < n; i++) {
+          const a = (i + .5) * 2 * Math.PI / n, b = i * 2 * Math.PI / n;
+          RB(root, 2 * R * Math.sin(Math.PI / n), H - .08, wt, Math.sin(a) * (r - wt / 2), H / 2 + .04, Math.cos(a) * (r - wt / 2), M.body, .025, 0, a, 0);
+          addCyl(root, .045, .045, H + .02, 10, Math.sin(b) * R * .97, H / 2, Math.cos(b) * R * .97, M.metal);
+        }
+      } else {
+        buildHollowBox(root, W, H, D, wt * (cfg.id === 'banker-strongbox' ? 1.3 : 1), M.body, M.metal, M.inner, sp.trim === 'corners');
+        if (sp.trim === 'bands') RB(root, W + .04, .08, D + .04, 0, H * .45, 0, M.metal, .025);
+        if (sp.trim === 'jp') for (const sx of [-1, 1]) for (const sz of [-1, 1])
+          RB(root, .16, H + .02, .16, sx * (W / 2 - .05), H / 2, sz * (D / 2 - .05), M.metal, .025);
+      }
+      // 脚
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const x = sx * (poly ? R * .55 : W / 2 - .14), z = sz * (poly ? R * .55 : D / 2 - .12);
+        if (sp.feet === 'ball') addSph(root, .1, x, .04, z, M.gold);
+        else if (sp.feet === 'block') RB(root, .2, .1, .2, x, .03, z, M.metal, .04);
+        else if (sp.feet === 'bun') addSph(root, .13, x, .03, z, M.dark, 1, .55, 1);
+        else if (sp.feet === 'lion') { addSph(root, .12, x, .07, z, M.gold, 1, .8, 1); addCyl(root, .0, .05, .13, 8, x, -.0, z + sz * .06, M.gold, sz * .5); }
+      }
+
+      // ---------- 蓋 ----------
+      const arch = (ar) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(ar, ar, W - .04, 24, 1, false, 0, Math.PI), M.body);
+        m.rotation.z = Math.PI / 2; m.position.set(0, 0, D / 2); m.castShadow = true; lid.add(m);
+        for (const bx of [-W / 2 + .05, -W * .18, W * .18, W / 2 - .05]) {
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(ar + .025, ar + .025, .08, 24, 1, false, 0, Math.PI), M.metal);
+          b.rotation.z = Math.PI / 2; b.position.set(bx, 0, D / 2); lid.add(b);
+        }
+        for (const sx of [-1, 1]) { const cap = new THREE.Mesh(new THREE.CircleGeometry(ar, 24, 0, Math.PI), M.dark); cap.rotation.y = Math.PI / 2; cap.position.set(sx * (W / 2 - .02), 0, D / 2); lid.add(cap); }
+        RB(lid, W + .04, .07, D + .04, 0, .02, D / 2, M.metal, .025);
+      };
+      const stack = (n, shrink, hh, gold) => { for (let k = 0; k < n; k++) RB(lid, (W + .1) * (1 - k * shrink), hh, (D + .1) * (1 - k * shrink), 0, hh / 2 + k * hh * .95, D / 2, k === n - 1 && gold ? M.gold : (k % 2 ? M.metal : M.body), .035); };
+      const LID = {
+        arch: () => arch(D * .48),
+        flat: () => { RB(lid, W + .08, .12, D + .08, 0, .06, D / 2, M.body, .04); RB(lid, W + .1, .04, D + .1, 0, .02, D / 2, M.metal, .02); RB(lid, W * .8, .06, D * .72, 0, .15, D / 2, M.light, .03); },
+        step: () => { RB(lid, W + .06, .1, D + .06, 0, .05, D / 2, M.metal, .03); RB(lid, W * .88, .16, D * .84, 0, .16, D / 2, M.body, .04); RB(lid, W * .72, .1, D * .66, 0, .27, D / 2, M.dark, .035); },
+        dome: () => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.body); m.scale.set(W / 2 * .98, .38, D / 2 * .98); m.position.set(0, .04, D / 2); m.castShadow = true; lid.add(m); RB(lid, W + .04, .07, D + .04, 0, .03, D / 2, M.metal, .025); },
+        gable: () => {
+          const sh = new THREE.Shape(); sh.moveTo(-D / 2 - .04, 0); sh.lineTo(D / 2 + .04, 0); sh.lineTo(0, .46); sh.closePath();
+          const g = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: true, bevelSegments: 4, bevelSize: .04, bevelThickness: .04 }); g.center();
+          const m = new THREE.Mesh(g, M.body); m.rotation.y = Math.PI / 2; m.position.set(0, .22, D / 2); m.castShadow = true; lid.add(m);
+          RB(lid, W + .08, .08, .08, 0, .46, D / 2, M.metal, .035); RB(lid, W + .06, .06, D + .06, 0, .02, D / 2, M.metal, .03);
+        },
+        pyr: () => stack(3, .24, .12, true),
+        zig: () => stack(4, .16, .11, false),
+        polydome: () => {
+          const c = new THREE.Mesh(new THREE.CylinderGeometry(R * .7, R * 1.02, .26, poly), M.body); c.position.set(0, .13, D / 2); c.castShadow = true; lid.add(c);
+          const rm = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.04, R * 1.04, .06, poly), M.metal); rm.position.set(0, .03, D / 2); lid.add(rm);
+          addSph(lid, .1, 0, .3, D / 2, M.gem);
+        }
+      };
+      LID[sp.lid]();
+
+      // ---------- 錠前 ----------
+      const ly = H * .75;
+      const LOCK = {
+        plate: () => { RB(root, .26, .28, .08, 0, ly, zf - .01, M.gold, .03); addSph(root, .05, 0, ly, zf + .05, M.metal); },
+        dial: () => { const t = new THREE.Mesh(new THREE.TorusGeometry(.18, .035, 10, 24), M.metal); t.position.set(0, H * .55, zf + .02); root.add(t); addCyl(root, .08, .08, .06, 16, 0, H * .55, zf + .03, M.silver, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; addSph(root, .012, Math.sin(a) * .13, H * .55 + Math.cos(a) * .13, zf + .07, M.gold); } },
+        shield: () => { RB(root, .34, .4, .06, 0, H * .5, zf, M.gem, .05); RB(root, .08, .5, .04, 0, H * .5, zf + .04, M.metal, .02); RB(root, .4, .08, .04, 0, H * .58, zf + .04, M.metal, .02); },
+        ring: () => { RB(root, .2, .22, .06, 0, ly, zf, M.gold, .03); const t = new THREE.Mesh(new THREE.TorusGeometry(.07, .02, 8, 16), M.metal); t.position.set(0, ly - .16, zf + .04); root.add(t); },
+        buckle: () => { RB(root, .2, .3, .05, 0, ly - .02, zf + .01, M.metal, .03); RB(root, .12, .14, .04, 0, ly - .04, zf + .05, M.gold, .02); },
+        none: () => { }
+      };
+      LOCK[sp.lock]();
+
+      // ---------- 個別装飾 ----------
+      const ringAt = (p, x, y, z, r, tube, m, ry = Math.PI / 2) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, 20), m); t.rotation.y = ry; t.position.set(x, y, z); p.add(t); return t; };
+      const ar = D * .48, onArch = (th) => [ar * Math.sin(th), D / 2 + ar * Math.cos(th)];
+      const DECO = {
+        studs: () => { for (const x of [-.6, -.3, .3, .6]) addSph(root, .03, x, H * .45, D / 2 + .05, M.gold); },
+        skull: () => { addSph(lid, .09, 0, D * .3, D + .02, M.white, 1, 1.1, .6); for (const x of [-.03, .03]) addSph(lid, .02, x, D * .31, D + .06, M.black); RB(lid, .08, .04, .04, 0, D * .22, D + .02, M.white, .015); },
+        handles: () => { for (const sx of [-1, 1]) ringAt(root, sx * (W / 2 + .04), H * .52, 0, .14, .025, M.gold); },
+        rope: () => { for (const y of [.18, .3]) addCyl(root, .022, .022, W * .92, 8, 0, H * (y / .4) * .5, D / 2 + .03, M.cord, 0, 0, Math.PI / 2); },
+        coral: () => { const c = mk(0xf43f5e, { roughness: .7 }); for (const [x, y, z] of [[-.65, .25, .52], [.55, .4, .52], [.7, .2, -.45]]) { addCyl(root, .03, .06, .28, 8, x, y, z, c, .2, 0, .2); addSph(root, .06, x + .04, y + .14, z, M.alt); } },
+        shells: () => { for (const [x, z] of [[-.4, .55], [.2, .56], [.6, -.2]]) addSph(root, .08, x, .09, z, M.white, 1.2, .5, 1); },
+        straps: () => { for (const x of [-.45, .45]) { RB(root, .12, H + .02, D + .05, x, H / 2, 0, M.metal, .02); RB(lid, .12, .36, D * .9, x, .16, D / 2, M.metal, .03); } },
+        lattice: () => { for (let i = -2; i <= 2; i++) RB(root, .04, H * .6, .03, i * .22, H * .45, zf, M.gold, .012); for (const y of [.35, .55]) RB(root, W * .8, .04, .03, 0, H * y, zf, M.gold, .012); },
+        medals: () => { for (const x of [-.5, .5]) { addCyl(root, .11, .11, .04, 20, x, H * .5, zf, M.gold, Math.PI / 2); addSph(root, .045, x, H * .5, zf + .03, M.gem); } },
+        crownTop: () => { addSph(lid, .12, 0, D * .52, D / 2, M.gold); addGem(lid, .1, 0, D * .66, D / 2, M.gem); },
+        diamonds: () => { for (let i = 0; i < 8; i++) { const a = (i + .5) * 6.283 / 8, r = R * Math.cos(Math.PI / 8); addGem(root, .06, Math.sin(a) * (r + .03), H * .5, Math.cos(a) * (r + .03), i % 2 ? M.white : M.gem, 1.4); } },
+        cross: () => { RB(lid, .08, .42, .06, 0, .3, D / 2 + .2, M.gold, .02, -.8); RB(lid, .3, .08, .06, 0, .36, D / 2 + .2, M.gold, .02, -.8); },
+        rivets: () => { for (let i = -3; i <= 3; i++) { addSph(root, .025, i * .22, H * .12, zf, M.silver); addSph(root, .025, i * .22, H * .92, zf, M.silver); } },
+        glass: () => { [M.gem, M.alt, M.red, M.gem].forEach((m, i) => RB(root, .24, .34, .04, -.6 + i * .4, H * .5, zf - .02, m, .06)); },
+        columns: () => { for (const x of [-.7, -.35, .35, .7]) { addCyl(root, .05, .05, H * .86, 12, x, H * .5, zf + .02, M.white); RB(root, .14, .05, .12, x, H * .94, zf + .02, M.gold, .02); RB(root, .14, .05, .12, x, H * .06, zf + .02, M.gold, .02); } },
+        kamon: () => { addCyl(root, .13, .13, .03, 24, 0, H * .55, zf, M.gold, Math.PI / 2); for (let i = 0; i < 3; i++) { const a = i * 2.094; addSph(root, .035, Math.sin(a) * .06, H * .55 + Math.cos(a) * .06, zf + .03, M.black); } },
+        tassel: () => { RB(lid, .1, .16, D + .1, 0, .08, D / 2, M.red, .02); addSph(lid, .08, 0, .17, D / 2, M.red, 1.4, .6, 1.4); addCyl(root, .02, .05, .26, 8, 0, H * .3, zf + .04, M.red); },
+        sakura: () => { for (const [x, z] of [[-.2, .15], [.25, .3], [0, .65], [-.3, .55]]) { for (let k = 0; k < 5; k++) { const a = k * 1.2566; addSph(lid, .05, x + Math.cos(a) * .06, .26, z + Math.sin(a) * .06, mk(0xf9a8d4), 1, .4, 1); } addSph(lid, .025, x, .27, z, M.gold); } },
+        puzzle: () => { const cols = [M.body, M.dark, M.light, M.gold]; for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) RB(root, .28, .17, .03 + ((i + j) % 3) * .015, -.56 + i * .28, H * .2 + j * .19, zf - .01, cols[(i * 2 + j) % 4], .015); },
+        cord: () => { RB(root, .08, H + .02, D + .04, 0, H / 2, 0, M.metal, .02); RB(lid, .08, .16, D + .06, 0, .08, D / 2, M.metal, .02); addSph(lid, .09, 0, .17, D / 2 + .3, M.metal, 1.5, .5, 1.5); addSph(lid, .09, 0, .17, D / 2 - .3, M.metal, 1.5, .5, 1.5); },
+        waves: () => { for (const y of [.25, .5, .75]) for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(.09, .015, 6, 12, Math.PI), M.gold); t.position.set(i * .22 + (y === .5 ? .11 : 0), H * y, zf); root.add(t); } },
+        ankh: () => { RB(root, .08, .34, .05, 0, H * .5, zf, M.gold, .015); RB(root, .26, .07, .05, 0, H * .62, zf, M.gold, .015); ringAt(root, 0, H * .78, zf, .08, .025, M.gold, 0); },
+        stripes: () => { for (const x of [-.6, -.35, .35, .6]) RB(root, .1, H * .7, .03, x, H * .5, zf - .02, M.alt, .02); },
+        horns: () => { for (const sx of [-1, 1]) { addCyl(root, .03, .09, .5, 10, sx * (W / 2 + .06), H + .12, 0, M.gold, 0, 0, -sx * .45); addSph(root, .08, sx * (W / 2 + .16), H + .36, 0, M.gold); } },
+        runes: () => { for (let i = -2; i <= 2; i++) RB(root, .07, .2 + (i % 2) * .08, .03, i * .22, H * .3, zf - .02, M.metal, .015); },
+        moss: () => { for (let i = 0; i < 10; i++) addSph(root, .09 + (i % 3) * .02, Math.sin(i * 2.4) * .65, .2 + (i % 4) * .15, D / 2 + .01 + (i % 2) * .02, M.green, 1.3, .8, .6); for (let i = 0; i < 4; i++) addSph(lid, .1, -.6 + i * .4, .3, D * .4 + i % 2 * .3, M.green, 1.4, .6, 1.2); },
+        knots: () => { for (const x of [-.4, 0, .4]) { ringAt(root, x, H * .5, zf + .01, .1, .02, M.gold, 0); ringAt(root, x + .05, H * .5, zf + .01, .1, .02, M.gold, 0); } },
+        sun: () => { addCyl(root, .22, .22, .05, 24, 0, H * .55, zf, M.gold, Math.PI / 2); for (let i = 0; i < 8; i++) { const a = i * .785; RB(root, .05, .12, .03, Math.sin(a) * .3, H * .55 + Math.cos(a) * .3, zf, M.gold, .012, 0, 0, -a); } addGem(root, .09, 0, H * .55, zf + .05, M.gem); },
+        eagle: () => { addSph(root, .08, 0, H * .62, zf + .02, M.gold, 1, 1.5, .5); for (const sx of [-1, 1]) addSph(root, .17, sx * .17, H * .6, zf + .02, M.gold, 1.5, .55, .35); },
+        leaves: () => { for (let i = 0; i < 9; i++) { const sx = i % 2 ? 1 : -1; addSph(root, .08, sx * (.12 + (i % 3) * .05), .12 + i * .06, zf + .01, M.silver, 1.4, .5, .3).rotation.z = sx * .7; } for (const x of [-.45, 0, .45]) addGem(root, .07, x, H * .58, zf + .03, M.gem); },
+        lava: () => { const l = glow(0xf97316, .9); for (const x of [-.6, -.2, .2, .6]) RB(root, .07, H * .6, .04, x, H * .5, zf - .02, l, .02); },
+        gears: () => { for (const [x, s] of [[-.5, 1], [.1, -1.3], [.55, 1.6]]) { const g = new THREE.Group(); g.position.set(x, H * .55, zf + .03); addCyl(g, .17, .17, .05, 16, 0, 0, 0, M.metal, Math.PI / 2); for (let k = 0; k < 10; k++) { const a = k * .628; RB(g, .06, .08, .05, Math.sin(a) * .2, Math.cos(a) * .2, 0, M.metal, .01, 0, 0, -a); } addCyl(g, .05, .05, .07, 10, 0, 0, 0, M.gold, Math.PI / 2); root.add(g); g.userData.s = s; state.spin.push(g); } addCyl(root, .05, .05, W * .9, 12, 0, H + .02, -D / 2 + .1, M.gold, 0, 0, Math.PI / 2); ringAt(root, .75, H * .8, zf + .02, .1, .02, M.gold, 0); },
+        scales: () => { for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) { const th = .35 + r * .6, [y, z] = onArch(th); const m = addSph(root, .08, -W / 2 + .2 + c * (W - .4) / 7 + (r % 2) * .08, 0, 0, M.dark, 1, .35, 1); lid.add(m); m.position.set(-W / 2 + .2 + c * (W - .4) / 7 + (r % 2) * .08, y, z); m.rotation.x = -(Math.PI / 2 - th); } },
+        horns2: () => { for (const sx of [-1, 1]) addCyl(lid, .02, .11, .55, 10, sx * (W / 2 - .15), D * .42, D * .3, M.gold, -.4, 0, sx * .35); addGem(root, .12, 0, H * .65, zf + .02, M.gem); },
+        stars: () => { for (let i = 0; i < 14; i++) addGem(root, .025 + (i % 3) * .008, Math.sin(i * 2.7) * .6, .1 + (i % 5) * .1, Math.cos(i * 2.7) * .6 * (poly ? 1 : .8), M.gold, 1); const o = new THREE.Mesh(new THREE.TorusGeometry(.46, .025, 10, 28), M.gold); o.rotation.x = Math.PI / 2; o.position.set(0, .3, D / 2); lid.add(o); const o2 = o.clone(); o2.rotation.set(Math.PI / 2.6, 0, .4); lid.add(o2); },
+        teeth: () => { const tm = M.white; for (let t = -3; t <= 3; t++) { addCyl(root, .005, .05, .18, 8, t * .2, H + .06, D / 2 - .02, tm); addCyl(lid, .05, .005, .18, 8, t * .2, -.07, D - .02, tm); } RB(root, .38, .06, .55, 0, H - .02, D / 2 + .16, mk(0xf43f5e, { roughness: .4 }), .03, .25); const e = new THREE.Group(); e.position.set(0, D * .22, D + .02); addSph(e, .14, 0, 0, 0, mk(0xfef08a, { emissive: 0xf59e0b, emissiveIntensity: .8 }), 1, 1, .6); addSph(e, .06, 0, 0, .07, M.black, .5, 1.3, .5); lid.add(e); state.mimicEye = e; }
+      };
+      (sp.deco || []).forEach(k => DECO[k] && DECO[k]());
+      root.add(lid);
+
+      // ---------- お宝（チェストごとに別の組合せ） ----------
+      const TR = {
+        coins: h => { for (let i = 0; i < 16; i++) addCyl(h, .085, .085, .025, 14, Math.sin(i * 2.1) * .35, .04 + (i % 4) * .03, Math.cos(i * 1.7) * .2, M.gold); addGem(h, .1, 0, .22, 0, M.gem); },
+        koban: h => { for (let i = 0; i < 15; i++) { const r = Math.floor(i / 5); addCyl(h, .1, .1, .035, 16, ((i % 5) - 2 + r * .3) * .17, .05 + r * .09 + (i % 2) * .02, (r - 1) * .1, M.gold).scale.x = 1.5; } },
+        crown: h => { addCyl(h, .24, .21, .16, 20, 0, .2, 0, M.gold); for (let k = 0; k < 6; k++) { const a = k * 1.047; addCyl(h, 0, .05, .16, 6, Math.sin(a) * .23, .36, Math.cos(a) * .23, M.gold); addSph(h, .035, Math.sin(a) * .23, .45, Math.cos(a) * .23, M.gem); } addSph(h, .16, 0, .08, 0, M.red, 1, .5, 1); },
+        crystals: h => { for (let i = 0; i < 7; i++) { const a = i * .897, d = i ? .26 : 0, hh = i ? .35 + (i % 3) * .08 : .58; addCyl(h, .01, .1, hh, 6, Math.cos(a) * d, hh / 2 + .05, Math.sin(a) * d, i % 2 ? M.alt : M.gem, (i % 2) * .2, 0, (i % 3 - 1) * .15); } },
+        pearls: h => { addSph(h, .2, 0, .24, 0, mk(0xf8fafc, { emissive: 0xbae6fd, emissiveIntensity: .4, roughness: .15, metalness: .2 })); for (let i = 0; i < 8; i++) addSph(h, .07, Math.cos(i * .785) * .32, .08, Math.sin(i * .785) * .26, i % 2 ? M.silver : M.gem); },
+        egg: h => { addSph(h, .2, 0, .3, 0, M.gem, .85, 1.3, .85); ringAt(h, 0, .1, 0, .22, .03, M.gold, 0).rotation.x = Math.PI / 2; for (let i = 0; i < 5; i++) addGem(h, .05, Math.cos(i * 1.256) * .34, .08, Math.sin(i * 1.256) * .24, M.gold); },
+        orb: h => { addSph(h, .18, 0, .34, 0, M.gem); ringAt(h, 0, .34, 0, .28, .02, M.gold, 0).rotation.x = Math.PI * .35; addCyl(h, .1, .13, .08, 14, 0, .1, 0, M.gold); },
+        scroll: h => { for (const z of [-.1, .12]) { addCyl(h, .05, .05, .6, 12, -.1, .1 + (z > 0 ? .08 : 0), z, M.cord, 0, 0, Math.PI / 2); for (const sx of [-1, 1]) addCyl(h, .06, .06, .03, 12, -.1 + sx * .3, .1 + (z > 0 ? .08 : 0), z, M.red, 0, 0, Math.PI / 2); } const t = new THREE.Mesh(new THREE.TorusGeometry(.1, .035, 8, 16, Math.PI * 1.5), M.gem); t.position.set(.36, .2, 0); h.add(t); },
+        lamp: h => { addSph(h, .2, 0, .15, 0, M.gold, 1.3, .7, 1); addCyl(h, .02, .05, .3, 10, .3, .28, 0, M.gold, 0, 0, -.9); ringAt(h, -.28, .2, 0, .09, .02, M.gold, 0); addSph(h, .06, 0, .33, 0, M.gold); addGem(h, .06, 0, .4, 0, glow(0xf59e0b)); },
+        ingots: h => { for (let i = 0; i < 6; i++) { const r = i < 3 ? 0 : i < 5 ? 1 : 2; RB(h, .34, .1, .18, (r === 0 ? i - 1 : r === 1 ? i - 3.5 : 0) * .36 * (r === 0 ? 1 : .8), .06 + r * .1, 0, i % 2 ? M.silver : M.gold, .03); } },
+        potions: h => { [[-.25, M.gem], [0, M.alt], [.25, M.red]].forEach(([x, m], i) => { addCyl(h, .09, .09, .2, 14, x, .13 + i * .02, 0, glow(m.color)); addCyl(h, .03, .03, .1, 8, x, .3 + i * .02, 0, M.white); addCyl(h, .035, .035, .04, 8, x, .37 + i * .02, 0, M.cord); }); },
+        chalice: h => { addCyl(h, .15, .07, .15, 18, 0, .33, 0, M.gold); addCyl(h, .025, .025, .16, 8, 0, .2, 0, M.gold); addCyl(h, .1, .12, .04, 18, 0, .1, 0, M.gold); addGem(h, .045, 0, .28, 0, M.gem); },
+        armillary: h => { addSph(h, .08, 0, .34, 0, M.gem); [[0, 0], [Math.PI / 2, 0], [.8, .8]].forEach(([a, b]) => { const t = new THREE.Mesh(new THREE.TorusGeometry(.26, .018, 8, 28), M.gold); t.position.y = .34; t.rotation.set(a, b, 0); h.add(t); }); },
+        ring: h => { ringAt(h, 0, .12, 0, .1, .03, M.gold, 0).rotation.x = .5; addGem(h, .06, 0, .22, -.04, M.gem); },
+        tiara: h => { const t = new THREE.Mesh(new THREE.TorusGeometry(.26, .025, 8, 24, Math.PI), M.silver); t.position.y = .1; h.add(t); for (let i = 0; i < 7; i++) { const a = i * Math.PI / 6; addGem(h, .045 + (i === 3 ? .03 : 0), Math.cos(a) * .26, .1 + Math.sin(a) * .26, 0, i % 2 ? M.white : M.gem); } },
+        cross: h => { RB(h, .1, .5, .06, 0, .3, 0, M.gold, .03); RB(h, .32, .1, .06, 0, .4, 0, M.gold, .03); addGem(h, .05, 0, .4, .05, M.gem); },
+        sword: h => { RB(h, .07, .6, .02, .1, .3, 0, M.silver, .01, 0, 0, -.6); RB(h, .22, .05, .05, -.0, .1, 0, M.gold, .02, 0, 0, -.6); },
+        tea: h => { const b = new THREE.Mesh(new THREE.SphereGeometry(.18, 20, 10, 0, 6.283, Math.PI / 2, Math.PI / 2), M.gold); b.position.y = .26; h.add(b); ringAt(h, 0, .26, 0, .18, .015, M.silver, 0).rotation.x = Math.PI / 2; addCyl(h, .02, .04, .22, 8, .3, .15, .05, M.cord, 0, 0, .5); },
+        scarab: h => { addSph(h, .16, 0, .2, 0, M.alt, 1.2, .6, 1.5); for (const sx of [-1, 1]) addSph(h, .14, sx * .22, .22, 0, M.gold, 1.4, .25, .7); },
+        horn: h => { addCyl(h, .03, .12, .5, 12, 0, .26, 0, M.white, 0, 0, 1.0); ringAt(h, .12, .13, 0, .1, .03, M.silver, 0); ringAt(h, -.15, .1, .1, .1, .03, M.gold, 0); },
+        laurel: h => { const t = new THREE.Mesh(new THREE.TorusGeometry(.26, .025, 8, 24, Math.PI * 1.6), M.gold); t.position.y = .26; t.rotation.x = 1.2; h.add(t); for (let i = 0; i < 10; i++) { const a = i * .5; addSph(h, .04, Math.cos(a) * .26, .26 + Math.sin(a) * .1, Math.sin(a) * .26, M.gold, 1.5, .4, .8); } }
+      };
+      for (let i = 0; i < 18; i++) addCyl(tg, .085, .085, .025, 14, Math.sin(i * 2.3) * .5, .03 + (i % 3) * .025, Math.cos(i * 1.9) * (D / 2 - .22) * .8, M.gold);
+      const trs = sp.tr || ['coins'];
+      trs.forEach((k, i) => { const h = new THREE.Group(); h.position.x = trs.length === 1 ? 0 : (i ? .3 : -.28); const s = trs.length === 1 ? 1.15 : .85; h.scale.setScalar(s); tg.add(h); TR[k](h); });
+
+      // きらめき
+      for (let p = 0; p < 12; p++) {
+        const s = new THREE.Mesh(new THREE.OctahedronGeometry(.035, 0), mk(0xfef08a, { emissive: 0xfbbf24, emissiveIntensity: 1.8 }));
+        const a = p / 12 * 6.283, rad = .15 + (p % 3) * .16;
+        s.position.set(Math.cos(a) * rad, .25 + (p % 4) * .1, Math.sin(a) * rad * .7);
+        s.userData = { baseY: s.position.y, phase: p * .7 };
+        tg.add(s); state.sparkles.push(s);
+      }
+      const tl = new THREE.PointLight(cT, 0, 4.5); tl.position.set(0, .65, .1); tg.add(tl); state.treasureLight = tl;
+      root.add(tg);
+      root.scale.setScalar(state.scale);
+      state.lidPivot = lid; state.treasureGroup = tg;
+      return root;
+    }
+
+    function clearExternalPreview() {
+      if (state.externalRoot) {
+        scene.remove(state.externalRoot);
+        state.externalRoot = null;
+      }
+      state.isExternalPreview = false;
+      const restoreBtn = document.getElementById('btn-restore-chest');
+      if (restoreBtn) restoreBtn.classList.add('hidden');
+    }
+
+    function rebuildChest() {
+      clearExternalPreview();
+      if (state.chestRoot) scene.remove(state.chestRoot);
+      const cfg = CHEST_CATALOG.find(c => c.id === state.selectedId) || CHEST_CATALOG[0];
+      state.chestRoot = buildChest(cfg);
+      scene.add(state.chestRoot);
+
+      // HUD更新
+      document.getElementById('hud-icon').textContent = cfg.icon;
+      document.getElementById('hud-title').textContent = cfg.name;
+      document.getElementById('hud-desc').textContent = cfg.desc;
+      document.getElementById('hud-treasure').textContent = `✨ 中のお宝：${cfg.treasure}`;
+      document.getElementById('current-badge').textContent = `#${String(CHEST_CATALOG.indexOf(cfg) + 1).padStart(2, '0')}`;
+
+      if (!state.colorCustom) {
+        state.primaryColor = cfg.colors[0];
+        state.metalColor = cfg.colors[1];
+        state.treasureColor = cfg.colors[2];
+        document.getElementById('color-primary').value = cfg.colors[0];
+        document.getElementById('color-metal').value = cfg.colors[1];
+        document.getElementById('color-treasure').value = cfg.colors[2];
+      }
+      updateOpenUI();
+    }
+
+    function updateOpenUI() {
+      const btnTop = document.getElementById('btn-toggle-open');
+      const btnVp = document.getElementById('btn-viewport-open');
+      const hudState = document.getElementById('hud-state');
+      if (state.isOpen) {
+        btnTop.textContent = '🔒 閉じる';
+        btnVp.textContent = '🔒 クリックで閉じる';
+        hudState.textContent = '✨ 開放中（お宝出現！）';
+        hudState.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        btnTop.textContent = '🔓 開ける';
+        btnVp.textContent = '🔓 クリックで開ける / 閉じる';
+        hudState.textContent = '🔒 閉じています';
+        hudState.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      }
+    }
+
+    function toggleChestOpen() {
+      state.isOpen = !state.isOpen;
+      updateOpenUI();
+      if (state.isOpen) {
+        const cfg = CHEST_CATALOG.find(c => c.id === state.selectedId);
+        showToast(`✨ ${cfg.treasure} が現れました！`, 'success');
+      }
+    }
+
+    // ==========================================
+    // カタログUI描画
+    // ==========================================
+    function renderCatalog() {
+      const grid = document.getElementById('catalog-grid');
+      grid.innerHTML = '';
+      const list = CHEST_CATALOG.filter(c => state.activeCat === 'all' || c.cat === state.activeCat);
+      list.forEach((c) => {
+        const idx = CHEST_CATALOG.indexOf(c) + 1;
+        const active = c.id === state.selectedId;
+        const btn = document.createElement('button');
+        btn.className = `text-left p-2.5 rounded-xl border transition flex flex-col gap-1 ${
+          active
+            ? 'bg-amber-500/20 border-amber-400 text-white shadow-lg shadow-amber-500/10'
+            : 'bg-slate-950/70 border-slate-800 hover:border-slate-600 text-slate-300'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-sm">${c.icon}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">#${String(idx).padStart(2, '0')}</span>
+          </div>
+          <div class="text-xs font-semibold leading-snug line-clamp-1">${c.name}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedId = c.id;
+          state.isOpen = true;
+          state.openProgress = 0;
+          renderCatalog();
+          rebuildChest();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // ==========================================
+    // イベントリスナー
+    // ==========================================
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeCat = btn.dataset.cat;
+        document.querySelectorAll('.cat-btn').forEach(b => {
+          b.className = b === btn
+            ? 'cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 text-slate-950 transition'
+            : 'cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:text-white transition';
+        });
+        renderCatalog();
+      });
+    });
+
+    document.getElementById('btn-toggle-open').addEventListener('click', toggleChestOpen);
+    document.getElementById('btn-viewport-open').addEventListener('click', toggleChestOpen);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+        e.preventDefault();
+        toggleChestOpen();
+      }
+    });
+
+    // 3D宝箱クリックで開閉（ドラッグと区別）
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6 || !state.chestRoot) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(state.chestRoot, true);
+      if (hits.length > 0) toggleChestOpen();
+    });
+
+    document.getElementById('slider-scale').addEventListener('input', (e) => {
+      state.scale = parseFloat(e.target.value);
+      document.getElementById('val-scale').textContent = `${state.scale.toFixed(2)}x`;
+      if (state.chestRoot) state.chestRoot.scale.setScalar(state.scale);
+    });
+    document.getElementById('slider-round').addEventListener('input', (e) => {
+      state.roundScale = parseFloat(e.target.value);
+      document.getElementById('val-round').textContent = `${state.roundScale.toFixed(2)}x`;
+      rebuildChest();
+    });
+    document.getElementById('btn-reset-size').addEventListener('click', () => {
+      state.scale = 1.0; state.roundScale = 1.2;
+      document.getElementById('slider-scale').value = '1.0';
+      document.getElementById('val-scale').textContent = '1.00x';
+      document.getElementById('slider-round').value = '1.2';
+      document.getElementById('val-round').textContent = '1.20x';
+      rebuildChest();
+    });
+
+    const onColor = () => {
+      state.colorCustom = true;
+      state.primaryColor = document.getElementById('color-primary').value;
+      state.metalColor = document.getElementById('color-metal').value;
+      state.treasureColor = document.getElementById('color-treasure').value;
+      rebuildChest();
+    };
+    document.getElementById('color-primary').addEventListener('input', onColor);
+    document.getElementById('color-metal').addEventListener('input', onColor);
+    document.getElementById('color-treasure').addEventListener('input', onColor);
+    document.getElementById('btn-reset-color').addEventListener('click', () => {
+      state.colorCustom = false;
+      rebuildChest();
+      showToast('標準カラーに戻しました', 'info');
+    });
+
+    document.getElementById('btn-lighting').addEventListener('click', (e) => {
+      state.lighting = state.lighting === 'day' ? 'night' : 'day';
+      if (state.lighting === 'night') {
+        scene.background = new THREE.Color(0x020617);
+        hemiLight.intensity = 0.35; sunLight.intensity = 0.45; fillLight.intensity = 0.25;
+        e.currentTarget.textContent = '🌙 夜間モード';
+      } else {
+        scene.background = new THREE.Color(0x0f172a);
+        hemiLight.intensity = 1.2; sunLight.intensity = 2.3; fillLight.intensity = 0.7;
+        e.currentTarget.textContent = '☀️ 昼間モード';
+      }
+      rebuildChest();
+    });
+
+    document.getElementById('btn-wireframe').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.currentTarget.textContent = state.wireframe ? '🕸️ ワイヤーON' : '🕸️ ワイヤーOFF';
+      rebuildChest();
+    });
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    // ==========================================
+    // Draco 圧縮・展開エンジン（Encoder / Loader）
+    // ==========================================
+    let dracoEncoderPromise = null;
+    async function getDracoEncoder() {
+      if (typeof window.DracoEncoderModule !== 'function') {
+        throw new Error('DracoEncoderModule がまだ読み込まれていません');
+      }
+      if (!dracoEncoderPromise) {
+        dracoEncoderPromise = Promise.resolve(window.DracoEncoderModule());
+      }
+      return await dracoEncoderPromise;
+    }
+
+    let gltfTransformPromise = null;
+    async function getGltfTransform() {
+      if (!gltfTransformPromise) {
+        gltfTransformPromise = Promise.all([
+          import('https://esm.run/@gltf-transform/core'),
+          import('https://esm.run/@gltf-transform/extensions')
+        ]);
+      }
+      return await gltfTransformPromise;
+    }
+
+    function getDracoPresetOptions(preset, KHRDracoMeshCompression) {
+      if (preset === 'max') {
+        return {
+          method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER,
+          encodeSpeed: 0,
+          decodeSpeed: 0,
+          quantizationPosition: 11,
+          quantizationNormal: 8,
+          quantizationTexcoord: 10
+        };
+      }
+      if (preset === 'fast') {
+        return {
+          method: KHRDracoMeshCompression.EncoderMethod.SEQUENTIAL,
+          encodeSpeed: 8,
+          decodeSpeed: 10,
+          quantizationPosition: 14,
+          quantizationNormal: 10,
+          quantizationTexcoord: 12
+        };
+      }
+      return {
+        method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER,
+        encodeSpeed: 5,
+        decodeSpeed: 5,
+        quantizationPosition: 14,
+        quantizationNormal: 10,
+        quantizationTexcoord: 12
+      };
+    }
+
+    function formatKB(bytes) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    async function compressGlbWithDraco(glbBuffer) {
+      const [{ WebIO }, { KHRDracoMeshCompression }] = await getGltfTransform();
+      const encoderModule = await getDracoEncoder();
+      const preset = document.getElementById('select-draco-preset').value;
+      const io = new WebIO()
+        .registerExtensions([KHRDracoMeshCompression])
+        .registerDependencies({ 'draco3d.encoder': encoderModule });
+
+      const doc = await io.readBinary(new Uint8Array(glbBuffer));
+      doc.createExtension(KHRDracoMeshCompression)
+        .setRequired(true)
+        .setEncoderOptions(getDracoPresetOptions(preset, KHRDracoMeshCompression));
+
+      const compressed = await io.writeBinary(doc);
+      return compressed;
+    }
+
+    document.getElementById('btn-export-glb').addEventListener('click', () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.chestRoot;
+      if (!targetRoot) return;
+      const useDraco = document.getElementById('chk-draco-glb').checked;
+      const statsEl = document.getElementById('draco-stats');
+      if (useDraco) statsEl.textContent = 'Draco圧縮エンコード中...';
+
+      new GLTFExporter().parse(targetRoot, async (res) => {
+        const rawBytes = res.byteLength;
+        if (!useDraco) {
+          const fname = `chest_${state.selectedId}.glb`;
+          triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), fname);
+          statsEl.textContent = `非圧縮GLB: ${formatKB(rawBytes)}`;
+          showToast(`${fname} を保存しました（非圧縮 ${formatKB(rawBytes)}）`, 'success');
+          return;
+        }
+        try {
+          const compressed = await compressGlbWithDraco(res);
+          const compBytes = compressed.byteLength;
+          const ratio = ((1 - compBytes / rawBytes) * 100).toFixed(1);
+          const fname = `chest_${state.selectedId}.draco.glb`;
+          triggerDownload(new Blob([compressed], { type: 'model/gltf-binary' }), fname);
+          statsEl.textContent = `GLB: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%)`;
+          showToast(`Draco圧縮GLB保存: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%)`, 'success');
+        } catch (err) {
+          console.error(err);
+          statsEl.textContent = `Draco圧縮エラー: 非圧縮で保存しました (${formatKB(rawBytes)})`;
+          triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), `chest_${state.selectedId}.glb`);
+          showToast('Draco圧縮に失敗したため通常GLBで保存しました', 'error');
+        }
+      }, (err) => { console.error(err); showToast('GLB出力失敗', 'error'); }, { binary: true });
+    });
+
+    // 単体 .drc 書き出し（Three.js DRACOExporter）
+    document.getElementById('btn-export-drc').addEventListener('click', async () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.chestRoot;
+      if (!targetRoot) return;
+      const statsEl = document.getElementById('draco-stats');
+      try {
+        await getDracoEncoder();
+        targetRoot.updateMatrixWorld(true);
+        const geos = [];
+        targetRoot.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry) return;
+          let g = obj.geometry.clone();
+          if (g.index) g = g.toNonIndexed();
+          g.applyMatrix4(obj.matrixWorld);
+          if (!g.attributes.normal) g.computeVertexNormals();
+          for (const key of Object.keys(g.attributes)) {
+            if (key !== 'position' && key !== 'normal') g.deleteAttribute(key);
+          }
+          geos.push(g);
+        });
+        if (geos.length === 0) throw new Error('結合可能なメッシュがありません');
+        const mergedGeo = mergeGeometries(geos, false);
+        geos.forEach(g => g.dispose());
+        if (!mergedGeo) throw new Error('ジオメトリ結合に失敗しました');
+
+        const mergedMesh = new THREE.Mesh(mergedGeo);
+        const exporter = new DRACOExporter();
+        const preset = document.getElementById('select-draco-preset').value;
+        const opts = {
+          decodeSpeed: preset === 'fast' ? 10 : (preset === 'max' ? 0 : 5),
+          encodeSpeed: preset === 'fast' ? 8 : (preset === 'max' ? 0 : 5),
+          encoderMethod: preset === 'fast' ? DRACOExporter.MESH_SEQUENTIAL_ENCODING : DRACOExporter.MESH_EDGEBREAKER_ENCODING,
+          quantization: preset === 'max' ? [11, 8, 10, 8, 8] : [14, 10, 12, 8, 8],
+          exportUvs: false,
+          exportNormals: true,
+          exportColor: false
+        };
+        const drcData = typeof exporter.parseAsync === 'function'
+          ? await exporter.parseAsync(mergedMesh, opts)
+          : exporter.parse(mergedMesh, opts);
+        mergedGeo.dispose();
+
+        const fname = `chest_${state.selectedId}.drc`;
+        triggerDownload(new Blob([drcData], { type: 'application/octet-stream' }), fname);
+        statsEl.textContent = `DRC単体保存: ${formatKB(drcData.byteLength)}`;
+        showToast(`${fname} (${formatKB(drcData.byteLength)}) を保存しました`, 'success');
+      } catch (err) {
+        console.error(err);
+        statsEl.textContent = 'DRC出力失敗';
+        showToast(`DRC出力失敗: ${err.message || err}`, 'error');
+      }
+    });
+
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.chestRoot;
+      if (!targetRoot) return;
+      try {
+        const obj = new OBJExporter().parse(targetRoot);
+        triggerDownload(new Blob([obj], { type: 'text/plain;charset=utf-8' }), `chest_${state.selectedId}.obj`);
+        showToast(`chest_${state.selectedId}.obj を保存しました`, 'success');
+      } catch (err) { console.error(err); showToast('OBJ出力失敗', 'error'); }
+    });
+
+    // Draco / GLB 読み込み検証（DRACOLoader + GLTFLoader）
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function displayExternalModel(object3d, filename) {
+      clearExternalPreview();
+      if (state.chestRoot) state.chestRoot.visible = false;
+
+      const box = new THREE.Box3().setFromObject(object3d);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+      const scaleFactor = 1.8 / maxDim;
+
+      const wrapper = new THREE.Group();
+      object3d.position.sub(center);
+      object3d.scale.multiplyScalar(scaleFactor);
+      object3d.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
+      });
+      wrapper.add(object3d);
+      const fittedBox = new THREE.Box3().setFromObject(wrapper);
+      wrapper.position.y -= fittedBox.min.y;
+
+      let meshCount = 0, vertCount = 0;
+      wrapper.traverse((c) => {
+        if (c.isMesh && c.geometry?.attributes?.position) {
+          meshCount++;
+          vertCount += c.geometry.attributes.position.count;
+        }
+      });
+
+      scene.add(wrapper);
+      state.externalRoot = wrapper;
+      state.isExternalPreview = true;
+      document.getElementById('btn-restore-chest').classList.remove('hidden');
+
+      document.getElementById('hud-icon').textContent = '🗜️';
+      document.getElementById('hud-title').textContent = filename;
+      document.getElementById('hud-state').textContent = '🔍 Draco検証表示中';
+      document.getElementById('hud-desc').textContent = `メッシュ数: ${meshCount} / 頂点数: ${vertCount.toLocaleString()}`;
+      document.getElementById('hud-treasure').textContent = '「↩️ 宝箱に戻る」でジェネレーターへ復帰できます';
+      document.getElementById('draco-stats').textContent = `読込成功: ${meshCount} meshes, ${vertCount.toLocaleString()} verts`;
+      showToast(`${filename} をDracoデコードして表示しました`, 'success');
+    }
+
+    async function loadModelFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const buffer = await file.arrayBuffer();
+      try {
+        if (ext === 'drc') {
+          const url = URL.createObjectURL(new Blob([buffer]));
+          dracoLoader.load(url, (geometry) => {
+            URL.revokeObjectURL(url);
+            if (!geometry.attributes.normal) geometry.computeVertexNormals();
+            const mat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.35, wireframe: state.wireframe });
+            const mesh = new THREE.Mesh(geometry, mat);
+            displayExternalModel(mesh, file.name);
+          }, undefined, (err) => {
+            URL.revokeObjectURL(url);
+            console.error(err);
+            showToast('DRCファイルのデコードに失敗しました', 'error');
+          });
+        } else if (ext === 'glb' || ext === 'gltf') {
+          gltfLoader.parse(buffer, '', (gltf) => {
+            displayExternalModel(gltf.scene, file.name);
+          }, (err) => {
+            console.error(err);
+            showToast('GLB/GLTFの読み込みに失敗しました', 'error');
+          });
+        } else {
+          showToast('対応形式は .glb / .gltf / .drc です', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('モデル読み込み中にエラーが発生しました', 'error');
+      }
+    }
+
+    const importInput = document.getElementById('input-import-model');
+    document.getElementById('btn-import-model').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', (e) => {
+      if (e.target.files?.[0]) loadModelFile(e.target.files[0]);
+      e.target.value = '';
+    });
+    document.getElementById('btn-restore-chest').addEventListener('click', () => {
+      rebuildChest();
+      showToast('宝箱ジェネレーターに戻りました', 'info');
+    });
+
+    viewport.addEventListener('dragover', (e) => { e.preventDefault(); });
+    viewport.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadModelFile(file);
+    });
+
+    window.addEventListener('resize', () => {
+      const w = viewport.clientWidth, h = viewport.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const t = clock.elapsedTime;
+
+      const target = state.isOpen ? 1 : 0;
+      state.openProgress += (target - state.openProgress) * Math.min(1, dt * 7.5);
+
+      if (state.lidPivot) {
+        state.lidPivot.rotation.x = -state.openProgress * Math.PI * 0.58;
+      }
+      if (state.treasureGroup) {
+        // 開くにつれてお宝がせり上がり、少し浮遊・回転して出現
+        state.treasureGroup.position.y = 0.14 + state.openProgress * 0.36 + (state.openProgress > 0.2 ? Math.sin(t * 2.4) * 0.02 * state.openProgress : 0);
+        state.treasureGroup.scale.setScalar(0.75 + state.openProgress * 0.28);
+      }
+      if (state.treasureLight) {
+        state.treasureLight.intensity = state.openProgress * (state.lighting === 'night' ? 4.5 : 2.2);
+      }
+      for (const sp of state.sparkles) {
+        sp.visible = state.openProgress > 0.15;
+        if (sp.visible) {
+          sp.position.y = sp.userData.baseY + state.openProgress * 0.32 + Math.sin(t * 3.2 + sp.userData.phase) * 0.08;
+          sp.rotation.y = t * 2.5 + sp.userData.phase;
+          sp.scale.setScalar(0.6 + 0.4 * Math.sin(t * 5 + sp.userData.phase));
+        }
+      }
+      for (const g of state.spin || []) g.rotation.z += dt * g.userData.s;
+      if (state.mimicEye) {
+        state.mimicEye.rotation.y = Math.sin(t * 1.8) * 0.25;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    renderCatalog();
+    rebuildChest();
+    animate();
+  </script>
+</body>
+</html>

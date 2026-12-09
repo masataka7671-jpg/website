@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30種類 リアル風 教会・大聖堂 3Dジェネレーター（全10区画の内装つき）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <!-- Three.js Import Map (r164) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    canvas { display: block; outline: none; }
+    input[type="range"] {
+      accent-color: #f59e0b;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
+
+  <div class="flex flex-col lg:flex-row min-h-screen lg:h-screen lg:overflow-hidden">
+
+    <!-- 左側/上部：3Dビューポート -->
+    <main class="relative flex-1 h-[54vh] lg:h-full bg-slate-900 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800">
+
+      <!-- トップバー -->
+      <div class="absolute top-3 left-3 right-3 z-10 flex flex-col gap-2 pointer-events-none">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-3.5 py-2 rounded-xl shadow-lg pointer-events-auto">
+            <div class="w-8 h-8 rounded-lg bg-amber-600 flex items-center justify-center shadow-inner shrink-0">
+              <svg width="20" height="20" class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-sm font-bold tracking-tight text-white leading-tight">30種類 教会・大聖堂 3Dジェネレーター</h1>
+              <p class="text-[11px] text-slate-300 leading-tight">全10区画・30種固有内装・角丸小物・揺らめく聖火・開閉聖具タンス・コントローラー対応</p>
+            </div>
+          </div>
+
+          <!-- 表示コントロール -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 p-1.5 rounded-xl shadow-lg pointer-events-auto">
+            <button id="btn-walkthrough" title="玄関から中へ歩いて入る（WASD/矢印＋コントローラー）" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/85 text-white border border-emerald-400/50 hover:bg-emerald-500 transition">
+              🚶 中を歩く
+            </button>
+            <button id="btn-toggle-char" title="キャラクター表示ON/OFF（三人称/一人称）" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-violet-600/80 text-white border border-violet-400/50 hover:bg-violet-500 transition">
+              🧑 キャラON
+            </button>
+            <button id="btn-sleep-bed" title="休憩寝台で寝る／起きる（Fキー / L1）" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/80 text-white border border-indigo-400/50 hover:bg-indigo-500 transition">
+              🛏️ 休憩・寝る
+            </button>
+            <button id="btn-toggle-frontwall" title="正面壁を隠してドールハウスのように内装を見る" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+              🧱 前壁表示
+            </button>
+            <button id="btn-toggle-roof" title="屋根と天井を隠して上から間取りを見る" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-600/30 text-amber-200 border border-amber-500/40 hover:bg-amber-600/40 transition">
+              🏠 屋根表示
+            </button>
+            <button id="btn-toggle-door" title="正面扉の開閉を切り替え" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-600/30 text-sky-200 border border-sky-400/40 hover:bg-sky-600/40 transition">
+              🚪 ドア開
+            </button>
+            <button id="btn-toggle-wardrobe" title="聖具室のタンスを開け閉め（Gキー / タンスをクリック）" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-700/40 text-amber-200 border border-amber-500/40 hover:bg-amber-600/50 transition">
+              🗄️ タンス開閉
+            </button>
+            <button id="btn-toggle-ground" title="台座・グリッドの表示切替" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-600/30 text-amber-200 border border-amber-500/40 hover:bg-amber-600/40 transition">
+              台座
+            </button>
+            <button id="btn-toggle-wireframe" title="ワイヤーフレーム表示切替" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+              ワイヤー
+            </button>
+            <button id="btn-reset-camera" title="建築全体にカメラを合わせる" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+              全体表示
+            </button>
+          </div>
+        </div>
+
+        <!-- カメラ視点ショートカット -->
+        <div class="self-start flex items-center gap-1 bg-slate-900/85 backdrop-blur-md border border-slate-700/60 p-1 rounded-xl shadow pointer-events-auto">
+          <span class="text-[10px] text-slate-400 px-1.5 font-semibold">視点:</span>
+          <button id="btn-view-ext" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">外観</button>
+          <button id="btn-view-1f" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 transition">身廊・1F</button>
+          <button id="btn-view-2f" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 transition">オルガン席・上層</button>
+        </div>
+      </div>
+
+      <!-- 3Dキャンバスコンテナ -->
+      <div id="viewport-container" class="relative w-full h-full cursor-grab active:cursor-grabbing">
+        <div id="loading-overlay" class="hidden absolute inset-0 z-20 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center pointer-events-none">
+          <div class="bg-slate-900 border border-slate-700 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+            <div class="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+            <span class="text-sm font-semibold text-white">教会の3Dモデルを生成中...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ボトムHUD -->
+      <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-3 py-1.5 rounded-lg text-[11px] text-slate-300 flex items-center gap-3 shadow">
+          <span id="hud-house-name" class="text-amber-300 font-semibold">01. ロマネスク修道院教会</span>
+          <span class="text-slate-600">|</span>
+          <span id="hud-controls-hint">ドラッグ/左スティック: 回転 | 右スティック: ズーム | Select/-・L2: 視点切替 | Start/+: 中を歩く</span>
+          <span id="hud-gamepad-status" class="hidden text-emerald-300 font-semibold border-l border-slate-700 pl-2.5"></span>
+        </div>
+
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 px-3.5 py-1.5 rounded-lg text-xs font-mono text-slate-200 shadow-lg flex items-center gap-3">
+          <span id="hud-dimensions" class="text-amber-300 font-semibold">幅: 0.0m × 高: 0.0m × 奥行: 0.0m</span>
+          <span class="text-slate-600">|</span>
+          <span id="hud-polycount" class="text-slate-300">三角形: 0</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右側/下部：建築カスタマイズ＆エクスポートパネル -->
+    <aside class="w-full lg:w-[440px] xl:w-[470px] bg-slate-950 flex flex-col lg:h-full lg:overflow-y-auto p-4 space-y-3.5">
+
+      <!-- 1. 20種類の家デザイン選択 -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            1. 家のデザイン (全30種類 / 内装付き)
+          </h2>
+          <span class="text-[11px] text-slate-500 font-mono">原点: 底面中央(0,0,0)</span>
+        </div>
+
+        <!-- カテゴリタブ -->
+        <div class="flex flex-wrap gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+          <button type="button" data-cat="all" class="cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-amber-600 text-white transition">全て(30)</button>
+          <button type="button" data-cat="western" class="cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-white transition">中世石造(6)</button>
+          <button type="button" data-cat="asian" class="cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-white transition">ドーム・東方(6)</button>
+          <button type="button" data-cat="fort" class="cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-white transition">民族・木造(6)</button>
+          <button type="button" data-cat="palace" class="cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-white transition">立地・自然(6)</button>
+          <button type="button" data-cat="fantasy" class="cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-white transition">近現代・幻想(6)</button>
+        </div>
+
+        <!-- 20種類グリッド -->
+        <div id="house-design-grid" class="grid grid-cols-2 gap-1.5 max-h-[215px] overflow-y-auto pr-1"></div>
+
+        <!-- シード値＆ランダム生成 -->
+        <div class="flex items-center gap-2 pt-0.5">
+          <div class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 flex items-center justify-between">
+            <label for="input-seed" class="text-xs text-slate-400 font-medium">シード値:</label>
+            <input id="input-seed" type="number" value="2026" min="1" max="999999" class="w-20 bg-transparent text-right text-sm font-mono font-bold text-amber-400 focus:outline-none" />
+          </div>
+          <button id="btn-random-design" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-bold transition shrink-0">
+            🎲 デザイン抽選
+          </button>
+          <button id="btn-random-seed" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white text-xs font-bold shadow-md transition shrink-0">
+            🔄 バリエーション
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 形状・寸法パラメータ -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            2. 規模・構造パラメータ
+          </h2>
+          <button id="btn-reset-params" class="text-xs text-slate-400 hover:text-white underline underline-offset-2 transition">初期値に戻す</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">高さ (Height)</span>
+              <span id="val-height" class="font-mono font-semibold text-amber-400">1.00×</span>
+            </div>
+            <input id="param-height" type="range" min="0.7" max="1.6" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">幅・広さ (Width)</span>
+              <span id="val-width" class="font-mono font-semibold text-amber-400">1.00×</span>
+            </div>
+            <input id="param-width" type="range" min="0.75" max="1.5" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">屋根の勾配 (Roof)</span>
+              <span id="val-roof" class="font-mono font-semibold text-amber-400">1.00×</span>
+            </div>
+            <input id="param-roof" type="range" min="0.65" max="1.55" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">装飾密度 (Details)</span>
+              <span id="val-detail" class="font-mono font-semibold text-amber-400">標準 (1.0)</span>
+            </div>
+            <input id="param-detail" type="range" min="0.5" max="1.5" step="0.25" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 材質プリセット＆ライティング雰囲気 -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+          3. 材質スタイル・ライティング演出
+        </h2>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-style="medieval" class="style-btn py-1.5 px-2.5 rounded-lg bg-amber-600 text-white text-xs font-semibold transition text-left">
+            🪵 中世木組み＆石造
+          </button>
+          <button type="button" data-style="whitecastle" class="style-btn py-1.5 px-2.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition text-left">
+            🏰 白亜＆青スレート
+          </button>
+          <button type="button" data-style="darkfortress" class="style-btn py-1.5 px-2.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition text-left">
+            ⚔️ 黒曜石＆重厚要塞
+          </button>
+          <button type="button" data-style="terracotta" class="style-btn py-1.5 px-2.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition text-left">
+            🧱 レンガ＆赤瓦屋根
+          </button>
+        </div>
+
+        <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between gap-2">
+          <span class="text-xs text-slate-400">時間帯・窓明かり:</span>
+          <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+            <button type="button" data-light="day" class="light-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-amber-600 text-white transition">☀️ 昼間</button>
+            <button type="button" data-light="sunset" class="light-btn px-2.5 py-1 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition">🌇 夕暮れ</button>
+            <button type="button" data-light="night" class="light-btn px-2.5 py-1 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition">🌙 夜景点灯</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 3Dモデル書き出し (GLB / OBJ) -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+          4. 3Dモデル保存 (GLB / OBJ)
+        </h2>
+
+        <div>
+          <label for="export-filename" class="block text-xs font-medium text-slate-400 mb-1">保存ファイル名</label>
+          <input id="export-filename" type="text" value="house_01_medieval_cottage_2026" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-export-glb" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-sm shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-2">
+            <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>.GLB で保存</span>
+          </button>
+
+          <button id="btn-export-obj" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2">
+            <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>.OBJ で保存</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. 内装小物管理 & 外部3Dモデル取り込み (GLB / OBJ) -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            5. 内装小物整理 &amp; 外部モデル配置 (GLB/OBJ)
+          </h2>
+          <span id="placed-count-badge" class="text-[10px] font-mono bg-slate-800 text-amber-300 px-2 py-0.5 rounded-full">0 個配置</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-clear-rugs" type="button" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-amber-200 border border-slate-700 text-[11px] font-semibold transition">🧶 絨毯を消す</button>
+          <button id="btn-clear-wardrobes" type="button" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-amber-200 border border-slate-700 text-[11px] font-semibold transition">🗄️ タンスを消す</button>
+          <button id="btn-clear-props" type="button" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-amber-200 border border-slate-700 text-[11px] font-semibold transition">🕯️ 小物を消す</button>
+        </div>
+
+        <div id="import-dropzone" class="border-2 border-dashed border-slate-700 hover:border-amber-500/70 rounded-xl p-3 text-center transition bg-slate-950/60 space-y-2">
+          <p class="text-[11px] text-slate-300">GLB / OBJ ファイルをドロップ、または選択して配置</p>
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <label for="input-import-model" class="cursor-pointer px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition inline-flex items-center gap-1">
+              <span>📂 ファイルを選ぶ</span>
+            </label>
+            <input id="input-import-model" type="file" accept=".glb,.gltf,.obj" multiple class="hidden" />
+            <button id="btn-sample-glb" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-[11px] font-semibold transition">🧪 サンプルGLB</button>
+            <button id="btn-sample-obj" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[11px] font-semibold transition">🧪 サンプルOBJ</button>
+          </div>
+        </div>
+
+        <div id="placed-list" class="space-y-1 max-h-24 overflow-y-auto pr-1 text-xs">
+          <p class="text-[11px] text-slate-500 text-center py-1">まだ配置されたモデルはありません</p>
+        </div>
+
+        <div id="placed-inspector" class="hidden bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="inspector-name" class="text-xs font-bold text-amber-300 truncate">選択中モデル</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btn-drag-move" type="button" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">✋ 地面ドラッグ</button>
+              <button id="btn-delete-placed" type="button" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-rose-600/80 hover:bg-rose-500 text-white transition">🗑️ 削除</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><div class="flex justify-between text-[10px] text-slate-400 mb-0.5"><span>位置 X</span><span id="val-px" class="font-mono text-amber-300">0.0m</span></div><input id="placed-x" type="range" min="-40" max="40" step="0.2" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" /></div>
+            <div><div class="flex justify-between text-[10px] text-slate-400 mb-0.5"><span>高さ Y</span><span id="val-py" class="font-mono text-amber-300">0.0m</span></div><input id="placed-y" type="range" min="0" max="20" step="0.2" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" /></div>
+            <div><div class="flex justify-between text-[10px] text-slate-400 mb-0.5"><span>位置 Z</span><span id="val-pz" class="font-mono text-amber-300">0.0m</span></div><input id="placed-z" type="range" min="-40" max="40" step="0.2" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><div class="flex justify-between text-[10px] text-slate-400 mb-0.5"><span>回転 Y</span><span id="val-prot" class="font-mono text-amber-300">0°</span></div><div class="flex items-center gap-1"><input id="placed-rot" type="range" min="0" max="360" step="5" value="0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" /><button id="btn-rot-90" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-200 shrink-0">+90°</button></div></div>
+            <div><div class="flex justify-between text-[10px] text-slate-400 mb-0.5"><span>大きさ</span><span id="val-pscale" class="font-mono text-amber-300">1.00×</span></div><input id="placed-scale" type="range" min="0.1" max="6.0" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" /></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80">
+          <button id="btn-save-layout" type="button" class="py-1.5 px-2 rounded-lg bg-sky-600/85 hover:bg-sky-500 text-white text-[11px] font-semibold transition">💾 状態を保存</button>
+          <button id="btn-restore-layout" type="button" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">📂 保存を復元</button>
+          <button id="btn-clear-placed" type="button" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-rose-300 border border-slate-700 text-[11px] font-semibold transition">🧹 全消去</button>
+        </div>
+      </section>
+
+    </aside>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+    // ==========================================
+    // 20種類の家デザインカタログ
+    // ==========================================
+    const HOUSE_CATALOG = [
+      ['romanesque','01','western','🧱','ロマネスク修道院教会',{bays:9,tw:'twin',tws:'square',sp:'pyr',cs:'none',wc:0xbfae8f,rc:0x6b4b3a,pal:2,nh:0.8}],
+      ['norman-cathedral','02','western','🛡️','ノルマン大聖堂',{bays:11,tw:'twin',tws:'square',sp:'flat',cs:'none',wc:0xa89f8d,rc:0x4b5563,pal:0,td:1.2}],
+      ['gothic','03','western','⛪','ゴシック大聖堂',{bays:12,tw:'twin',tws:'square',sp:'spire',cs:'spire',fb:1,wc:0xb8b2a4,rc:0x3f4a5a,pal:0,nh:1.25,s:1.1,th:1.6}],
+      ['french-gothic','04','western','🗼','フランス・ゴシック大尖塔',{bays:13,tw:'twin',tws:'octa',sp:'spire',cs:'spire',fb:1,wc:0xd8d0bd,rc:0x374151,pal:1,nh:1.4,s:1.15,th:2}],
+      ['english-parish','05','western','🏴','イングランド石の教区教会',{bays:9,tw:'single',tws:'square',sp:'flat',cs:'none',wc:0x9d9a8c,rc:0x57534e,pal:3,nh:0.7}],
+      ['celtic-abbey','06','western','☘️','ケルト円塔の修道院聖堂',{bays:9,tw:'campanile',tws:'round',sp:'pyr',cs:'none',wc:0x8b8b80,rc:0x44403c,pal:3,nh:0.75}],
+      ['baroque','07','asian','🎭','バロック大聖堂',{bays:11,tw:'twin',tws:'square',sp:'dome',cs:'dome',wc:0xefe3c8,rc:0x2f6f4f,pal:2,s:1.15}],
+      ['renaissance-dome','08','asian','🏛️','ルネサンス大ドーム聖堂',{bays:10,tw:'none',cs:'dome',wc:0xe8dcc3,rc:0xa8553a,pal:2,nh:1.1,s:1.1}],
+      ['byzantine','09','asian','🕌','ビザンティン聖堂',{bays:9,tw:'campanile',tws:'square',sp:'dome',cs:'dome',wc:0xe5c9a0,rc:0xb0623a,pal:2,nh:0.9}],
+      ['orthodox','10','asian','🧅','ロシア正教の玉ねぎ聖堂',{bays:9,tw:'twin',tws:'round',sp:'onion',cs:'dome',wc:0xfdf6e3,rc:0x2563eb,pal:1}],
+      ['spanish-mission','11','asian','🌵','スペイン伝道教会',{bays:9,tw:'twin',tws:'square',sp:'flat',cs:'none',wm:'plaster',wc:0xf5ecd9,rc:0xb4532a,pal:2,nh:0.7}],
+      ['neoclassical','12','asian','🏦','新古典主義の大聖堂',{bays:11,tw:'twin',tws:'square',sp:'dome',cs:'dome',wc:0xf1efe8,rc:0x6b7280,pal:4,nh:1.1}],
+      ['stave','13','fort','🪵','スターヴ木造教会',{bays:9,tw:'none',cs:'spire',wm:'wood',rc:0x2b1d14,pal:2,nh:0.8,td:0.6}],
+      ['italian-campanile','14','fort','🔔','イタリア鐘楼つき聖堂',{bays:10,tw:'campanile',tws:'square',sp:'pyr',cs:'none',wc:0xe3d6bd,rc:0xb4532a,pal:2}],
+      ['mediterranean-chapel','15','fort','☀️','地中海の白壁礼拝堂',{bays:9,tw:'single',tws:'square',sp:'dome',cs:'none',wm:'plaster',wc:0xffffff,rc:0x1d4ed8,pal:1,nh:0.7}],
+      ['neo-gothic','16','fort','🌆','ネオゴシック都市大聖堂',{bays:12,tw:'twin',tws:'square',sp:'spire',cs:'spire',fb:1,wc:0x6b7280,rc:0x1f2937,pal:1,nh:1.3,th:1.8}],
+      ['monastery','17','fort','📿','修道院付属の石造聖堂',{bays:10,tw:'single',tws:'octa',sp:'pyr',cs:'none',wc:0xb8a98a,rc:0x6b4b3a,pal:0}],
+      ['log-chapel','18','fort','🏕️','丸太の山小屋チャペル',{bays:9,tw:'none',cs:'none',wm:'wood',rc:0x5b3a22,pal:2,nh:0.65,td:0.5}],
+      ['harbor','19','palace','⚓','港町の灯台聖堂',{bays:10,tw:'single',tws:'round',sp:'pyr',cs:'none',wc:0xe5e7eb,rc:0x1e40af,pal:1}],
+      ['mountain-pilgrim','20','palace','⛰️','山上の巡礼教会',{bays:9,tw:'single',tws:'square',sp:'spire',cs:'none',wc:0x9ca3af,rc:0x7f1d1d,pal:0}],
+      ['snow-church','21','palace','❄️','雪原の白い教会',{bays:9,tw:'single',tws:'square',sp:'spire',wm:'plaster',wc:0xf8fafc,rc:0xe2e8f0,pal:4,nh:0.8}],
+      ['island-chapel','22','palace','🏝️','島の石積み礼拝堂',{bays:9,tw:'none',cs:'none',wc:0x78716c,rc:0x334155,pal:3,nh:0.65}],
+      ['forest-moss','23','palace','🌲','森の苔むす石教会',{bays:10,tw:'single',tws:'round',sp:'pyr',cs:'none',wc:0x6b8f5c,rc:0x365314,pal:3}],
+      ['desert-adobe','24','palace','🏜️','砂漠の日干し煉瓦教会',{bays:9,tw:'twin',tws:'square',sp:'flat',cs:'none',wm:'plaster',wc:0xd8b58a,rc:0xa16207,pal:2,nh:0.7}],
+      ['modern-glass','25','fantasy','🪟','モダン・ガラスの聖堂',{bays:10,tw:'none',cs:'none',wm:'plaster',wc:0xd1d5db,rc:0x94a3b8,pal:4,nh:1.1}],
+      ['brutalist','26','fantasy','🧊','ブルータリズムの聖堂',{bays:9,tw:'single',tws:'square',sp:'flat',cs:'none',wm:'plaster',wc:0x9ca3af,rc:0x6b7280,pal:2}],
+      ['crystal-cathedral','27','fantasy','💎','水晶の大聖堂',{bays:12,tw:'twin',tws:'octa',sp:'spire',cs:'spire',fb:1,wc:0xe9d5ff,rc:0xc084fc,pal:1,nh:1.4,s:1.1,th:2.2}],
+      ['sky-sanctuary','28','fantasy','☁️','天空の浮遊聖堂',{bays:10,tw:'twin',tws:'round',sp:'onion',cs:'dome',float:1,wc:0xe0e7ff,rc:0x6366f1,pal:4}],
+      ['obsidian','29','fantasy','🌑','黒曜石の月光大聖堂',{bays:12,tw:'twin',tws:'octa',sp:'spire',cs:'spire',fb:1,wc:0x2d2a32,rc:0x4c1d95,pal:1,nh:1.3,th:2}],
+      ['golden-royal','30','fantasy','👑','黄金の王立大聖堂',{bays:13,tw:'twin',tws:'square',sp:'dome',cs:'dome',fb:1,wc:0xf3e2a9,rc:0xf2c230,pal:2,nh:1.3,s:1.2}]
+    ].map(([id, num, cat, icon, name, c]) => ({ id, num, cat, icon, name, c }));
+
+    // ==========================================
+    // 疑似乱数生成器 (Mulberry32)
+    // ==========================================
+    function createRNG(seed) {
+      let a = seed >>> 0;
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // ==========================================
+    // アプリケーション状態
+    // ==========================================
+    const state = {
+      houseDesign: 'romanesque',
+      activeCategory: 'all',
+      seed: 2026,
+      heightScale: 1.0,
+      widthScale: 1.0,
+      roofScale: 1.0,
+      detailDensity: 1.0,
+      style: 'medieval',
+      lighting: 'day',
+      wireframe: false,
+      showGround: true,
+      showRoof: true,
+      showFrontWall: true,
+      doorOpen: true,
+      walkMode: false,
+      showCharacter: true,
+      entryDoorPos: new THREE.Vector3(0, 0, 3.2),
+      interiorCenterY: 2.4,
+      upperFloorCenterY: 9.0,
+      buildingGroup: null,
+      materials: null,
+      extraMaterials: [],
+      animatedParts: []
+    };
+
+    const STYLE_PALETTES = {
+      medieval: {
+        stoneBase: '#7c7b74',
+        stoneVar: ['#686760', '#8b8980', '#5a5953', '#969389'],
+        mortar: '#42413c',
+        wallPlaster: '#e6dcc8',
+        wallGrain: '#d1c4ab',
+        roofBase: '#4c3832',
+        roofAlt: ['#3b2b26', '#5e453e', '#6d5047'],
+        wood: '#4a321f',
+        woodLight: '#6b492e',
+        iron: '#26292e',
+        thatch: '#a68b5b',
+        concrete: '#94a3b8'
+      },
+      whitecastle: {
+        stoneBase: '#cbd5e1',
+        stoneVar: ['#b8c4d4', '#dce4ee', '#9fb0c4', '#e8eef5'],
+        mortar: '#8896a8',
+        wallPlaster: '#f8fafc',
+        wallGrain: '#e2e8f0',
+        roofBase: '#27496d',
+        roofAlt: ['#1e3a5f', '#325a85', '#3d6999'],
+        wood: '#5c4028',
+        woodLight: '#7c5838',
+        iron: '#334155',
+        thatch: '#c2b280',
+        concrete: '#cbd5e1'
+      },
+      darkfortress: {
+        stoneBase: '#3b3f46',
+        stoneVar: ['#2d3137', '#484d56', '#24272c', '#535963'],
+        mortar: '#181a1e',
+        wallPlaster: '#525760',
+        wallGrain: '#3f444c',
+        roofBase: '#281d21',
+        roofAlt: ['#1f1619', '#38272d', '#473038'],
+        wood: '#2b1e16',
+        woodLight: '#3f2c20',
+        iron: '#141619',
+        thatch: '#6e5e46',
+        concrete: '#475569'
+      },
+      terracotta: {
+        stoneBase: '#8c5343',
+        stoneVar: ['#784335', '#9e6250', '#69382b', '#b0715e'],
+        mortar: '#b8a99a',
+        wallPlaster: '#f2e3cf',
+        wallGrain: '#dfd0ba',
+        roofBase: '#a8432a',
+        roofAlt: ['#8f3620', '#bf5136', '#cc5f43'],
+        wood: '#543822',
+        woodLight: '#755033',
+        iron: '#2b2927',
+        thatch: '#b5945b',
+        concrete: '#b8a99a'
+      }
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-800 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-600/70 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-600/70 text-rose-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // ==========================================
+    // プロシージャル PBR テクスチャ＆マテリアル生成
+    // ==========================================
+    function createProceduralMaterials(styleKey, lightingMode) {
+      const pal = STYLE_PALETTES[styleKey] || STYLE_PALETTES.medieval;
+      const rng = createRNG(8888);
+
+      // 1. 石積み
+      const stoneCanvas = document.createElement('canvas');
+      stoneCanvas.width = 512; stoneCanvas.height = 512;
+      const sCtx = stoneCanvas.getContext('2d');
+      const stoneBumpCanvas = document.createElement('canvas');
+      stoneBumpCanvas.width = 512; stoneBumpCanvas.height = 512;
+      const sbCtx = stoneBumpCanvas.getContext('2d');
+
+      sCtx.fillStyle = pal.mortar; sCtx.fillRect(0, 0, 512, 512);
+      sbCtx.fillStyle = '#252525'; sbCtx.fillRect(0, 0, 512, 512);
+
+      const rows = 12, rowH = 512 / rows;
+      for (let r = 0; r < rows; r++) {
+        let curX = (r % 2 === 0) ? 0 : -28;
+        const y = r * rowH;
+        while (curX < 512) {
+          const w = 48 + rng() * 44, pad = 3.5;
+          sCtx.fillStyle = pal.stoneVar[Math.floor(rng() * pal.stoneVar.length)];
+          sCtx.beginPath(); sCtx.roundRect(curX + pad, y + pad, w - pad * 2, rowH - pad * 2, 5); sCtx.fill();
+          const bv = 165 + Math.floor(rng() * 75);
+          sbCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
+          sbCtx.beginPath(); sbCtx.roundRect(curX + pad, y + pad, w - pad * 2, rowH - pad * 2, 5); sbCtx.fill();
+          curX += w;
+        }
+      }
+      const stoneMap = new THREE.CanvasTexture(stoneCanvas);
+      stoneMap.wrapS = stoneMap.wrapT = THREE.RepeatWrapping;
+      stoneMap.repeat.set(2, 2); stoneMap.colorSpace = THREE.SRGBColorSpace;
+      const stoneBump = new THREE.CanvasTexture(stoneBumpCanvas);
+      stoneBump.wrapS = stoneBump.wrapT = THREE.RepeatWrapping;
+      stoneBump.repeat.set(2, 2);
+
+      // 2. 漆喰壁
+      const plasterCanvas = document.createElement('canvas');
+      plasterCanvas.width = 512; plasterCanvas.height = 512;
+      const pCtx = plasterCanvas.getContext('2d');
+      pCtx.fillStyle = pal.wallPlaster; pCtx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 3000; i++) {
+        pCtx.fillStyle = rng() > 0.5 ? pal.wallGrain : 'rgba(255,255,255,0.22)';
+        pCtx.globalAlpha = 0.25;
+        pCtx.fillRect(rng() * 512, rng() * 512, 3 + rng() * 5, 3 + rng() * 5);
+      }
+      pCtx.globalAlpha = 1.0;
+      const plasterMap = new THREE.CanvasTexture(plasterCanvas);
+      plasterMap.wrapS = plasterMap.wrapT = THREE.RepeatWrapping;
+      plasterMap.colorSpace = THREE.SRGBColorSpace;
+
+      // 3. 屋根瓦・スレート
+      const roofCanvas = document.createElement('canvas');
+      roofCanvas.width = 512; roofCanvas.height = 512;
+      const rCtx = roofCanvas.getContext('2d');
+      const roofBumpCanvas = document.createElement('canvas');
+      roofBumpCanvas.width = 512; roofBumpCanvas.height = 512;
+      const rbCtx = roofBumpCanvas.getContext('2d');
+      rCtx.fillStyle = pal.roofBase; rCtx.fillRect(0, 0, 512, 512);
+      rbCtx.fillStyle = '#505050'; rbCtx.fillRect(0, 0, 512, 512);
+      const tileRows = 16, tileCols = 16, tW = 512 / tileCols, tH = 512 / tileRows;
+      for (let tr = 0; tr < tileRows; tr++) {
+        const y = tr * tH, offsetX = (tr % 2) * (tW * 0.5);
+        for (let tc = -1; tc <= tileCols; tc++) {
+          const x = tc * tW + offsetX;
+          rCtx.fillStyle = pal.roofAlt[Math.floor(rng() * pal.roofAlt.length)];
+          rCtx.beginPath(); rCtx.roundRect(x + 1, y + 1, tW - 2, tH - 1, [0, 0, 6, 6]); rCtx.fill();
+          rCtx.fillStyle = 'rgba(0,0,0,0.32)'; rCtx.fillRect(x, y + tH - 3, tW, 3);
+          const bv = 150 + Math.floor(rng() * 80);
+          rbCtx.fillStyle = `rgb(${bv},${bv},${bv})`; rbCtx.fillRect(x + 1, y + 1, tW - 2, tH - 3);
+        }
+      }
+      const roofMap = new THREE.CanvasTexture(roofCanvas);
+      roofMap.wrapS = roofMap.wrapT = THREE.RepeatWrapping;
+      roofMap.repeat.set(3, 3); roofMap.colorSpace = THREE.SRGBColorSpace;
+      const roofBump = new THREE.CanvasTexture(roofBumpCanvas);
+      roofBump.wrapS = roofBump.wrapT = THREE.RepeatWrapping;
+      roofBump.repeat.set(3, 3);
+
+      // 4. 木材
+      const woodCanvas = document.createElement('canvas');
+      woodCanvas.width = 256; woodCanvas.height = 256;
+      const wCtx = woodCanvas.getContext('2d');
+      wCtx.fillStyle = pal.wood; wCtx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 180; i++) {
+        wCtx.fillStyle = rng() > 0.4 ? pal.woodLight : 'rgba(0,0,0,0.28)';
+        wCtx.fillRect(0, rng() * 256, 256, 1 + rng() * 2.5);
+      }
+      const woodMap = new THREE.CanvasTexture(woodCanvas);
+      woodMap.wrapS = woodMap.wrapT = THREE.RepeatWrapping;
+      woodMap.colorSpace = THREE.SRGBColorSpace;
+
+      // 5. 茅葺き (Thatch)
+      const thatchCanvas = document.createElement('canvas');
+      thatchCanvas.width = 256; thatchCanvas.height = 256;
+      const tCtx = thatchCanvas.getContext('2d');
+      tCtx.fillStyle = pal.thatch; tCtx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1400; i++) {
+        tCtx.fillStyle = rng() > 0.5 ? 'rgba(255,240,200,0.22)' : 'rgba(40,30,10,0.25)';
+        tCtx.fillRect(rng() * 256, rng() * 256, 2, 10 + rng() * 14);
+      }
+      const thatchMap = new THREE.CanvasTexture(thatchCanvas);
+      thatchMap.wrapS = thatchMap.wrapT = THREE.RepeatWrapping;
+      thatchMap.repeat.set(3, 3); thatchMap.colorSpace = THREE.SRGBColorSpace;
+
+      const isNight = lightingMode === 'night';
+      const isSunset = lightingMode === 'sunset';
+
+      return {
+        stone: new THREE.MeshStandardMaterial({ map: stoneMap, bumpMap: stoneBump, bumpScale: 0.04, roughness: 0.88, metalness: 0.05, wireframe: state.wireframe }),
+        plaster: new THREE.MeshStandardMaterial({ map: plasterMap, bumpMap: plasterMap, bumpScale: 0.015, roughness: 0.9, metalness: 0.02, wireframe: state.wireframe }),
+        roof: new THREE.MeshStandardMaterial({ map: roofMap, bumpMap: roofBump, bumpScale: 0.035, roughness: 0.78, metalness: 0.08, wireframe: state.wireframe }),
+        wood: new THREE.MeshStandardMaterial({ map: woodMap, bumpMap: woodMap, bumpScale: 0.02, roughness: 0.82, metalness: 0.04, wireframe: state.wireframe }),
+        thatch: new THREE.MeshStandardMaterial({ map: thatchMap, bumpMap: thatchMap, bumpScale: 0.04, roughness: 0.95, metalness: 0.0, wireframe: state.wireframe }),
+        concrete: new THREE.MeshStandardMaterial({ color: pal.concrete, roughness: 0.85, metalness: 0.05, wireframe: state.wireframe }),
+        mushroomCap: new THREE.MeshStandardMaterial({ color: styleKey === 'darkfortress' ? 0x7c3aed : 0xdc2626, roughness: 0.65, metalness: 0.05, wireframe: state.wireframe }),
+        iron: new THREE.MeshStandardMaterial({ color: pal.iron, roughness: 0.45, metalness: 0.75, wireframe: state.wireframe }),
+        floorWood: new THREE.MeshStandardMaterial({ map: woodMap, color: 0xd6b084, roughness: 0.72, metalness: 0.04, wireframe: state.wireframe }),
+        tatami: new THREE.MeshStandardMaterial({ color: 0xa3b18a, roughness: 0.9, metalness: 0.02, wireframe: state.wireframe }),
+        rug: new THREE.MeshStandardMaterial({ color: styleKey === 'whitecastle' ? 0x3b82f6 : (styleKey === 'darkfortress' ? 0x7f1d1d : 0xb91c1c), roughness: 0.92, metalness: 0.0, wireframe: state.wireframe }),
+        fabric: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88, metalness: 0.0, wireframe: state.wireframe }),
+        doublePlaster: new THREE.MeshStandardMaterial({ map: plasterMap, side: THREE.DoubleSide, roughness: 0.9, metalness: 0.02, wireframe: state.wireframe }),
+        doubleCap: new THREE.MeshStandardMaterial({ color: styleKey === 'darkfortress' ? 0x7c3aed : 0xdc2626, side: THREE.DoubleSide, roughness: 0.65, metalness: 0.05, wireframe: state.wireframe }),
+        windowPane: new THREE.MeshStandardMaterial({
+          color: isNight ? 0xffd27d : (isSunset ? 0xfbbf24 : 0x263849),
+          emissive: isNight ? 0xff9d2e : (isSunset ? 0xb45309 : 0x1e293b),
+          emissiveIntensity: isNight ? 1.8 : (isSunset ? 0.55 : 0.15),
+          roughness: 0.2,
+          metalness: 0.4,
+          wireframe: state.wireframe
+        })
+      };
+    }
+
+    // ==========================================
+    // 共通建築パーツビルダー関数群
+    // ==========================================
+    function addBox(parent, w, h, d, x, y, z, material, rx = 0, ry = 0, rz = 0) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function addCylinder(parent, rTop, rBot, h, segs, x, y, z, material, rx = 0, ry = 0, rz = 0) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, segs), material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function createGableRoofMesh(width, height, length, roofMat, trimMat) {
+      const group = new THREE.Group();
+      const halfW = width * 0.5, halfL = length * 0.5;
+      const shape = new THREE.Shape();
+      shape.moveTo(-halfW, 0); shape.lineTo(halfW, 0); shape.lineTo(0, height); shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: length, bevelEnabled: false });
+      geo.translate(0, 0, -halfL); geo.computeVertexNormals();
+      const roofMesh = new THREE.Mesh(geo, roofMat);
+      roofMesh.castShadow = true; roofMesh.receiveShadow = true;
+      group.add(roofMesh);
+
+      if (trimMat) {
+        const slopeLen = Math.hypot(halfW, height);
+        const slopeAngle = Math.atan2(height, halfW);
+        addBox(group, 0.16, 0.18, length + 0.18, 0, height + 0.04, 0, trimMat);
+        for (const zSign of [-1, 1]) {
+          const zPos = zSign * (halfL - 0.04);
+          addBox(group, slopeLen + 0.15, 0.16, 0.14, -halfW * 0.5, height * 0.5, zPos, trimMat, 0, 0, slopeAngle);
+          addBox(group, slopeLen + 0.15, 0.16, 0.14, halfW * 0.5, height * 0.5, zPos, trimMat, 0, 0, -slopeAngle);
+        }
+      }
+      return group;
+    }
+
+    function addGableTriangleFill(parent, width, height, zPos, mat, flip = false) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-width * 0.5, 0); shape.lineTo(width * 0.5, 0); shape.lineTo(0, height * 0.96); shape.closePath();
+      const gm = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+      gm.position.set(0, 0, zPos);
+      if (flip) gm.rotation.y = Math.PI;
+      gm.castShadow = true; gm.receiveShadow = true;
+      parent.add(gm);
+    }
+
+    function createDetailedWindow(w, h, mats, hasShutters = true) {
+      const win = new THREE.Group();
+      const frameT = 0.08, depth = 0.16;
+      addBox(win, w + frameT * 2, frameT, depth, 0, h * 0.5 + frameT * 0.5, 0, mats.wood);
+      addBox(win, w + frameT * 2, frameT * 1.3, depth * 1.4, 0, -h * 0.5 - frameT * 0.5, 0.03, mats.stone);
+      addBox(win, frameT, h, depth, -w * 0.5 - frameT * 0.5, 0, 0, mats.wood);
+      addBox(win, frameT, h, depth, w * 0.5 + frameT * 0.5, 0, 0, mats.wood);
+      addBox(win, w, h, 0.04, 0, 0, -0.02, mats.windowPane);
+      addBox(win, 0.045, h, 0.06, 0, 0, 0.01, mats.wood);
+      addBox(win, w, 0.045, 0.06, 0, 0, 0.01, mats.wood);
+      if (hasShutters) {
+        const shW = w * 0.46;
+        addBox(win, shW, h * 0.96, 0.05, -w * 0.5 - shW * 0.5 - 0.06, 0, 0.03, mats.wood, 0, 0.18, 0);
+        addBox(win, shW, h * 0.96, 0.05, w * 0.5 + shW * 0.5 + 0.06, 0, 0.03, mats.wood, 0, -0.18, 0);
+      }
+      return win;
+    }
+
+    function createArchedDoor(w, h, mats) {
+      const doorGroup = new THREE.Group();
+      addBox(doorGroup, 0.22, h, 0.28, -w * 0.5 - 0.11, h * 0.5, 0, mats.stone);
+      addBox(doorGroup, 0.22, h, 0.28, w * 0.5 + 0.11, h * 0.5, 0, mats.stone);
+      addBox(doorGroup, w + 0.52, 0.24, 0.32, 0, h + 0.12, 0, mats.stone);
+      addBox(doorGroup, w, h, 0.12, 0, h * 0.5, -0.02, mats.wood);
+      addBox(doorGroup, w * 0.72, 0.07, 0.04, -w * 0.1, h * 0.28, 0.05, mats.iron);
+      addBox(doorGroup, w * 0.72, 0.07, 0.04, -w * 0.1, h * 0.72, 0.05, mats.iron);
+      addCylinder(doorGroup, 0.07, 0.07, 0.05, 12, w * 0.3, h * 0.48, 0.06, mats.iron);
+      return doorGroup;
+    }
+
+    // ==========================================
+    // 中空部屋・玄関開口・室内家具・階段ビルダー
+    // ==========================================
+    function markRoofPart(obj) {
+      obj.userData.isRoofPart = true;
+      obj.visible = state.showRoof;
+      return obj;
+    }
+
+    function markFrontWallPart(obj) {
+      obj.userData.isFrontWall = true;
+      obj.visible = state.showFrontWall;
+      return obj;
+    }
+
+    const roundedGeoCache = new Map();
+    function getRoundedBoxGeo(w, h, d, r = 0.08) {
+      const rr = Math.max(0.01, Math.min(r, w * 0.38, h * 0.38, d * 0.38));
+      const key = `${w.toFixed(2)}_${h.toFixed(2)}_${d.toFixed(2)}_${rr.toFixed(2)}`;
+      if (roundedGeoCache.has(key)) return roundedGeoCache.get(key);
+      const bw = Math.max(0.02, w - rr * 1.4);
+      const bh = Math.max(0.02, h - rr * 1.4);
+      const bd = Math.max(0.02, d - rr * 1.4);
+      const hw = bw * 0.5, hh = bh * 0.5, cr = Math.min(rr * 0.75, hw * 0.45, hh * 0.45);
+      const sh = new THREE.Shape();
+      sh.moveTo(-hw + cr, -hh);
+      sh.lineTo(hw - cr, -hh);
+      sh.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+      sh.lineTo(hw, hh - cr);
+      sh.quadraticCurveTo(hw, hh, hw - cr, hh);
+      sh.lineTo(-hw + cr, hh);
+      sh.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+      sh.lineTo(-hw, -hh + cr);
+      sh.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+      const geo = new THREE.ExtrudeGeometry(sh, {
+        depth: bd,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: rr * 0.7,
+        bevelThickness: rr * 0.7,
+        curveSegments: 4
+      });
+      geo.center();
+      geo.computeVertexNormals();
+      roundedGeoCache.set(key, geo);
+      return geo;
+    }
+
+    function addRoundedBox(parent, w, h, d, x, y, z, material, r = 0.07, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(getRoundedBoxGeo(w, h, d, r), material);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      m.castShadow = true; m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addRealisticFire(parent, x, y, z, scale = 1.0, withLight = true) {
+      const fg = new THREE.Group();
+      fg.position.set(x, y, z);
+      fg.scale.setScalar(scale);
+      const mkF = (col, em, ei, op = 0.85, add = true) => {
+        const m = new THREE.MeshStandardMaterial({
+          color: col, emissive: em, emissiveIntensity: ei, roughness: 0.25,
+          transparent: op < 1, opacity: op, depthWrite: !add,
+          blending: add ? THREE.AdditiveBlending : THREE.NormalBlending
+        });
+        state.extraMaterials.push(m);
+        return m;
+      };
+      const emberMat = mkF(0x2a0800, 0xff3b00, 1.9, 1.0, false);
+      const outerMat = mkF(0xff4500, 0xff3300, 2.2, 0.62, true);
+      const midMat   = mkF(0xff8c00, 0xff7300, 2.5, 0.72, true);
+      const coreMat  = mkF(0xfff0a0, 0xffd166, 3.0, 0.88, true);
+      const sparkMat = mkF(0xffd166, 0xff9f1c, 3.2, 0.92, true);
+
+      for (let i = 0; i < 5; i++) {
+        const ang = (i / 5) * Math.PI * 2;
+        const rad = i === 0 ? 0 : 0.08;
+        const coal = new THREE.Mesh(new THREE.DodecahedronGeometry(0.05, 0), emberMat);
+        coal.position.set(Math.cos(ang) * rad, 0.02, Math.sin(ang) * rad);
+        coal.scale.set(1.2, 0.55, 1.0);
+        fg.add(coal);
+      }
+      const specs = [
+        { r: 0.11, h: 0.4,  x: 0,     z: 0,     mat: outerMat, speed: 9.0,  phase: 0.0 },
+        { r: 0.08, h: 0.32, x: -0.07, z: 0.01,  mat: midMat,   speed: 11.4, phase: 1.5 },
+        { r: 0.08, h: 0.31, x: 0.07,  z: -0.01, mat: midMat,   speed: 12.2, phase: 2.9 },
+        { r: 0.055,h: 0.23, x: 0,     z: 0.01,  mat: coreMat,  speed: 14.5, phase: 2.1 }
+      ];
+      specs.forEach((sp) => {
+        const geo = new THREE.ConeGeometry(sp.r, sp.h, 8);
+        geo.translate(0, sp.h * 0.42, 0);
+        const mesh = new THREE.Mesh(geo, sp.mat);
+        mesh.position.set(sp.x, 0.02, sp.z);
+        fg.add(mesh);
+        state.animatedParts.push({ mesh, type: 'fireTongue', baseX: sp.x, baseZ: sp.z, speed: sp.speed, phase: sp.phase });
+      });
+      for (let i = 0; i < 6; i++) {
+        const spark = new THREE.Mesh(new THREE.SphereGeometry(0.015, 5, 5), sparkMat);
+        const sx = ((i % 3) - 1) * 0.05;
+        spark.position.set(sx, 0.06, 0);
+        fg.add(spark);
+        state.animatedParts.push({ mesh: spark, type: 'fireSpark', baseX: sx, baseZ: 0, cycle: i / 6, speed: 0.6 + (i % 3) * 0.15, phase: i * 1.4 });
+      }
+      if (withLight) {
+        const baseI = state.lighting === 'night' ? 18 : 9;
+        const fl = new THREE.PointLight(0xff7722, baseI, 24, 1.5);
+        fl.position.set(0, 0.3, 0);
+        fg.add(fl);
+        state.animatedParts.push({ mesh: fl, type: 'fireLight', baseIntensity: baseI, phase: x + z });
+      }
+      parent.add(fg);
+      return fg;
+    }
+
+    function createHollowRoom(parent, opts) {
+      const {
+        w, h, d,
+        x = 0, y = 0, z = 0,
+        wallMat,
+        floorMat,
+        ceilingMat = null,
+        wallT = 0.22,
+        door = { offsetX: 0, w: 1.1, h: 1.95 },
+        mats
+      } = opts;
+
+      const room = new THREE.Group();
+      room.position.set(x, y, z);
+
+      // 床板
+      addBox(room, w, 0.14, d, 0, 0.07, 0, floorMat || mats.floorWood);
+
+      // 天井板 (任意)
+      if (ceilingMat) {
+        const ceil = addBox(room, w, 0.12, d, 0, h - 0.06, 0, ceilingMat);
+        markRoofPart(ceil);
+      }
+
+      // 背面壁 (-Z) & 左右壁 (-X, +X)
+      addBox(room, w, h, wallT, 0, h * 0.5, -d * 0.5 + wallT * 0.5, wallMat);
+      addBox(room, wallT, h, d - wallT * 2, -w * 0.5 + wallT * 0.5, h * 0.5, 0, wallMat);
+      addBox(room, wallT, h, d - wallT * 2, w * 0.5 - wallT * 0.5, h * 0.5, 0, wallMat);
+
+      // 前面壁 (+Z) - ドア開口付き
+      const frontZ = d * 0.5 - wallT * 0.5;
+      if (door && door.w > 0 && door.h > 0) {
+        const dw = Math.min(door.w, w - 0.8);
+        const dh = Math.min(door.h, h - 0.25);
+        const dx = Math.max(-w * 0.5 + dw * 0.5 + 0.35, Math.min(w * 0.5 - dw * 0.5 - 0.35, door.offsetX || 0));
+
+        const leftEdge = -w * 0.5 + wallT;
+        const rightEdge = w * 0.5 - wallT;
+        const doorLeft = dx - dw * 0.5;
+        const doorRight = dx + dw * 0.5;
+
+        if (doorLeft > leftEdge + 0.02) {
+          const lw = doorLeft - leftEdge;
+          addBox(room, lw, h, wallT, leftEdge + lw * 0.5, h * 0.5, frontZ, wallMat);
+        }
+        if (rightEdge > doorRight + 0.02) {
+          const rw = rightEdge - doorRight;
+          addBox(room, rw, h, wallT, doorRight + rw * 0.5, h * 0.5, frontZ, wallMat);
+        }
+        if (h > dh + 0.04) {
+          const lh = h - dh;
+          addBox(room, dw, lh, wallT, dx, dh + lh * 0.5, frontZ, wallMat);
+        }
+
+        // ドア枠＆開閉可能なドア扉 (ヒンジで回転)
+        addBox(room, 0.09, dh, wallT + 0.06, doorLeft, dh * 0.5, frontZ, mats.wood);
+        addBox(room, 0.09, dh, wallT + 0.06, doorRight, dh * 0.5, frontZ, mats.wood);
+        addBox(room, dw + 0.18, 0.1, wallT + 0.08, dx, dh + 0.04, frontZ, mats.wood);
+
+        const doorPivot = new THREE.Group();
+        doorPivot.position.set(doorLeft + 0.04, 0.14, frontZ);
+        doorPivot.userData.isDoorPivot = true;
+        doorPivot.rotation.y = state.doorOpen ? -Math.PI * 0.46 : 0;
+        addBox(doorPivot, dw - 0.06, dh - 0.16, 0.07, (dw - 0.06) * 0.5, (dh - 0.16) * 0.5, 0, mats.wood);
+        addCylinder(doorPivot, 0.045, 0.045, 0.09, 10, dw - 0.18, (dh - 0.16) * 0.48, 0.04, mats.iron, Math.PI * 0.5, 0, 0);
+        room.add(doorPivot);
+
+        state.entryDoorPos.set(x + dx, y, z + d * 0.5);
+      } else {
+        addBox(room, w, h, wallT, 0, h * 0.5, frontZ, wallMat);
+      }
+
+      parent.add(room);
+      return room;
+    }
+
+    function addInteriorStair(parent, x, y, z, riseH, width, length, mats, dir = 1) {
+      const steps = Math.max(6, Math.round(riseH / 0.24));
+      const riser = riseH / steps;
+      const tread = length / steps;
+      for (let i = 0; i < steps; i++) {
+        const sy = y + (i + 0.5) * riser;
+        const sz = dir >= 0
+          ? z - length * 0.5 + (i + 0.5) * tread
+          : z + length * 0.5 - (i + 0.5) * tread;
+        addBox(parent, width, riser, tread + 0.02, x, sy, sz, mats.wood);
+      }
+      // 簡易手すり
+      addBox(parent, 0.06, riseH * 0.4, 0.06, x - width * 0.45, y + riseH * 0.5, z, mats.iron);
+    }
+
+    function populateRoomInterior(parent, opts) {
+      const {
+        w, h, d,
+        x = 0, y = 0, z = 0,
+        mats,
+        isAsian = false,
+        hasUpperFloor = false,
+        upperFloorY = 0
+      } = opts;
+
+      const fy = y + 0.14;
+      const innerW = w - 0.6;
+      const innerD = d - 0.6;
+      if (innerW < 1.8 || innerD < 1.8) return;
+
+      // ラグマット
+      addBox(parent, innerW * 0.52, 0.02, innerD * 0.46, x, fy + 0.01, z, isAsian ? mats.tatami : mats.rug);
+
+      if (isAsian) {
+        // 座卓 & 座布団4枚
+        addBox(parent, 1.2, 0.06, 0.85, x, fy + 0.34, z, mats.wood);
+        for (const lx of [-0.5, 0.5]) for (const lz of [-0.32, 0.32]) addBox(parent, 0.07, 0.32, 0.07, x + lx, fy + 0.16, z + lz, mats.wood);
+        for (const sz of [-0.62, 0.62]) addBox(parent, 0.48, 0.07, 0.48, x, fy + 0.035, z + sz, mats.rug);
+        for (const sx of [-0.82, 0.82]) addBox(parent, 0.48, 0.07, 0.48, x + sx, fy + 0.035, z, mats.rug);
+        // 囲炉裏 / 床の間風棚
+        addBox(parent, 1.3, 1.5, 0.45, x - innerW * 0.3, fy + 0.75, z - innerD * 0.38, mats.wood);
+      } else {
+        // テーブル & 椅子
+        addBox(parent, 1.35, 0.07, 0.85, x, fy + 0.72, z, mats.wood);
+        for (const lx of [-0.58, 0.58]) for (const lz of [-0.34, 0.34]) addBox(parent, 0.07, 0.7, 0.07, x + lx, fy + 0.35, z + lz, mats.wood);
+        for (const sx of [-0.45, 0.45]) {
+          for (const sz of [-0.62, 0.62]) {
+            addBox(parent, 0.38, 0.06, 0.38, x + sx, fy + 0.44, z + sz, mats.wood);
+            addBox(parent, 0.38, 0.44, 0.06, x + sx, fy + 0.66, z + sz + (sz > 0 ? 0.16 : -0.16), mats.wood);
+            addBox(parent, 0.32, 0.42, 0.32, x + sx, fy + 0.21, z + sz, mats.wood);
+          }
+        }
+        // 本棚（奥壁）
+        addBox(parent, 1.4, 1.8, 0.42, x - innerW * 0.28, fy + 0.9, z - innerD * 0.4, mats.wood);
+        addBox(parent, 1.24, 0.22, 0.32, x - innerW * 0.28, fy + 1.25, z - innerD * 0.37, mats.rug);
+        // 暖炉 / カウンター（右奥）
+        addBox(parent, 1.15, 1.35, 0.55, x + innerW * 0.28, fy + 0.675, z - innerD * 0.38, mats.stone);
+        addBox(parent, 0.65, 0.55, 0.2, x + innerW * 0.28, fy + 0.32, z - innerD * 0.32, mats.windowPane);
+      }
+
+      // 1階ベッド（2階がない場合）または2階への階段・ベッド
+      if (!hasUpperFloor) {
+        const bx = x + innerW * 0.32, bz = z + innerD * 0.18;
+        if (innerW > 3.0) {
+          addBox(parent, 1.05, 0.32, 1.75, bx, fy + 0.16, bz, mats.wood);
+          addBox(parent, 0.96, 0.14, 1.62, bx, fy + 0.38, bz, mats.fabric);
+          addBox(parent, 0.92, 0.12, 0.35, bx, fy + 0.48, bz - 0.55, mats.rug);
+        }
+      } else if (upperFloorY > fy + 1.6) {
+        // 2階床（階段吹き抜けを左奥に残す）
+        const floor2Y = upperFloorY;
+        addBox(parent, w * 0.65, 0.14, d - 0.3, x + w * 0.14, floor2Y, z, mats.floorWood);
+        addBox(parent, w * 0.3, 0.14, d * 0.48, x - w * 0.32, floor2Y, z + d * 0.22, mats.floorWood);
+        // 室内階段
+        addInteriorStair(parent, x - innerW * 0.34, fy, z - innerD * 0.12, floor2Y - fy, 0.85, innerD * 0.55, mats);
+        // 2階ベッド＆テーブル
+        addBox(parent, 1.1, 0.32, 1.85, x + innerW * 0.26, floor2Y + 0.23, z - innerD * 0.2, mats.wood);
+        addBox(parent, 1.0, 0.14, 1.7, x + innerW * 0.26, floor2Y + 0.45, z - innerD * 0.2, mats.fabric);
+        addBox(parent, 0.9, 0.68, 0.6, x + innerW * 0.26, floor2Y + 0.41, z + innerD * 0.22, mats.wood);
+      }
+
+      // 室内照明（中に入ったときに明るく見せる）
+      const roomLight = new THREE.PointLight(0xffdfb0, state.lighting === 'night' ? 2.2 : 1.1, 14);
+      roomLight.position.set(x, fy + Math.min(h - 0.4, 2.2), z);
+      parent.add(roomLight);
+    }
+
+    // ==========================================
+    // 全30種類の家モデル生成関数 (中空・内装付き)
+    // ==========================================
+    function buildHouseByDesign(designId, rng, mats) {
+      const cfg = (HOUSE_CATALOG.find(h => h.id === designId) || HOUSE_CATALOG[0]).c;
+      const g = new THREE.Group(); g.name = 'Church_' + designId;
+      const S = (cfg.s || 1) * state.widthScale, HS = state.heightScale, RS = state.roofScale;
+      const BL = 7 * S, n = cfg.bays || 10, L = n * BL;
+      const NW = 22 * S, AW = 8 * S, TW = NW + 2 * AW, TD = (cfg.td || 1) * 9 * S, TWd = 2 * BL;
+      const NH = 24 * HS * (cfg.nh || 1), AH = NH * 0.46, T = 1.2, GF = 0.4, CH = GF + 1.2;
+      const zF = L / 2, zB = -L / 2, zC = zB + 3 * BL, zT0 = zC - TWd / 2, zT1 = zC + TWd / 2, TX = TW / 2 + TD;
+      const Rh = NW * 0.5 * RS, Rt = TWd * 0.45 * RS, AR = NW / 2;
+      const mk = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.1, wireframe: state.wireframe, ...o });
+      let wallM;
+      if (cfg.wm === 'wood') wallM = mats.wood;
+      else { wallM = (cfg.wm === 'plaster' ? mats.plaster : mats.stone).clone(); if (cfg.wc) wallM.color.set(cfg.wc); }
+      const roofM = cfg.rc ? mk(cfg.rc, { roughness: 0.5, metalness: 0.2 }) : mats.roof;
+      const gold = mk(0xf2c230, { metalness: 0.8, roughness: 0.3, emissive: 0x5a4300, emissiveIntensity: 0.4 });
+      const wood = mats.wood, stone = mats.stone, iron = mats.iron, fab = mats.fabric, rug = mats.rug, wp = mats.windowPane;
+      const cloth = mk(0x7f1d1d, { roughness: 0.9, side: THREE.DoubleSide });
+      const GP = [[0xdc2626, 0xf59e0b, 0x2563eb, 0x16a34a], [0x2563eb, 0x7c3aed, 0x06b6d4, 0xe0e7ff], [0xf59e0b, 0xea580c, 0xdc2626, 0xfde047], [0x16a34a, 0x0d9488, 0x84cc16, 0x38bdf8], [0xe0f2fe, 0xa5f3fc, 0xc4b5fd, 0xffffff]][cfg.pal || 0];
+      const gm = GP.map(c => mk(c, { emissive: c, emissiveIntensity: state.lighting === 'night' ? 1.3 : 0.55, roughness: 0.2, metalness: 0.2 }));
+      state.animatedParts = [];
+      const churchIdx = Math.max(0, HOUSE_CATALOG.findIndex(h => h.id === designId));
+      const beds = [];
+      let curTagCat = null;
+      const tagObj = (obj) => { if (curTagCat && obj) obj.userData.interiorCat = curTagCat; return obj; };
+      const withTag = (catName, fn) => { const prev = curTagCat; curTagCat = catName; try { return fn(); } finally { curTagCat = prev; } };
+      const B = (x, y, z, w, h, d, m) => tagObj(addBox(g, w, h, d, x, y, z, m));
+      const RB = (x, y, z, w, h, d, m, r = 0.08) => tagObj(addRoundedBox(g, w, h, d, x, y, z, m, r));
+      const C = (rT, rB, h, sg, x, y, z, m) => tagObj(addCylinder(g, rT, rB, h, Math.max(10, sg), x, y, z, m));
+      const Sp = (r, x, y, z, m, sy = 1) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), m); s.position.set(x, y, z); s.scale.y = sy; s.castShadow = true; g.add(s); return tagObj(s); };
+      const RM = (geo, x, y, z, m) => { const s = new THREE.Mesh(geo, m); s.position.set(x, y, z); s.castShadow = true; g.add(s); markRoofPart(s); return s; };
+      const HC = (r, h, y, z, m, roof) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24, 1, false, Math.PI / 2, Math.PI), m); s.position.set(0, y, z); s.castShadow = true; s.receiveShadow = true; g.add(s); if (roof) markRoofPart(s); return s; };
+      const tri = (w, h, d, x, y, z, m, ry = 0) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.closePath(); const geo = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); geo.translate(0, 0, -d / 2); const s = new THREE.Mesh(geo, m); s.position.set(x, y, z); s.rotation.y = ry; s.castShadow = true; g.add(s); return s; };
+      const dg = (c, w, h) => ({ c, w, h });
+      const seg = (ax, fx, a, b, y, h, gaps, m, t, isFront = false) => {
+        const put = (s, e, yy, hh) => { if (e - s < 0.02 || hh < 0.02) return; const mid = (s + e) / 2, l = e - s; const msh = ax === 'x' ? B(mid, yy + hh / 2, fx, l, hh, t, m) : B(fx, yy + hh / 2, mid, t, hh, l, m); if (isFront) markFrontWallPart(msh); };
+        let cur = a;
+        [...gaps].sort((p, q) => p.c - q.c).forEach(q => { put(cur, q.c - q.w / 2, y, h); put(q.c - q.w / 2, q.c + q.w / 2, y + q.h, h - q.h); cur = q.c + q.w / 2; });
+        put(cur, b, y, h);
+      };
+      const gable = (axis, len, cx, cz, base, run, rise, m) => {
+        for (const sg of [-1, 1]) {
+          const wd = Math.hypot(run, rise) + 0.8, ang = Math.atan2(rise, run);
+          const s = RM(new THREE.BoxGeometry(axis === 'z' ? wd : len, 0.6, axis === 'z' ? len : wd), axis === 'z' ? cx + sg * run / 2 : cx, base + rise / 2, axis === 'z' ? cz : cz + sg * run / 2, m);
+          if (axis === 'z') s.rotation.z = -sg * ang; else s.rotation.x = sg * ang;
+        }
+      };
+      const win = (x, y, z, ax, w, h, m, t = T) => {
+        if (ax === 'x') { B(x, y, z, w + 0.4, h + 0.4, t + 0.12, iron); B(x, y, z, w, h, t + 0.24, m); }
+        else { B(x, y, z, t + 0.12, h + 0.4, w + 0.4, iron); B(x, y, z, t + 0.24, h, w, m); }
+      };
+      const inTr = z => Math.abs(z - zC) < TWd / 2 + 0.1;
+
+      // ---- 床 ----
+      const mtex = (rx, ry) => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#d9d3c5'; q.fillRect(0, 0, 128, 128); q.fillStyle = '#7d776b'; q.fillRect(0, 0, 64, 64); q.fillRect(64, 64, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+      const fl = (w, d, x, z) => B(x, GF + 0.03, z, w, 0.06, d, mk(0xffffff, { map: mtex(w / 4, d / 4), roughness: 0.35, metalness: 0.1 }));
+      B(0, GF / 2, 0, TW + 2, GF, L + 2, stone); B(0, GF / 2, zC, 2 * TX + 2, GF, TWd + 2, stone); HC(AR + 1, GF, GF / 2, zB, stone);
+      fl(TW, L, 0, 0).userData.walkableFloor = true;
+      for (const sx of [-1, 1]) fl(TD, TWd, sx * (TW / 2 + TD / 2), zC).userData.walkableFloor = true;
+      B(0, GF + 0.6, zB + BL, NW, 1.2, 2 * BL, stone).userData.walkableFloor = true;
+      HC(AR, 1.2, GF + 0.6, zB, stone).userData.walkableFloor = true;
+      B(0, GF + 0.3, zT0 - 0.5, NW, 0.6, 1.0, stone).userData.walkableFloor = true;
+      state.interiorCenterY = GF + 4.5;
+
+      // ---- 外壁・アーケード・袖廊 ----
+      const dh = Math.min(8.5, AH - 0.3);
+      seg('x', zF, -TW / 2, TW / 2, 0, AH, [dg(0, 6, dh)], wallM, T, true);
+      seg('x', zF, -NW / 2, NW / 2, AH, NH - AH, [], wallM, T, true);
+      markFrontWallPart(tri(NW + T * 2, Rh, T, 0, NH, zF, wallM));
+      for (const sx of [-1, 1]) {
+        seg('z', sx * TW / 2, zB, zF, 0, AH, [dg(zC, TWd, AH)], wallM, T);
+        seg('z', sx * NW / 2, zB, zF, AH - 1.5, NH - AH + 1.5, [dg(zC, TWd, NH - AH + 1.5)], wallM, 1.0);
+        seg('x', zB, sx > 0 ? NW / 2 : -TW / 2, sx > 0 ? TW / 2 : -NW / 2, 0, AH, [], wallM, T);
+        seg('z', sx * TX, zT0, zT1, 0, NH, [], wallM, T);
+        seg('x', zT0, sx > 0 ? TW / 2 : -TX, sx > 0 ? TX : -TW / 2, 0, NH, [], wallM, T);
+        seg('x', zT1, sx > 0 ? TW / 2 : -TX, sx > 0 ? TX : -TW / 2, 0, NH, [], wallM, T);
+        tri(TWd + T * 2, Rt, T, sx * TX, NH, zC, wallM, Math.PI / 2);
+      }
+      for (let k = 0; k <= n; k++) {
+        const z = zB + k * BL; if (z > zT0 + 0.1 && z < zT1 - 0.1) continue;
+        const pier = (k === 2 || k === 4);
+        for (const sx of [-1, 1]) {
+          const x = sx * NW / 2;
+          if (pier) B(x, (AH - 1.5) / 2, z, 2.2, AH - 1.5, 2.2, wallM);
+          else { C(0.8, 0.95, AH - 1.5, 12, x, (AH - 1.5) / 2, z, wallM); B(x, AH - 1.9, z, 1.8, 0.5, 1.8, wallM); B(x, 0.9, z, 1.8, 1, 1.8, wallM); }
+          if (!inTr(z) || pier) { B(sx * (TW / 2 + 0.7), (AH + 1.5) / 2, z, 1.4, AH + 1.5, 1.4, wallM);
+            if (cfg.fb) { const dx = TW / 2 + 0.7 - (NW / 2 + 0.6), dy = (NH - 3) - (AH + 1), len = Math.hypot(dx, dy), s = B(sx * ((TW / 2 + 0.7 + NW / 2 + 0.6) / 2), (NH - 3 + AH + 1) / 2, z, len, 0.9, 0.9, wallM); s.rotation.z = -sx * Math.atan2(dy, dx); } }
+        }
+        if (k > 0 && k < n) markRoofPart(B(0, NH - 0.3, z, NW, 0.6, 0.6, wallM));
+      }
+
+      // ---- 後陣 ----
+      for (let i = 0; i < 10; i++) {
+        const a0 = Math.PI * i / 10, a1 = Math.PI * (i + 1) / 10;
+        const x0 = AR * Math.cos(a0), z0 = zB - AR * Math.sin(a0), x1 = AR * Math.cos(a1), z1 = zB - AR * Math.sin(a1);
+        const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + 0.3, ang = Math.atan2(z1 - z0, x1 - x0);
+        B(mx, NH / 2, mz, len, NH, T, wallM).rotation.y = -ang;
+        if (i >= 1 && i <= 8) B(mx, NH * 0.55, mz, len * 0.5, NH * 0.5, T + 0.3, gm[i % 4]).rotation.y = -ang;
+      }
+      RM(new THREE.ConeGeometry(AR * 1.15, Rh, 16, 1, false, Math.PI / 2, Math.PI), 0, NH + Rh / 2, zB, roofM);
+      HC(AR, 0.5, NH + 0.25, zB, wallM, true);
+
+      // ---- 天井と屋根 ----
+      markRoofPart(B(0, NH + 0.25, (zB + zF) / 2, NW + 1.4, 0.5, L, wallM));
+      markRoofPart(B(0, NH + 0.26, zC, 2 * TX, 0.5, TWd, wallM));
+      const aisleSeg = (z0, z1) => { for (const sx of [-1, 1]) {
+        markRoofPart(B(sx * (NW / 2 + AW / 2), AH + 0.25, (z0 + z1) / 2, AW, 0.5, z1 - z0, wallM));
+        const run = AW + 1, rise = AW * 0.4, ang = Math.atan2(rise, run);
+        RM(new THREE.BoxGeometry(Math.hypot(run, rise) + 0.8, 0.6, z1 - z0), sx * (NW / 2 + AW / 2), AH + rise / 2 + 0.5, (z0 + z1) / 2, roofM).rotation.z = -sx * ang; } };
+      aisleSeg(zB, zT0); aisleSeg(zT1, zF);
+      gable('z', L + 1.6, 0, (zB + zF) / 2, NH, NW / 2 + 0.8, Rh, roofM);
+      gable('x', 2 * TX + 1.6, 0, zC, NH, TWd / 2 + 0.8, Rt, roofM);
+
+      // ---- ステンドグラス窓 ----
+      for (let i = 0; i < n; i++) {
+        const z = zB + (i + 0.5) * BL; if (inTr(z)) continue;
+        for (const sx of [-1, 1]) {
+          win(sx * NW / 2, AH + (NH - AH) * 0.5, z, 'z', BL * 0.38, (NH - AH) * 0.7, gm[i % 4], 1.0);
+          win(sx * TW / 2, AH * 0.52, z, 'z', BL * 0.34, AH * 0.55, gm[(i + 1) % 4]);
+        }
+      }
+      for (const sx of [-1, 1]) win(sx * TX, NH * 0.45, zC, 'z', TWd * 0.5, NH * 0.5, gm[(sx > 0 ? 2 : 0)]);
+      const rc = document.createElement('canvas'); rc.width = rc.height = 256; const q = rc.getContext('2d');
+      q.fillStyle = '#222'; q.fillRect(0, 0, 256, 256);
+      for (let k = 0; k < 12; k++) { q.beginPath(); q.moveTo(128, 128); q.arc(128, 128, 124, k * Math.PI / 6, (k + 1) * Math.PI / 6); q.closePath(); q.fillStyle = '#' + GP[k % 4].toString(16).padStart(6, '0'); q.fill(); q.strokeStyle = '#111'; q.lineWidth = 4; q.stroke(); }
+      q.beginPath(); q.arc(128, 128, 34, 0, 7); q.fillStyle = '#f2c230'; q.fill();
+      const rt = new THREE.CanvasTexture(rc), roseM = new THREE.MeshStandardMaterial({ map: rt, emissiveMap: rt, emissive: 0xffffff, emissiveIntensity: state.lighting === 'night' ? 1.2 : 0.6, roughness: 0.3, wireframe: state.wireframe });
+      const rr = Math.min(4.8 * S, (NH - AH) * 0.42), ry0 = AH + (NH - AH) * 0.55;
+      const rose = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, T + 0.4, 32), roseM); rose.rotation.x = Math.PI / 2; rose.position.set(0, ry0, zF); g.add(rose); markFrontWallPart(rose);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.28, 8, 32), iron); ring.position.set(0, ry0, zF + T / 2 + 0.2); g.add(ring); markFrontWallPart(ring);
+
+      // ---- 正面扉 ----
+      const piv = new THREE.Group(); piv.position.set(-3, GF, zF); piv.userData.isDoorPivot = true; piv.rotation.y = state.doorOpen ? -Math.PI * 0.46 : 0;
+      addBox(piv, 5.9, dh - 0.2, 0.3, 2.95, (dh - 0.2) / 2, 0, wood).userData.isDoorLeaf = true;
+      addBox(piv, 5.9, 0.2, 0.36, 2.95, dh * 0.35, 0, iron); addBox(piv, 5.9, 0.2, 0.36, 2.95, dh * 0.7, 0, iron); g.add(piv);
+      markFrontWallPart(piv);
+      for (const sx of [-1, 1]) markFrontWallPart(B(sx * 3.4, dh / 2, zF + 0.3, 0.8, dh, 1.4, wallM));
+      markFrontWallPart(B(0, dh + 0.4, zF + 0.3, 7.6, 0.8, 1.4, wallM));
+      B(0, 0.15, zF + 2.4, TW * 0.35, 0.3, 4.8, stone).userData.walkableFloor = true;
+      B(0, 0.3, zF + 1.6, TW * 0.3, 0.2, 3, stone).userData.walkableFloor = true;
+      B(0, 0.04, zF + 14, TW * 0.6, 0.08, 20, mats.concrete).userData.walkableFloor = true;
+      state.entryDoorPos.set(0, 0, zF + 0.6);
+
+      // ---- 塔・鐘楼 ----
+      const tws = cfg.tws || 'square', segs = tws === 'square' ? 4 : (tws === 'octa' ? 8 : 16), TS = AW + 2 * S;
+      const rooms = [];
+      const label = (text, x, y, z) => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c2 = cv.getContext('2d');
+        c2.fillStyle = 'rgba(15,23,42,0.78)'; c2.fillRect(0, 0, 512, 128); c2.strokeStyle = '#f59e0b'; c2.lineWidth = 6; c2.strokeRect(3, 3, 506, 122);
+        c2.fillStyle = '#fde68a'; c2.font = 'bold 56px "Noto Sans JP", sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(text, 256, 68);
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+        p.rotation.x = -Math.PI / 2; p.position.set(x, y + 0.12, z); g.add(p); rooms.push(text);
+      };
+      const cap = (x, y, z, r, t) => {
+        let top;
+        if (t === 'spire' || t === 'pyr') { const hh = (t === 'spire' ? 24 : 9) * RS, geo = new THREE.ConeGeometry(r * 1.2, hh, segs); if (segs === 4) geo.rotateY(Math.PI / 4); RM(geo, x, y + hh / 2, z, roofM); top = y + hh; }
+        else if (t === 'dome') { RM(new THREE.SphereGeometry(r * 0.95, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), x, y, z, roofM); top = y + r * 0.95; }
+        else if (t === 'onion') { RM(new THREE.SphereGeometry(r * 0.85, 18, 14), x, y + r * 0.7, z, roofM).scale.y = 1.3; RM(new THREE.ConeGeometry(r * 0.4, r * 1.4, 16), x, y + r * 2.0, z, roofM); top = y + r * 2.7; }
+        else { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; B(x + Math.cos(a) * r, y + 0.8, z + Math.sin(a) * r, 1, 1.6, 1, wallM); } top = y + 1.6; }
+        B(x, top + 1.3, z, 0.3, 2.6, 0.3, gold); B(x, top + 1.8, z, 1.4, 0.3, 0.3, gold);
+      };
+      const bell = (x, y, z) => { C(0.4, 1.3, 2.0, 14, x, y, z, gold); Sp(0.3, x, y - 1.2, z, iron); };
+      const tower = (x, z, sz) => {
+        const BH = NH + 4 + 6 * (cfg.th || 1);
+        if (tws === 'square') B(x, BH / 2, z, sz, BH, sz, wallM); else C(sz * 0.52, sz * 0.58, BH, segs, x, BH / 2, z, wallM);
+        for (const y of [BH * 0.4, BH * 0.75]) for (const [dx, dz, w, d] of [[1, 0, 0.5, 1], [-1, 0, 0.5, 1], [0, 1, 1, 0.5], [0, -1, 1, 0.5]]) B(x + dx * sz * 0.52, y, z + dz * sz * 0.52, w, 3.2, d, wp);
+        B(x, BH + 0.15, z, sz + 0.6, 0.3, sz + 0.6, wallM);
+        for (const sx of [-1, 1]) for (const sz2 of [-1, 1]) B(x + sx * (sz / 2 - 0.6), BH + 3.5, z + sz2 * (sz / 2 - 0.6), 1.2, 7, 1.2, wallM);
+        B(x, BH + 6, z, sz - 1.2, 0.5, 0.5, wood); bell(x, BH + 4.6, z);
+        B(x, BH + 7.2, z, sz + 0.8, 0.5, sz + 0.8, wallM);
+        cap(x, BH + 7.5, z, sz * 0.6, cfg.sp || 'pyr');
+        label('鐘楼', x, 0.05, z + sz / 2 + 4);
+      };
+      const tp = cfg.tw || 'twin';
+      if (tp === 'twin') { tower(-(TW / 2 - TS / 2), zF + TS / 2, TS); tower(TW / 2 - TS / 2, zF + TS / 2, TS); rooms.pop(); }
+      else if (tp === 'single') tower(-(TW / 2 - TS / 2), zF + TS / 2, TS);
+      else if (tp === 'campanile') tower(TW / 2 + TS, zF - BL * 1.5, TS * 0.9);
+      else { for (const sx of [-1, 1]) B(sx * 0.9, NH + Rh + 1.5, zF, 0.4, 3, 0.4, wallM); B(0, NH + Rh + 3.1, zF, 2.6, 0.3, 0.5, wallM); bell(0, NH + Rh + 1.6, zF); label('鐘楼', 0, 0.05, zF + 6); }
+
+      // ---- 交差部の塔・ドーム ----
+      if (cfg.cs === 'spire') {
+        const y = NH + Rh * 0.6, r0 = NW * 0.2; C(r0, r0 * 1.1, 7, 8, 0, y + 3.5, zC, wallM);
+        RM(new THREE.ConeGeometry(r0 * 1.25, 26 * RS, 8), 0, y + 7 + 13 * RS, zC, roofM); B(0, y + 7 + 26 * RS + 1.5, zC, 0.3, 3, 0.3, gold); B(0, y + 7 + 26 * RS + 2.2, zC, 1.6, 0.3, 0.3, gold);
+      } else if (cfg.cs === 'dome') {
+        const r = NW * 0.5, y = NH + Rh * 0.5; C(r, r, 5, 24, 0, y + 2.5, zC, wallM);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; B(Math.cos(a) * r, y + 2.5, zC + Math.sin(a) * r, 1.4, 3, 1.4, wp); }
+        RM(new THREE.SphereGeometry(r, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), 0, y + 5, zC, roofM); C(1, 1.2, 3, 8, 0, y + 5 + r + 1, zC, gold); B(0, y + 5 + r + 3.6, zC, 0.3, 2.4, 0.3, gold); B(0, y + 5 + r + 4.1, zC, 1.4, 0.3, 0.3, gold);
+      }
+
+      // ---- 30種類固有の室内配色＆角丸小物・リアル炎・開閉タンス ----
+      const hslC = (h, s, l) => new THREE.Color().setHSL(((h % 1) + 1) % 1, s, l);
+      const cHue = (churchIdx * 0.137 + 0.05) % 1;
+      const woodVar = [[0x4a2c18,0x8a5a36],[0x3a2414,0xb88b61],[0x291d16,0x5c4332],[0x5c4028,0xa1764c],[0x241c24,0x4b3b47]][churchIdx % 5];
+      const iWoodDark = mk(woodVar[0], { roughness: 0.76 });
+      const iWoodWarm = mk(woodVar[1], { roughness: 0.7 });
+      const iRug = mk(hslC(cHue, 0.62, 0.34), { roughness: 0.92 });
+      const iRugAlt = mk(hslC(cHue + 0.35, 0.55, 0.38), { roughness: 0.92 });
+      const iCloth = mk(hslC(cHue + 0.12, 0.5, 0.42), { roughness: 0.88, side: THREE.DoubleSide });
+      const iAccent = mk([0xf2c230, 0xe2e8f0, 0xd97706, 0x38bdf8, 0xf472b6][churchIdx % 5], { metalness: 0.82, roughness: 0.28 });
+      const L1 = (x, y, z, i = 40) => { const l = new THREE.PointLight(0xffdfb0, state.lighting === 'night' ? i * 1.8 : i, 48, 1.3); l.position.set(x, y, z); g.add(l); };
+
+      const chand = (x, y, z) => withTag('prop', () => {
+        const chStyle = churchIdx % 4;
+        C(0.04, 0.04, 5, 8, x, y + 2.5, z, iron);
+        if (chStyle === 0 || chStyle === 2) {
+          C(1.8, 1.8, 0.16, 22, x, y, z, iAccent);
+          for (let i = 0; i < 10; i++) {
+            const a = i / 10 * Math.PI * 2;
+            C(0.07, 0.07, 0.6, 8, x + Math.cos(a) * 1.7, y + 0.35, z + Math.sin(a) * 1.7, iAccent);
+            Sp(0.14, x + Math.cos(a) * 1.7, y + 0.8, z + Math.sin(a) * 1.7, wp);
+          }
+          if (chStyle === 2) Sp(0.45, x, y - 0.35, z, gm[churchIdx % 4]);
+        } else if (chStyle === 1) {
+          RB(x, y, z, 3.6, 0.18, 0.22, iAccent, 0.08);
+          RB(x, y, z, 0.22, 0.18, 3.6, iAccent, 0.08);
+          for (const [ox, oz] of [[-1.6,0],[1.6,0],[0,-1.6],[0,1.6]]) {
+            C(0.07, 0.07, 0.55, 8, x + ox, y + 0.35, z + oz, fab);
+            Sp(0.13, x + ox, y + 0.72, z + oz, wp);
+          }
+        } else {
+          RB(x, y + 0.3, z, 1.5, 1.2, 1.5, iWoodDark, 0.18);
+          RB(x, y + 0.3, z, 1.15, 0.9, 1.15, wp, 0.15);
+        }
+      });
+
+      const pz0 = zT1 + 3, pz1 = zF - BL - 2, bw = (NW / 2 - 1.2 - 2.6 - 0.5) / 2;
+      withTag('rug', () => {
+        RB(0, GF + 0.07, (zF - 1 + zB + 2 * BL) / 2, 3.6, 0.05, zF - 1 - zB - 2 * BL, iRug, 0.12);
+        RB(0, GF + 0.09, (zF - 1 + zB + 2 * BL) / 2, 2.8, 0.05, zF - 1.4 - zB - 2 * BL, iAccent, 0.1);
+        RB(0, CH + 0.03, zB + BL, 3.4, 0.06, 2 * BL, iRugAlt, 0.12);
+      });
+      const pewStyle = churchIdx % 3;
+      for (let z = pz0; z < pz1; z += 1.75) for (const sx of [-1, 1]) for (const k of [0, 1]) {
+        const xc = sx * (2.6 + bw / 2 + k * (bw + 0.5));
+        RB(xc, GF + 0.55, z, bw, 0.14, 0.72, iWoodWarm, 0.06);
+        RB(xc, GF + 1.1, z - 0.38, bw, 1.0, 0.12, pewStyle === 1 ? iWoodDark : iWoodWarm, 0.05);
+        if (pewStyle === 2) RB(xc, GF + 0.64, z, bw - 0.12, 0.06, 0.58, iRug, 0.03);
+        RB(xc, GF + 0.25, z + 0.2, bw, 0.4, 0.16, iWoodDark, 0.05);
+      }
+      for (let z = pz0 + 4; z < zF - BL; z += BL * 2) { chand(0, NH - 5, z); L1(0, NH - 7, z, 70); }
+      label('身廊・礼拝席', 0, GF + 0.05, (pz0 + pz1) / 2);
+
+      // 前廊・洗礼堂
+      const fx = -(NW / 2 + AW / 2);
+      C(1.1, 0.7, 1.2, 12, fx, GF + 0.6, zF - BL / 2, stone);
+      C(1.3, 1.0, 0.3, 12, fx, GF + 1.35, zF - BL / 2, stone);
+      withTag('prop', () => C(0.6, 0.1, 0.8, 10, fx, GF + 2.0, zF - BL / 2, iAccent));
+      label('前廊・洗礼堂', fx, GF + 0.05, zF - BL / 2 - 2.5); L1(0, 6, zF - BL / 2, 35);
+
+      // 2階全体（オルガン席・左右2階回廊・2階袖廊の司祭室＆修道士室・両側階段付き）
+      const GY = Math.min(5.8, AH * 0.54);
+      const F2 = GY + 0.25;
+      state.upperFloorCenterY = GY + 1.5;
+
+      // 2階・オルガン席（正面中央バルコニー）
+      B(0, GY, zF - BL / 2, NW, 0.5, BL, iWoodDark).userData.walkableFloor = true;
+      withTag('rug', () => RB(0, F2 + 0.03, zF - BL / 2, NW * 0.65, 0.05, BL * 0.72, iRug, 0.1));
+      RB(0, F2 + 0.55, zF - BL, NW, 1.1, 0.22, iWoodWarm, 0.06);
+      RB(0, F2 + 1.0, zF - 1.9, NW * 0.7, 2.0, 1.4, iWoodDark, 0.12);
+      RB(0, F2 + 0.35, zF - 3.3, 2.6, 0.65, 0.7, iWoodWarm, 0.06);
+      for (let i = 0; i < 17; i++) {
+        const ph = 3 + 4 * Math.abs(Math.sin(i * 0.7 + churchIdx * 0.3));
+        C(0.28, 0.28, ph, 10, -NW * 0.3 + i * (NW * 0.6 / 16), F2 + 2.0 + ph / 2, zF - 1.4, iAccent);
+      }
+      label('2階・オルガン席', 0, F2 + 0.02, zF - BL / 2 - 1); L1(0, F2 + 4.5, zF - BL / 2, 34);
+
+      // 2階・左右側廊ギャラリー＆1F⇔2F階段（階段上は吹き抜け）
+      const stairW = Math.min(3.1, AW * 0.42);
+      const stairLen = Math.min(12, Math.max(7.5, zF - BL - zT1 - 1.5));
+      const sz0 = zF - BL - stairLen;
+      const walkW = Math.max(2.2, AW - stairW - 0.35);
+      const outerW = AW - walkW;
+      const sn = 20, tr = stairLen / sn;
+      for (const sx of [-1, 1]) {
+        const walkX = sx * (NW / 2 + walkW / 2);
+        const outerX = sx * (NW / 2 + walkW + outerW / 2);
+        const sx0 = sx * (NW / 2 + AW - stairW / 2 - 0.15);
+
+        // 階段ステップ
+        for (let i = 0; i < sn; i++) {
+          const top = GF + (i + 1) * (F2 - GF) / sn;
+          B(sx0, (GF + top) / 2, sz0 + (i + 0.5) * tr, stairW, top - GF, tr + 0.06, stone).userData.walkableFloor = true;
+        }
+
+        // 2階・側廊通路（階段横の内側通路＋階段前後＋後陣側回廊）
+        B(walkX, GY, (zT1 + zF) / 2, walkW, 0.5, zF - zT1, iWoodDark).userData.walkableFloor = true;
+        B(outerX, GY, zF - BL / 2, outerW, 0.5, BL, iWoodDark).userData.walkableFloor = true;
+        if (sz0 - zT1 > 0.5) {
+          B(outerX, GY, (zT1 + sz0) / 2, outerW, 0.5, sz0 - zT1, iWoodDark).userData.walkableFloor = true;
+        }
+        B(sx * (NW / 2 + AW / 2), GY, (zB + zT0) / 2, AW, 0.5, zT0 - zB, iWoodDark).userData.walkableFloor = true;
+
+        // 2階・袖廊連結床＆2階袖廊フロア
+        B(sx * (NW / 2 + AW / 2), GY, zC, AW, 0.5, TWd, iWoodDark).userData.walkableFloor = true;
+        B(sx * (TW / 2 + TD / 2), GY, zC, TD, 0.5, TWd, iWoodDark).userData.walkableFloor = true;
+
+        // 2階・身廊側の手すり＆階段吹き抜けの安全柵
+        RB(sx * (NW / 2 + 0.35), F2 + 0.55, (zT1 + zF - BL) / 2, 0.22, 1.1, zF - BL - zT1, iWoodWarm, 0.04);
+        RB(sx * (NW / 2 + 0.35), F2 + 0.55, (zB + zT0) / 2, 0.22, 1.1, zT0 - zB, iWoodWarm, 0.04);
+        RB(sx * (NW / 2 + walkW - 0.15), F2 + 0.55, sz0 + stairLen / 2, 0.2, 1.1, stairLen, iWoodWarm, 0.04);
+        RB(outerX, F2 + 0.55, sz0 - 0.1, outerW, 1.1, 0.2, iWoodWarm, 0.04);
+
+        // 2階・回廊カーペット＆2階礼拝席ベンチ＆壁燭台
+        withTag('rug', () => {
+          RB(walkX, F2 + 0.03, (zT1 + zF - 1) / 2, Math.min(1.8, walkW * 0.55), 0.04, zF - zT1 - 2, iRugAlt, 0.08);
+          RB(sx * (NW / 2 + AW / 2), F2 + 0.03, (zB + zT0) / 2, Math.min(2.2, AW * 0.45), 0.04, zT0 - zB - 2, iRugAlt, 0.08);
+        });
+        for (let z = zT1 + 3; z < sz0 - 1.5; z += 2.6) {
+          RB(sx * (NW / 2 + 1.4), F2 + 0.45, z, 1.2, 0.14, 0.72, iWoodWarm, 0.05);
+          RB(sx * (NW / 2 + 1.4), F2 + 0.9, z - 0.34, 1.2, 0.75, 0.12, iWoodDark, 0.05);
+        }
+        for (let z = zT1 + 4; z < zF - BL; z += 7) {
+          withTag('prop', () => {
+            C(0.06, 0.08, 1.1, 8, sx * (TW / 2 - 0.9), F2 + 0.55, z, iron);
+            addRealisticFire(g, sx * (TW / 2 - 0.9), F2 + 1.12, z, 0.65, false);
+          });
+        }
+        label(sx < 0 ? '2階・左側回廊' : '2階・右側回廊', walkX, F2 + 0.02, (zT1 + zF - BL) / 2);
+        L1(sx * (NW / 2 + AW / 2), F2 + 3.8, (zT1 + zF) / 2, 32);
+      }
+
+      // 2階・左袖廊（司祭の寝室・書斎：就寝ベッド＋開閉タンス付き）
+      const lx2 = -(TX - 2.4), rx2 = TX - 2.4;
+      RB(-(NW / 2 + 0.35), F2 + 0.55, zC, 0.22, 1.1, TWd * 0.55, iWoodWarm, 0.04);
+      withTag('rug', () => RB(-(TW / 2 + TD / 2), F2 + 0.03, zC, TD * 0.65, 0.05, TWd * 0.65, iRug, 0.12));
+      const b2x = lx2, b2z = zC - 2.6;
+      beds.push({ x: b2x, y: F2 + 0.85, z: b2z, standX: b2x + 1.6, standY: F2, standZ: b2z, yaw: 0, label: '2階・司祭室のベッド' });
+      RB(b2x, F2 + 0.35, b2z, 1.8, 0.7, 2.6, iWoodDark, 0.1);
+      RB(b2x, F2 + 0.76, b2z, 1.65, 0.22, 2.4, fab, 0.1);
+      RB(b2x, F2 + 0.84, b2z + 0.35, 1.6, 0.18, 1.6, iCloth, 0.08);
+      RB(b2x, F2 + 0.92, b2z - 0.85, 1.0, 0.18, 0.45, fab, 0.08);
+
+      // 2階・司祭室の開閉タンス
+      const p2Wardrobe = new THREE.Group();
+      p2Wardrobe.position.set(lx2, F2, zC + 2.6);
+      p2Wardrobe.rotation.y = Math.PI * 0.5;
+      addRoundedBox(p2Wardrobe, 3.4, 3.0, 0.16, 0, 1.5, -0.45, iWoodDark, 0.05);
+      addRoundedBox(p2Wardrobe, 0.18, 3.0, 1.0, -1.6, 1.5, 0, iWoodDark, 0.05);
+      addRoundedBox(p2Wardrobe, 0.18, 3.0, 1.0, 1.6, 1.5, 0, iWoodDark, 0.05);
+      addRoundedBox(p2Wardrobe, 3.4, 0.16, 1.0, 0, 0.08, 0, iWoodDark, 0.05);
+      addRoundedBox(p2Wardrobe, 3.5, 0.18, 1.1, 0, 3.0, 0, iWoodWarm, 0.06);
+      for (const [sy, cMat] of [[0.95, iCloth], [1.9, iRugAlt]]) {
+        addRoundedBox(p2Wardrobe, 3.0, 0.09, 0.82, 0, sy, -0.04, iWoodWarm, 0.04);
+        addRoundedBox(p2Wardrobe, 1.15, 0.24, 0.55, -0.7, sy + 0.15, -0.04, cMat, 0.05);
+        addRoundedBox(p2Wardrobe, 1.15, 0.22, 0.55, 0.7, sy + 0.14, -0.04, fab, 0.05);
+      }
+      const p2LPivot = new THREE.Group(); p2LPivot.position.set(-1.5, 1.5, 0.46); p2LPivot.userData.isWardrobeDoor = true;
+      addRoundedBox(p2LPivot, 1.48, 2.75, 0.09, 0.74, 0, 0, iWoodWarm, 0.04);
+      addCylinder(p2LPivot, 0.07, 0.07, 0.12, 10, 1.28, 0, 0.06, iAccent, Math.PI * 0.5, 0, 0);
+      const p2RPivot = new THREE.Group(); p2RPivot.position.set(1.5, 1.5, 0.46); p2RPivot.userData.isWardrobeDoor = true;
+      addRoundedBox(p2RPivot, 1.48, 2.75, 0.09, -0.74, 0, 0, iWoodWarm, 0.04);
+      addCylinder(p2RPivot, 0.07, 0.07, 0.12, 10, -1.28, 0, 0.06, iAccent, Math.PI * 0.5, 0, 0);
+      p2Wardrobe.add(p2LPivot, p2RPivot);
+      p2Wardrobe.userData.wardrobeInteract = { type: 'doors', isOpen: false, progress: 0, targetProgress: 0, leftPivot: p2LPivot, rightPivot: p2RPivot, label: '2階・司祭タンス' };
+      p2Wardrobe.userData.interiorCat = 'wardrobe';
+      g.add(p2Wardrobe);
+
+      // 2階・司祭室の机と燭台
+      RB(lx2 + 2.8, F2 + 0.75, zC, 1.4, 0.14, 2.2, iWoodWarm, 0.06);
+      for (const dz of [-0.85, 0.85]) RB(lx2 + 2.8, F2 + 0.35, zC + dz, 1.1, 0.7, 0.16, iWoodDark, 0.04);
+      withTag('prop', () => {
+        C(0.08, 0.1, 0.5, 8, lx2 + 2.8, F2 + 1.07, zC - 0.5, iAccent);
+        addRealisticFire(g, lx2 + 2.8, F2 + 1.35, zC - 0.5, 0.7, false);
+      });
+      label('2階・司祭室', -(TW / 2 + TD / 2), F2 + 0.02, zC + 3.2);
+      L1(-(TW / 2 + TD / 2), F2 + 4.5, zC, 42);
+
+      // 2階・右袖廊（修道士・聖歌隊の部屋：就寝ベッド＋書棚＋机）
+      RB(NW / 2 + 0.35, F2 + 0.55, zC, 0.22, 1.1, TWd * 0.55, iWoodWarm, 0.04);
+      withTag('rug', () => RB(TW / 2 + TD / 2, F2 + 0.03, zC, TD * 0.65, 0.05, TWd * 0.65, iRugAlt, 0.12));
+      const b3x = rx2, b3z = zC + 2.6;
+      beds.push({ x: b3x, y: F2 + 0.85, z: b3z, standX: b3x - 1.6, standY: F2, standZ: b3z, yaw: 0, label: '2階・修道士室のベッド' });
+      RB(b3x, F2 + 0.35, b3z, 1.8, 0.7, 2.6, iWoodDark, 0.1);
+      RB(b3x, F2 + 0.76, b3z, 1.65, 0.22, 2.4, fab, 0.1);
+      RB(b3x, F2 + 0.84, b3z + 0.35, 1.6, 0.18, 1.6, iCloth, 0.08);
+      RB(b3x, F2 + 0.92, b3z - 0.85, 1.0, 0.18, 0.45, fab, 0.08);
+
+      // 2階・書棚＆机
+      RB(rx2, F2 + 1.6, zC - 3.2, 1.0, 3.2, 2.6, iWoodDark, 0.08);
+      withTag('prop', () => {
+        for (const by of [0.8, 1.6, 2.4]) RB(rx2 - 0.18, F2 + by, zC - 3.2, 0.55, 0.32, 2.1, iRug, 0.04);
+      });
+      RB(rx2 - 2.8, F2 + 0.75, zC - 0.6, 1.5, 0.14, 2.4, iWoodWarm, 0.06);
+      for (const dz of [-0.9, 0.9]) RB(rx2 - 2.8, F2 + 0.35, zC - 0.6 + dz, 1.2, 0.7, 0.16, iWoodDark, 0.04);
+      withTag('prop', () => {
+        C(0.08, 0.1, 0.5, 8, rx2 - 2.8, F2 + 1.07, zC - 1.1, iAccent);
+        addRealisticFire(g, rx2 - 2.8, F2 + 1.35, zC - 1.1, 0.7, false);
+      });
+      label('2階・修道士室', TW / 2 + TD / 2, F2 + 0.02, zC - 3.2);
+      L1(TW / 2 + TD / 2, F2 + 4.5, zC, 42);
+
+      // 側廊（告解室＋燭台＋聖火台）
+      const am = (zT1 + zF - BL) / 2;
+      RB(-(TW / 2 - 1.6), GF + 2, zT1 + 8, 2.4, 4, 2.6, iWoodDark, 0.12);
+      withTag('prop', () => RB(-(TW / 2 - 2.9), GF + 1.6, zT1 + 8, 0.1, 3, 1.1, iCloth, 0.04));
+      for (let z = zT1 + 3; z < zF - BL; z += 5) for (const sx of [-1, 1]) {
+        withTag('prop', () => {
+          C(0.06, 0.08, 1.4, 8, sx * (TW / 2 - 1), GF + 0.7, z, iron);
+          addRealisticFire(g, sx * (TW / 2 - 1), GF + 1.42, z, 0.75, false);
+        });
+      }
+      label('左側廊', -(NW / 2 + AW / 2), GF + 0.05, am); label('右側廊', NW / 2 + AW / 2, GF + 0.05, am);
+      L1(-(NW / 2 + AW / 2), AH * 0.6, am, 35); L1(NW / 2 + AW / 2, AH * 0.6, am, 35);
+
+      // 左袖廊・聖母祭壇（城ごとに装飾変化）
+      const lx = -(TX - 2.6), rx = TX - 2.2;
+      RB(lx, GF + 0.6, zC, 2, 1.2, 4.5, stone, 0.12);
+      RB(lx, GF + 1.25, zC, 2.1, 0.12, 4.7, fab, 0.06);
+      withTag('prop', () => {
+        C(0.6, 0.9, 2.5, 12, lx - 0.3, GF + 2.5, zC, mats.plaster);
+        Sp(0.4, lx - 0.3, GF + 4.2, zC, mats.plaster);
+        RB(lx - 0.5, GF + 3.9, zC, 0.2, 2.2, 1.8, gm[churchIdx % 4], 0.08);
+        for (const dz of [-1.5, 1.5]) {
+          C(0.07, 0.09, 0.6, 8, lx, GF + 1.6, zC + dz, iAccent);
+          addRealisticFire(g, lx, GF + 1.92, zC + dz, 0.7, false);
+        }
+      });
+
+      // 右袖廊・聖具室（開閉できる聖具タンス＋休憩用ベッド）
+      const sacWardrobe = new THREE.Group();
+      sacWardrobe.position.set(rx, GF, zC);
+      sacWardrobe.rotation.y = -Math.PI * 0.5;
+      addRoundedBox(sacWardrobe, 4.2, 3.6, 0.18, 0, 1.8, -0.5, iWoodDark, 0.06);
+      addRoundedBox(sacWardrobe, 0.2, 3.6, 1.1, -2.0, 1.8, 0, iWoodDark, 0.06);
+      addRoundedBox(sacWardrobe, 0.2, 3.6, 1.1, 2.0, 1.8, 0, iWoodDark, 0.06);
+      addRoundedBox(sacWardrobe, 4.2, 0.18, 1.1, 0, 0.09, 0, iWoodDark, 0.06);
+      addRoundedBox(sacWardrobe, 4.3, 0.2, 1.2, 0, 3.6, 0, iWoodWarm, 0.07);
+      for (const [sy, cMat] of [[1.1, iCloth], [2.2, iRugAlt]]) {
+        addRoundedBox(sacWardrobe, 3.8, 0.1, 0.9, 0, sy, -0.05, iWoodWarm, 0.04);
+        addRoundedBox(sacWardrobe, 1.4, 0.28, 0.6, -0.9, sy + 0.18, -0.05, cMat, 0.06);
+        addRoundedBox(sacWardrobe, 1.4, 0.24, 0.6, 0.9, sy + 0.16, -0.05, fab, 0.06);
+      }
+      const sacLPivot = new THREE.Group(); sacLPivot.position.set(-1.9, 1.8, 0.52); sacLPivot.userData.isWardrobeDoor = true;
+      addRoundedBox(sacLPivot, 1.88, 3.3, 0.1, 0.94, 0, 0, iWoodWarm, 0.04);
+      addCylinder(sacLPivot, 0.08, 0.08, 0.14, 10, 1.65, 0, 0.07, iAccent, Math.PI * 0.5, 0, 0);
+      const sacRPivot = new THREE.Group(); sacRPivot.position.set(1.9, 1.8, 0.52); sacRPivot.userData.isWardrobeDoor = true;
+      addRoundedBox(sacRPivot, 1.88, 3.3, 0.1, -0.94, 0, 0, iWoodWarm, 0.04);
+      addCylinder(sacRPivot, 0.08, 0.08, 0.14, 10, -1.65, 0, 0.07, iAccent, Math.PI * 0.5, 0, 0);
+      sacWardrobe.add(sacLPivot, sacRPivot);
+      sacWardrobe.userData.wardrobeInteract = { type: 'doors', isOpen: false, progress: 0, targetProgress: 0, leftPivot: sacLPivot, rightPivot: sacRPivot, label: '聖具タンス' };
+      sacWardrobe.userData.interiorCat = 'wardrobe';
+      g.add(sacWardrobe);
+
+      RB(rx - 2.5, GF + 0.9, zC - 3.2, 1.6, 0.18, 2.8, iWoodWarm, 0.07);
+      // 聖職者用休憩ベッド（寝られる）
+      const bedX = rx - 2.5, bedZ = zC + 3.0;
+      beds.push({ x: bedX, y: GF + 0.85, z: bedZ, standX: bedX - 1.6, standY: GF, standZ: bedZ, yaw: 0, label: '聖具室の休憩ベッド' });
+      RB(bedX, GF + 0.35, bedZ, 1.8, 0.7, 2.6, iWoodDark, 0.1);
+      RB(bedX, GF + 0.76, bedZ, 1.65, 0.22, 2.4, fab, 0.1);
+      RB(bedX, GF + 0.84, bedZ + 0.35, 1.6, 0.18, 1.6, iCloth, 0.08);
+      RB(bedX, GF + 0.92, bedZ - 0.85, 1.0, 0.18, 0.45, fab, 0.08);
+
+      label('左袖廊・聖母祭壇', -(TW / 2 + TD / 2), GF + 0.05, zC + 4); label('右袖廊・聖具室', TW / 2 + TD / 2, GF + 0.05, zC + 4);
+      L1(-(TW / 2 + TD / 2), 9, zC, 45); L1(TW / 2 + TD / 2, 9, zC, 45);
+
+      // 内陣
+      for (const sx of [-1, 1]) {
+        RB(sx * (NW / 2 - 1.4), CH + 0.7, zB + BL, 1.4, 1.4, 2 * BL - 2, iWoodDark, 0.09);
+        RB(sx * (NW / 2 - 0.8), CH + 2.2, zB + BL, 0.3, 3, 2 * BL - 2, iWoodWarm, 0.07);
+        RB(sx * (NW / 2 - 3.2), CH + 0.4, zB + BL, 1.2, 0.8, 2 * BL - 2, iWoodWarm, 0.08);
+      }
+      C(1.0, 1.2, 2.4, 10, -(NW / 2 - 1.6), GF + 1.2, zT1 + 1.2, iWoodDark);
+      C(1.4, 1.4, 0.22, 10, -(NW / 2 - 1.6), GF + 4.5, zT1 + 1.2, iWoodWarm);
+      label('内陣', 0, CH + 0.06, zB + BL + 4); L1(0, CH + 8, zB + BL, 55);
+
+      // 主祭壇（城ごとに祭壇飾り＆リアルな炎の大燭台・聖火台が変化）
+      const az = zB - 6;
+      RB(0, CH + 0.6, az, 5, 1.2, 2.2, mats.plaster, 0.12);
+      RB(0, CH + 1.25, az, 5.2, 0.14, 2.4, fab, 0.07);
+      withTag('prop', () => {
+        if (churchIdx % 3 === 0) {
+          RB(0, CH + 7, zB - AR + 1.3, 0.5, 9, 0.4, iAccent, 0.08);
+          RB(0, CH + 8.4, zB - AR + 1.3, 3.2, 0.5, 0.4, iAccent, 0.08);
+        } else if (churchIdx % 3 === 1) {
+          C(1.6, 1.6, 0.26, 20, 0, CH + 7.5, zB - AR + 1.3, iAccent).rotation.x = Math.PI / 2;
+          Sp(0.55, 0, CH + 7.5, zB - AR + 1.5, gm[churchIdx % 4]);
+        } else {
+          RB(0, CH + 6.5, zB - AR + 1.3, 3.6, 7.2, 0.3, iWoodDark, 0.1);
+          RB(0, CH + 6.5, zB - AR + 1.45, 2.6, 5.6, 0.2, gm[churchIdx % 4], 0.08);
+        }
+        for (const sx of [-1, 1]) {
+          C(0.12, 0.18, 1.6, 10, sx * 2, CH + 2, az, iAccent);
+          addRealisticFire(g, sx * 2, CH + 2.85, az, 1.15, true);
+        }
+        // 祭壇手前の聖火台（リアルな炎）
+        for (const sx of [-1, 1]) {
+          C(0.45, 0.3, 1.1, 12, sx * 4.2, CH + 0.55, az + 2.5, stone);
+          addRealisticFire(g, sx * 4.2, CH + 1.12, az + 2.5, 1.45, true);
+        }
+      });
+      label('主祭壇', 0, CH + 0.06, zB - 2.5); L1(0, CH + 6, zB - 5, 55);
+      g.userData.rooms = rooms;
+      g.userData.beds = beds;
+
+      // ---- 浮島 ----
+      if (cfg.float) { const rock = new THREE.Mesh(new THREE.ConeGeometry(Math.max(TW, L) * 0.55, 30, 20), mk(0x57534e, { roughness: 1 })); rock.rotation.x = Math.PI; rock.position.y = -15.2; rock.castShadow = true; g.add(rock); }
+      return g;
+    }
+
+    // ==========================================
+    // Three.js シーン & 環境ライティング構築
+    // ==========================================
+    const viewportContainer = document.getElementById('viewport-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(42, viewportContainer.clientWidth / viewportContainer.clientHeight, 0.1, 4000);
+    camera.position.set(11, 8.5, 13);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewportContainer.clientWidth, viewportContainer.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewportContainer.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 2.8, 0);
+    controls.maxPolarAngle = Math.PI * 0.495;
+
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f4e3c, 0.9);
+    hemiLight.position.set(0, 40, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.0);
+    sunLight.position.set(18, 28, 16);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    const d = 18;
+    sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.55);
+    fillLight.position.set(-15, 12, -14);
+    scene.add(fillLight);
+
+    const groundGroup = new THREE.Group();
+    const groundDisk = new THREE.Mesh(
+      new THREE.CylinderGeometry(12, 12.3, 0.25, 48),
+      new THREE.MeshStandardMaterial({ color: 0x263228, roughness: 0.95, metalness: 0.02 })
+    );
+    groundDisk.position.y = -0.125;
+    groundDisk.receiveShadow = true;
+    groundGroup.add(groundDisk);
+
+    const gridHelper = new THREE.GridHelper(24, 24, 0x64748b, 0x334155);
+    gridHelper.position.y = 0.005;
+    groundGroup.add(gridHelper);
+    scene.add(groundGroup);
+
+    function applyLightingEnvironment() {
+      if (state.lighting === 'day') {
+        scene.background = new THREE.Color(0x1e293b);
+        scene.fog = new THREE.FogExp2(0x1e293b, 0.003);
+        hemiLight.color.setHex(0xe0f2fe); hemiLight.groundColor.setHex(0x475569); hemiLight.intensity = 0.95;
+        sunLight.color.setHex(0xfffbeb); sunLight.intensity = 2.0; sunLight.position.set(18, 28, 16);
+      } else if (state.lighting === 'sunset') {
+        scene.background = new THREE.Color(0x2b1d2e);
+        scene.fog = new THREE.FogExp2(0x2b1d2e, 0.003);
+        hemiLight.color.setHex(0xfdba74); hemiLight.groundColor.setHex(0x311e33); hemiLight.intensity = 0.85;
+        sunLight.color.setHex(0xf97316); sunLight.intensity = 2.3; sunLight.position.set(24, 10, 14);
+      } else {
+        scene.background = new THREE.Color(0x090d16);
+        scene.fog = new THREE.FogExp2(0x090d16, 0.004);
+        hemiLight.color.setHex(0x3b4d7a); hemiLight.groundColor.setHex(0x0f172a); hemiLight.intensity = 0.55;
+        sunLight.color.setHex(0x93c5fd); sunLight.intensity = 0.75; sunLight.position.set(-16, 22, 14);
+      }
+    }
+    applyLightingEnvironment();
+
+    // ==========================================
+    // 建築モデル生成＆カメラフィット
+    // ==========================================
+    function regenerateBuilding(fitCam = false) {
+      const loadingEl = document.getElementById('loading-overlay');
+      loadingEl.classList.remove('hidden');
+
+      setTimeout(() => {
+        try {
+          if (state.buildingGroup) {
+            scene.remove(state.buildingGroup);
+            state.buildingGroup.traverse((obj) => {
+              if (obj.isMesh && obj.geometry) obj.geometry.dispose();
+            });
+          }
+          if (state.materials) {
+            Object.values(state.materials).forEach((m) => {
+              if (m.map) m.map.dispose();
+              if (m.bumpMap) m.bumpMap.dispose();
+              m.dispose();
+            });
+          }
+          if (state.extraMaterials && state.extraMaterials.length) {
+            state.extraMaterials.forEach((m) => m.dispose());
+            state.extraMaterials = [];
+          }
+
+          const rng = createRNG(state.seed);
+          const mats = createProceduralMaterials(state.style, state.lighting);
+          state.materials = mats;
+
+          const model = buildHouseByDesign(state.houseDesign, rng, mats);
+          state.buildingGroup = model;
+          scene.add(model);
+
+          model.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+
+          let triCount = 0;
+          model.traverse((obj) => {
+            if (obj.isMesh && obj.geometry) {
+              const idx = obj.geometry.index;
+              triCount += idx ? idx.count / 3 : obj.geometry.attributes.position.count / 3;
+            }
+          });
+
+          const gk = Math.max(1, Math.max(size.x, size.z) / 17);
+          groundGroup.scale.set(gk, 1, gk);
+          const sc = sunLight.shadow.camera, SR = Math.max(size.x, size.z) * 0.85;
+          sc.left = -SR; sc.right = SR; sc.top = SR; sc.bottom = -SR; sc.far = Math.max(150, SR * 5); sc.updateProjectionMatrix();
+          const preset = HOUSE_CATALOG.find((h) => h.id === state.houseDesign) || HOUSE_CATALOG[0];
+          document.getElementById('hud-house-name').textContent = `${preset.num}. ${preset.name}（全${(model.userData.rooms||[]).length}区画）`;
+          document.getElementById('hud-dimensions').textContent = `幅: ${size.x.toFixed(1)}m × 高: ${size.y.toFixed(1)}m × 奥行: ${size.z.toFixed(1)}m`;
+          document.getElementById('hud-polycount').textContent = `三角形: ${Math.round(triCount).toLocaleString()}`;
+          document.getElementById('export-filename').value = `church_${preset.num}_${preset.id}_${state.seed}`;
+
+          rebuildCollisionCache();
+          placeCharacterAtEntry();
+          if (fitCam) fitCameraToBuilding(box);
+        } finally {
+          loadingEl.classList.add('hidden');
+        }
+      }, 12);
+    }
+
+    function fitCameraToBuilding(box) {
+      if (!box) {
+        if (!state.buildingGroup) return;
+        box = new THREE.Box3().setFromObject(state.buildingGroup);
+      }
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+
+      const maxDim = Math.max(size.x, size.y, size.z, 3);
+      const fov = camera.fov * (Math.PI / 180);
+      const dist = (maxDim / 2 / Math.tan(fov / 2)) * 1.65;
+
+      const dir = new THREE.Vector3(0.75, 0.52, 0.85).normalize();
+      controls.target.set(0, center.y * 0.92, 0);
+      camera.position.copy(controls.target).addScaledVector(dir, dist);
+      controls.update();
+    }
+
+    // ==========================================
+    // UI 描画＆イベントハンドラ
+    // ==========================================
+    function renderDesignGrid() {
+      const grid = document.getElementById('house-design-grid');
+      const items = state.activeCategory === 'all'
+        ? HOUSE_CATALOG
+        : HOUSE_CATALOG.filter((h) => h.cat === state.activeCategory);
+
+      grid.innerHTML = items.map((item) => {
+        const active = item.id === state.houseDesign;
+        const cls = active
+          ? 'bg-amber-600 text-white font-bold border-amber-400 shadow'
+          : 'bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-medium border-slate-700/80';
+        return `<button type="button" data-design="${item.id}" class="design-pick-btn py-1.5 px-2.5 rounded-xl border text-left text-[11px] transition flex items-center gap-1.5 ${cls}">
+          <span class="shrink-0">${item.icon}</span>
+          <span class="truncate">${item.num}. ${item.name}</span>
+        </button>`;
+      }).join('');
+
+      grid.querySelectorAll('.design-pick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.houseDesign = btn.dataset.design;
+          renderDesignGrid();
+          regenerateBuilding(true);
+        });
+      });
+    }
+
+    document.querySelectorAll('.cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeCategory = btn.dataset.cat;
+        document.querySelectorAll('.cat-btn').forEach((b) => {
+          b.className = 'cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-white transition';
+        });
+        btn.className = 'cat-btn flex-1 py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-amber-600 text-white transition';
+        renderDesignGrid();
+      });
+    });
+
+    document.getElementById('btn-random-design').addEventListener('click', () => {
+      const pick = HOUSE_CATALOG[Math.floor(Math.random() * HOUSE_CATALOG.length)];
+      state.houseDesign = pick.id;
+      renderDesignGrid();
+      regenerateBuilding(true);
+      showToast(`${pick.num}. ${pick.name} を生成しました`, 'success');
+    });
+
+    const inputSeed = document.getElementById('input-seed');
+    inputSeed.addEventListener('change', () => {
+      state.seed = Math.max(1, parseInt(inputSeed.value, 10) || 1);
+      regenerateBuilding(false);
+    });
+
+    document.getElementById('btn-random-seed').addEventListener('click', () => {
+      state.seed = Math.floor(1000 + Math.random() * 90000);
+      inputSeed.value = state.seed;
+      regenerateBuilding(false);
+      showToast(`バリエーション #${state.seed} を生成しました`, 'success');
+    });
+
+    function bindSlider(id, valId, stateKey, formatter) {
+      const slider = document.getElementById(id);
+      const label = document.getElementById(valId);
+      slider.addEventListener('input', () => {
+        const v = parseFloat(slider.value);
+        state[stateKey] = v;
+        label.textContent = formatter(v);
+      });
+      slider.addEventListener('change', () => regenerateBuilding(false));
+    }
+
+    bindSlider('param-height', 'val-height', 'heightScale', (v) => `${v.toFixed(2)}×`);
+    bindSlider('param-width', 'val-width', 'widthScale', (v) => `${v.toFixed(2)}×`);
+    bindSlider('param-roof', 'val-roof', 'roofScale', (v) => `${v.toFixed(2)}×`);
+    bindSlider('param-detail', 'val-detail', 'detailDensity', (v) => {
+      if (v <= 0.5) return 'シンプル (0.5)';
+      if (v >= 1.5) return '高密度 (1.5)';
+      return `標準 (${v.toFixed(2)})`;
+    });
+
+    document.querySelectorAll('.style-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.style = btn.dataset.style;
+        document.querySelectorAll('.style-btn').forEach((b) => {
+          b.className = 'style-btn py-1.5 px-2.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition text-left';
+        });
+        btn.className = 'style-btn py-1.5 px-2.5 rounded-lg bg-amber-600 text-white text-xs font-semibold transition text-left';
+        regenerateBuilding(false);
+      });
+    });
+
+    document.querySelectorAll('.light-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.lighting = btn.dataset.light;
+        document.querySelectorAll('.light-btn').forEach((b) => {
+          b.className = 'light-btn px-2.5 py-1 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition';
+        });
+        btn.className = 'light-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-amber-600 text-white transition';
+        applyLightingEnvironment();
+        regenerateBuilding(false);
+      });
+    });
+
+    document.getElementById('btn-reset-params').addEventListener('click', () => {
+      state.heightScale = 1.0; state.widthScale = 1.0; state.roofScale = 1.0; state.detailDensity = 1.0;
+      document.getElementById('param-height').value = 1.0; document.getElementById('val-height').textContent = '1.00×';
+      document.getElementById('param-width').value = 1.0; document.getElementById('val-width').textContent = '1.00×';
+      document.getElementById('param-roof').value = 1.0; document.getElementById('val-roof').textContent = '1.00×';
+      document.getElementById('param-detail').value = 1.0; document.getElementById('val-detail').textContent = '標準 (1.0)';
+      regenerateBuilding(true);
+      showToast('サイズ・構造パラメータを初期値に戻しました', 'info');
+    });
+
+    document.getElementById('btn-toggle-ground').addEventListener('click', (e) => {
+      state.showGround = !state.showGround;
+      groundGroup.visible = state.showGround;
+      e.currentTarget.classList.toggle('bg-amber-600/30', state.showGround);
+      e.currentTarget.classList.toggle('text-amber-200', state.showGround);
+    });
+
+    document.getElementById('btn-toggle-wireframe').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.currentTarget.classList.toggle('bg-amber-600/30', state.wireframe);
+      e.currentTarget.classList.toggle('text-amber-200', state.wireframe);
+      if (state.materials) Object.values(state.materials).forEach((m) => (m.wireframe = state.wireframe));
+    });
+
+    document.getElementById('btn-reset-camera').addEventListener('click', () => { if (state.walkMode) setWalkMode(false); else fitCameraToBuilding(); });
+
+    const VIEWPOINT_MODES = ['ext', '1f', '2f', 'walk'];
+    state.viewpointMode = 'ext';
+
+    function updateViewpointButtons() {
+      const map = { ext: 'btn-view-ext', '1f': 'btn-view-1f', '2f': 'btn-view-2f' };
+      for (const [mode, id] of Object.entries(map)) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const active = !state.walkMode && state.viewpointMode === mode;
+        el.classList.toggle('ring-2', active);
+        el.classList.toggle('ring-amber-400', active);
+        el.classList.toggle('bg-slate-700', active);
+      }
+    }
+
+    function updateCutawayButtons() {
+      const roofBtn = document.getElementById('btn-toggle-roof');
+      roofBtn.textContent = state.showRoof ? '🏠 屋根表示' : '👁️ 屋根透視中';
+      roofBtn.classList.toggle('bg-amber-600/30', state.showRoof);
+
+      const fwBtn = document.getElementById('btn-toggle-frontwall');
+      fwBtn.textContent = state.showFrontWall ? '🧱 前壁表示' : '✂️ 前壁カット中';
+      fwBtn.classList.toggle('bg-amber-600/30', !state.showFrontWall);
+      fwBtn.classList.toggle('text-amber-200', !state.showFrontWall);
+
+      if (state.buildingGroup) {
+        state.buildingGroup.traverse((obj) => {
+          if (obj.userData && obj.userData.isRoofPart) obj.visible = state.showRoof;
+          if (obj.userData && obj.userData.isFrontWall) obj.visible = state.showFrontWall;
+        });
+      }
+    }
+
+    function setViewpoint(mode, silent = false) {
+      if (mode === 'walk') {
+        state.viewpointMode = 'walk';
+        if (!state.walkMode) setWalkMode(true);
+        updateViewpointButtons();
+        return;
+      }
+      if (state.walkMode) setWalkMode(false);
+      state.viewpointMode = mode;
+      if (mode === 'ext') {
+        state.showRoof = true; state.showFrontWall = true;
+        updateCutawayButtons();
+        fitCameraToBuilding();
+        if (!silent) showToast('外観ビューに切り替えました', 'info');
+      } else if (mode === '1f') {
+        state.showRoof = false; state.showFrontWall = false;
+        updateCutawayButtons();
+        controls.target.set(0, state.interiorCenterY, 0);
+        camera.position.set(6, state.interiorCenterY + 28, 48);
+        controls.update();
+        if (!silent) showToast('身廊・1F内装ビュー（屋根・正面壁透視中）', 'info');
+      } else if (mode === '2f') {
+        state.showRoof = false; state.showFrontWall = false;
+        updateCutawayButtons();
+        controls.target.set(0, state.upperFloorCenterY, 2);
+        camera.position.set(20, state.upperFloorCenterY + 26, 48);
+        controls.update();
+        if (!silent) showToast('2F回廊・オルガン席ビュー', 'info');
+      }
+      updateViewpointButtons();
+    }
+
+    function cycleViewpoint(dir = 1) {
+      const cur = state.walkMode ? 'walk' : (state.viewpointMode || 'ext');
+      const idx = VIEWPOINT_MODES.indexOf(cur);
+      setViewpoint(VIEWPOINT_MODES[(idx + dir + VIEWPOINT_MODES.length) % VIEWPOINT_MODES.length]);
+    }
+
+    document.getElementById('btn-view-ext').addEventListener('click', () => setViewpoint('ext'));
+    document.getElementById('btn-view-1f').addEventListener('click', () => setViewpoint('1f'));
+    document.getElementById('btn-view-2f').addEventListener('click', () => setViewpoint('2f'));
+
+    document.getElementById('btn-toggle-roof').addEventListener('click', () => {
+      state.showRoof = !state.showRoof;
+      updateCutawayButtons();
+    });
+
+    document.getElementById('btn-toggle-frontwall').addEventListener('click', () => {
+      state.showFrontWall = !state.showFrontWall;
+      updateCutawayButtons();
+    });
+
+    document.getElementById('btn-toggle-door').addEventListener('click', (e) => {
+      state.doorOpen = !state.doorOpen;
+      e.currentTarget.textContent = state.doorOpen ? '🚪 ドア開' : '🚪 ドア閉';
+      if (state.buildingGroup) {
+        state.buildingGroup.traverse((obj) => {
+          if (obj.userData && obj.userData.isDoorPivot) {
+            obj.rotation.y = state.doorOpen ? -Math.PI * 0.46 : 0;
+          }
+        });
+      }
+    });
+
+    // 内装カテゴリ一括削除（絨毯・タンス・小物）
+    function removeInteriorByCategory(catName, labelName) {
+      if (!state.buildingGroup) return;
+      const toRemove = [];
+      state.buildingGroup.traverse((obj) => {
+        if (obj.userData && obj.userData.interiorCat === catName) toRemove.push(obj);
+      });
+      if (toRemove.length === 0) {
+        showToast(`${labelName}はすでにありません`, 'info');
+        return;
+      }
+      toRemove.forEach((obj) => { if (obj.parent) obj.parent.remove(obj); });
+      rebuildCollisionCache();
+      showToast(`${labelName}（${toRemove.length}点）を削除しました`, 'success');
+    }
+    document.getElementById('btn-clear-rugs').addEventListener('click', () => removeInteriorByCategory('rug', '絨毯'));
+    document.getElementById('btn-clear-wardrobes').addEventListener('click', () => removeInteriorByCategory('wardrobe', 'タンス'));
+    document.getElementById('btn-clear-props').addEventListener('click', () => removeInteriorByCategory('prop', '小物'));
+
+    // ==========================================
+    // .GLB / .OBJ エクスポート処理
+    // ==========================================
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    document.getElementById('btn-export-glb').addEventListener('click', () => {
+      if (!state.buildingGroup) return;
+      const baseName = (document.getElementById('export-filename').value || 'church_model').trim().replace(/\.glb$/i, '');
+      const exportClone = state.buildingGroup.clone(true);
+      exportClone.traverse((child) => {
+        if (child.userData && (child.userData.isRoofPart || child.userData.isFrontWall)) child.visible = true;
+        if (child.isMesh && child.material) {
+          child.material = child.material.clone();
+          child.material.wireframe = false;
+        }
+      });
+      showToast('テクスチャ内蔵 .GLB ファイルを生成中...', 'info');
+      new GLTFExporter().parse(
+        exportClone,
+        (result) => {
+          triggerDownload(new Blob([result], { type: 'model/gltf-binary' }), `${baseName}.glb`);
+          showToast(`「${baseName}.glb」を保存しました！`, 'success');
+        },
+        (err) => { console.error(err); showToast('GLBの出力中にエラーが発生しました。', 'error'); },
+        { binary: true }
+      );
+    });
+
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      if (!state.buildingGroup) return;
+      const baseName = (document.getElementById('export-filename').value || 'church_model').trim().replace(/\.obj$/i, '');
+      const exportClone = state.buildingGroup.clone(true);
+      exportClone.traverse((child) => {
+        if (child.userData && (child.userData.isRoofPart || child.userData.isFrontWall)) child.visible = true;
+      });
+      showToast('.OBJ ファイルを生成中...', 'info');
+      try {
+        const objData = new OBJExporter().parse(exportClone);
+        triggerDownload(new Blob([objData], { type: 'text/plain;charset=utf-8' }), `${baseName}.obj`);
+        showToast(`「${baseName}.obj」を保存しました！`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('OBJの出力中にエラーが発生しました。', 'error');
+      }
+    });
+
+    // ==========================================
+    // 当たり判定・3Dキャラクター・ベッド就寝・タンス開閉・コントローラー
+    // ==========================================
+    const collisionSys = {
+      solidBoxes: [],
+      doorLeafMeshes: [],
+      walkableMeshes: [groundDisk],
+      downRay: new THREE.Raycaster()
+    };
+
+    function rebuildCollisionCache() {
+      collisionSys.solidBoxes = [];
+      collisionSys.doorLeafMeshes = [];
+      collisionSys.walkableMeshes = [groundDisk];
+      if (!state.buildingGroup) return;
+      state.buildingGroup.updateMatrixWorld(true);
+      state.buildingGroup.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        let p = obj, isSkip = false, isDoorPart = false, isWalkable = false;
+        while (p) {
+          if (p.userData) {
+            if (p.userData.isRoofPart || p.userData.isWardrobeDoor) { isSkip = true; break; }
+            if (p.userData.isDoorPivot || p.userData.isDoorLeaf) isDoorPart = true;
+            if (p.userData.walkableFloor) isWalkable = true;
+          }
+          p = p.parent;
+        }
+        if (isSkip) return;
+        if (isWalkable) { collisionSys.walkableMeshes.push(obj); return; }
+        if (isDoorPart) { collisionSys.doorLeafMeshes.push(obj); return; }
+        const box = new THREE.Box3().setFromObject(obj);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        if (size.y < 0.12) return;
+        if (box.min.y <= 0.15 && box.max.y <= 1.8 && size.x >= 2.0 && size.z >= 1.5) {
+          collisionSys.walkableMeshes.push(obj);
+          return;
+        }
+        collisionSys.solidBoxes.push(box);
+      });
+    }
+
+    function checkPlayerCollision(cx, footY, cz) {
+      const R = 0.35;
+      const pMinX = cx - R, pMaxX = cx + R, pMinZ = cz - R, pMaxZ = cz + R;
+      const pMinY = footY + 0.55, pMaxY = footY + 2.1;
+      const overlaps = (b) => pMaxX > b.min.x && pMinX < b.max.x && pMaxZ > b.min.z && pMinZ < b.max.z && pMaxY > b.min.y && pMinY < b.max.y;
+      for (const box of collisionSys.solidBoxes) if (overlaps(box)) return true;
+      if (!state.doorOpen) {
+        for (const dm of collisionSys.doorLeafMeshes) {
+          dm.updateMatrixWorld(true);
+          if (overlaps(new THREE.Box3().setFromObject(dm))) return true;
+        }
+      }
+      for (const item of placedState.items) {
+        if (!item.wrapper) continue;
+        item.wrapper.updateMatrixWorld(true);
+        if (overlaps(new THREE.Box3().setFromObject(item.wrapper))) return true;
+      }
+      return false;
+    }
+
+    function getGroundFloorY(cx, footY, cz) {
+      collisionSys.downRay.set(new THREE.Vector3(cx, footY + 1.8, cz), new THREE.Vector3(0, -1, 0));
+      collisionSys.downRay.far = 35.0;
+      const hits = collisionSys.downRay.intersectObjects(collisionSys.walkableMeshes, false);
+      let bestY = 0;
+      for (const h of hits) {
+        if (h.point.y <= footY + 1.6 && h.point.y > bestY) bestY = h.point.y;
+      }
+      return bestY;
+    }
+
+    function createCharacterMesh() {
+      const c = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.7 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x3f2718, roughness: 0.8 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.7 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.36), shirtMat);
+      torso.position.y = 1.32; torso.castShadow = true; c.add(torso);
+
+      const headGroup = new THREE.Group();
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), skinMat);
+      head.position.y = 1.98; head.castShadow = true; headGroup.add(head);
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.18, 0.51), hairMat);
+      hair.position.y = 2.16; headGroup.add(hair);
+      for (const ex of [-0.1, 0.1]) {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.04), eyeMat);
+        eye.position.set(ex, 2.0, -0.24); headGroup.add(eye);
+      }
+      c.add(headGroup);
+      c.userData.headGroup = headGroup;
+
+      const leftArmPivot = new THREE.Group(); leftArmPivot.position.set(-0.42, 1.65, 0);
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.68, 0.2), shirtMat); lArm.position.y = -0.3; lArm.castShadow = true;
+      leftArmPivot.add(lArm); c.add(leftArmPivot);
+
+      const rightArmPivot = new THREE.Group(); rightArmPivot.position.set(0.42, 1.65, 0);
+      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.68, 0.2), shirtMat); rArm.position.y = -0.3; rArm.castShadow = true;
+      rightArmPivot.add(rArm); c.add(rightArmPivot);
+
+      const leftLegPivot = new THREE.Group(); leftLegPivot.position.set(-0.16, 0.92, 0);
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.26), pantsMat); lLeg.position.y = -0.39; lLeg.castShadow = true;
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.14, 0.34), shoeMat); lShoe.position.set(0, -0.84, -0.04);
+      leftLegPivot.add(lLeg, lShoe); c.add(leftLegPivot);
+
+      const rightLegPivot = new THREE.Group(); rightLegPivot.position.set(0.16, 0.92, 0);
+      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.26), pantsMat); rLeg.position.y = -0.39; rLeg.castShadow = true;
+      const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.14, 0.34), shoeMat); rShoe.position.set(0, -0.84, -0.04);
+      rightLegPivot.add(rLeg, rShoe); c.add(rightLegPivot);
+
+      c.userData.limbs = { leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot };
+      return c;
+    }
+
+    const playerChar = createCharacterMesh();
+    scene.add(playerChar);
+
+    const playerState = {
+      pos: new THREE.Vector3(0, 0, 12),
+      velY: 0,
+      yaw: 0,
+      walkCycle: 0,
+      isSleeping: false,
+      sleepingBed: null,
+      savedBeforeSleep: null
+    };
+
+    function getNearestBed(maxDist = 7.5) {
+      const beds = (state.buildingGroup && state.buildingGroup.userData && state.buildingGroup.userData.beds) || [];
+      let best = null, bestD = maxDist;
+      for (const b of beds) {
+        const d = Math.hypot(playerState.pos.x - b.x, playerState.pos.z - b.z) + Math.abs(playerState.pos.y - b.standY) * 0.8;
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      return best;
+    }
+
+    function updateSleepButtonUI() {
+      const btn = document.getElementById('btn-sleep-bed');
+      if (!btn) return;
+      btn.textContent = playerState.isSleeping ? '☀️ 起きる' : '🛏️ 休憩・寝る';
+      btn.classList.toggle('bg-amber-500', playerState.isSleeping);
+      btn.classList.toggle('bg-indigo-600/80', !playerState.isSleeping);
+    }
+
+    function wakeUpFromBed(silent = false) {
+      if (!playerState.isSleeping) return;
+      const bed = playerState.sleepingBed;
+      playerState.isSleeping = false;
+      playerState.sleepingBed = null;
+      playerChar.rotation.x = 0;
+      if (playerState.savedBeforeSleep) {
+        playerState.pos.copy(playerState.savedBeforeSleep);
+        playerState.savedBeforeSleep = null;
+      } else if (bed) {
+        playerState.pos.set(bed.standX, bed.standY, bed.standZ);
+      }
+      playerState.pos.y = getGroundFloorY(playerState.pos.x, playerState.pos.y, playerState.pos.z);
+      walkPitch = -0.04;
+      updateSleepButtonUI();
+      if (!silent) showToast('起きました', 'info');
+    }
+
+    function toggleSleepInBed() {
+      if (playerState.isSleeping) { wakeUpFromBed(false); return; }
+      const beds = (state.buildingGroup && state.buildingGroup.userData && state.buildingGroup.userData.beds) || [];
+      if (beds.length === 0) { showToast('休憩ベッドが見つかりません', 'info'); return; }
+      if (!state.walkMode) setWalkMode(true);
+      const targetBed = getNearestBed(12.0) || beds[0];
+      playerState.savedBeforeSleep = playerState.pos.clone();
+      playerState.isSleeping = true;
+      playerState.sleepingBed = targetBed;
+      playerState.pos.set(targetBed.x, targetBed.y, targetBed.z);
+      playerState.yaw = targetBed.yaw;
+      walkYaw = targetBed.yaw;
+      walkPitch = 0.38;
+      updateSleepButtonUI();
+      showToast(`💤 ${targetBed.label}で休んでいます（Fキー・L1・移動で起きます）`, 'success');
+    }
+
+    function getAllWardrobes() {
+      const list = [];
+      if (!state.buildingGroup) return list;
+      state.buildingGroup.traverse((obj) => {
+        if (obj.userData && obj.userData.wardrobeInteract) list.push(obj);
+      });
+      return list;
+    }
+
+    function getNearestWardrobe(maxDist = 6.0) {
+      let best = null, bestD = maxDist;
+      const wp = new THREE.Vector3();
+      for (const w of getAllWardrobes()) {
+        w.getWorldPosition(wp);
+        const d = Math.hypot(playerState.pos.x - wp.x, playerState.pos.z - wp.z) + Math.abs(playerState.pos.y - wp.y) * 0.8;
+        if (d < bestD) { bestD = d; best = w; }
+      }
+      return best;
+    }
+
+    function toggleWardrobe(wObj, forceOpen = null) {
+      if (!wObj || !wObj.userData || !wObj.userData.wardrobeInteract) return;
+      const wi = wObj.userData.wardrobeInteract;
+      wi.isOpen = forceOpen !== null ? forceOpen : !wi.isOpen;
+      wi.targetProgress = wi.isOpen ? 1 : 0;
+      const btn = document.getElementById('btn-toggle-wardrobe');
+      if (btn) {
+        btn.textContent = wi.isOpen ? '🗄️ タンス閉' : '🗄️ タンス開';
+        btn.classList.toggle('bg-amber-600', wi.isOpen);
+      }
+      showToast(`${wi.label}を${wi.isOpen ? '開けました' : '閉めました'}`, 'info');
+    }
+
+    document.getElementById('btn-toggle-wardrobe').addEventListener('click', () => {
+      const all = getAllWardrobes();
+      if (all.length === 0) { showToast('開閉できるタンスがありません', 'info'); return; }
+      if (state.walkMode) toggleWardrobe(getNearestWardrobe(8.0) || all[0]);
+      else {
+        const nextOpen = !all.some((w) => w.userData.wardrobeInteract.isOpen);
+        all.forEach((w) => {
+          w.userData.wardrobeInteract.isOpen = nextOpen;
+          w.userData.wardrobeInteract.targetProgress = nextOpen ? 1 : 0;
+        });
+        const btn = document.getElementById('btn-toggle-wardrobe');
+        if (btn) { btn.textContent = nextOpen ? '🗄️ タンス閉' : '🗄️ タンス開'; btn.classList.toggle('bg-amber-600', nextOpen); }
+        showToast(`${all[0].userData.wardrobeInteract.label}を${nextOpen ? '開けました' : '閉めました'}`, 'info');
+      }
+    });
+
+    function placeCharacterAtEntry() {
+      if (playerState.isSleeping) wakeUpFromBed(true);
+      playerState.pos.set(state.entryDoorPos.x, 0, state.entryDoorPos.z + 5.5);
+      playerState.pos.y = getGroundFloorY(playerState.pos.x, playerState.pos.y, playerState.pos.z);
+      playerState.velY = 0;
+      playerState.yaw = 0;
+      playerChar.position.copy(playerState.pos);
+      playerChar.rotation.set(0, playerState.yaw, 0);
+      playerChar.visible = state.showCharacter;
+    }
+
+    document.getElementById('btn-sleep-bed').addEventListener('click', () => toggleSleepInBed());
+
+    document.getElementById('btn-toggle-char').addEventListener('click', (e) => {
+      state.showCharacter = !state.showCharacter;
+      playerChar.visible = state.showCharacter;
+      e.currentTarget.textContent = state.showCharacter ? '🧑 キャラON' : '👻 キャラOFF';
+      e.currentTarget.classList.toggle('bg-violet-600/80', state.showCharacter);
+      e.currentTarget.classList.toggle('bg-slate-800', !state.showCharacter);
+      showToast(state.showCharacter ? '三人称視点（キャラクター表示）' : '一人称視点（キャラクター非表示）', 'info');
+    });
+
+    const walkKeys = {};
+    let walkYaw = 0;
+    let walkPitch = -0.05;
+    let walkDragging = false;
+    let walkLastPtr = { x: 0, y: 0 };
+
+    window.addEventListener('keydown', (e) => {
+      walkKeys[e.code] = true;
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.code === 'KeyF' && !e.repeat) toggleSleepInBed();
+      if (e.code === 'KeyG' && !e.repeat) document.getElementById('btn-toggle-wardrobe').click();
+    });
+    window.addEventListener('keyup', (e) => { walkKeys[e.code] = false; });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!state.walkMode) return;
+      walkDragging = true;
+      walkLastPtr = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!state.walkMode || !walkDragging) return;
+      walkYaw -= (e.clientX - walkLastPtr.x) * 0.005;
+      walkPitch = Math.max(-0.85, Math.min(0.65, walkPitch - (e.clientY - walkLastPtr.y) * 0.004));
+      walkLastPtr = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointerup', () => { walkDragging = false; });
+
+    function setWalkMode(on) {
+      state.walkMode = on;
+      controls.enabled = !on && !placedState.dragMoveMode;
+      const btn = document.getElementById('btn-walkthrough');
+      const hint = document.getElementById('hud-controls-hint');
+      if (btn) {
+        btn.textContent = on ? '🔄 全体視点に戻る' : '🚶 中を歩く';
+        btn.classList.toggle('bg-amber-500', on);
+        btn.classList.toggle('bg-emerald-600/85', !on);
+      }
+      if (hint) {
+        hint.textContent = on
+          ? 'WASD/左スティック: 移動 | 右スティック: 視点 | A/○: ドア・タンス・寝る | Select/-・L2: 視点切替'
+          : 'ドラッグ/左スティック: 回転 | 右スティック: ズーム | Select/-・L2: 視点切替 | Start/+: 中を歩く';
+      }
+      if (on) {
+        state.viewpointMode = 'walk';
+        placeCharacterAtEntry();
+        walkYaw = 0;
+        walkPitch = -0.04;
+        showToast('キャラクター視点で歩行開始（Switch / Xbox / PSコントローラー対応）', 'info');
+      } else {
+        if (playerState.isSleeping) wakeUpFromBed(true);
+        state.viewpointMode = 'ext';
+        fitCameraToBuilding();
+      }
+      updateViewpointButtons();
+    }
+
+    document.getElementById('btn-walkthrough').addEventListener('click', () => setWalkMode(!state.walkMode));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = viewportContainer.clientWidth / viewportContainer.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewportContainer.clientWidth, viewportContainer.clientHeight);
+    });
+
+    // ゲームパッド対応（Switch / Xbox / PS）
+    const gpState = { prevButtons: {}, connectedLabel: '' };
+    function detectGamepadLabel(gp) {
+      const id = (gp && gp.id ? gp.id : '').toLowerCase();
+      if (/nintendo|pro controller|joy-con|057e/.test(id)) return '🎮 Switch接続中';
+      if (/xbox|xinput|045e/.test(id)) return '🎮 Xbox接続中';
+      if (/dualsense|dualshock|sony|playstation|wireless controller|054c/.test(id)) return '🎮 PS接続中';
+      return '🎮 コントローラー接続中';
+    }
+    function updateGamepadHud(label) {
+      const el = document.getElementById('hud-gamepad-status');
+      if (!el) return;
+      if (label) { el.textContent = label; el.classList.remove('hidden'); }
+      else { el.textContent = ''; el.classList.add('hidden'); }
+    }
+    window.addEventListener('gamepadconnected', (e) => {
+      const label = detectGamepadLabel(e.gamepad);
+      gpState.connectedLabel = label; updateGamepadHud(label);
+      showToast(`${label}（左スティック: 移動/回転・右スティック: 視点/ズーム・Select/-・L2: 視点切替）`, 'success');
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      gpState.connectedLabel = ''; gpState.prevButtons = {}; updateGamepadHud('');
+    });
+    function applyStickDeadzone(v, dz = 0.16) {
+      if (Math.abs(v) < dz) return 0;
+      return (v - Math.sign(v) * dz) / (1 - dz);
+    }
+    function pollGamepad(dt) {
+      if (!navigator.getGamepads) return { mx: 0, mz: 0, rx: 0, ry: 0, sprint: false };
+      const pads = navigator.getGamepads();
+      let gp = null;
+      for (let i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { gp = pads[i]; break; }
+      if (!gp) {
+        if (gpState.connectedLabel) { gpState.connectedLabel = ''; updateGamepadHud(''); }
+        return { mx: 0, mz: 0, rx: 0, ry: 0, sprint: false };
+      }
+      const label = detectGamepadLabel(gp);
+      if (gpState.connectedLabel !== label) { gpState.connectedLabel = label; updateGamepadHud(label); }
+      const axes = gp.axes || [], btns = gp.buttons || [];
+      const isPressed = (idx) => !!(btns[idx] && (btns[idx].pressed || btns[idx].value > 0.5));
+      const justPressed = (idx) => { const cur = isPressed(idx), prev = !!gpState.prevButtons[idx]; gpState.prevButtons[idx] = cur; return cur && !prev; };
+
+      if (justPressed(8)) cycleViewpoint(1);
+      if (justPressed(6)) cycleViewpoint(-1);
+      if (justPressed(9)) setWalkMode(!state.walkMode);
+      if (justPressed(2)) document.getElementById('btn-toggle-frontwall').click();
+      if (justPressed(3)) document.getElementById('btn-toggle-char').click();
+      if (justPressed(4)) toggleSleepInBed();
+      if (state.walkMode && (justPressed(0) || justPressed(1))) {
+        const nearW = getNearestWardrobe(6.0);
+        if (playerState.isSleeping || getNearestBed(7.0)) toggleSleepInBed();
+        else if (nearW) toggleWardrobe(nearW);
+        else document.getElementById('btn-toggle-door').click();
+      }
+      for (let b = 0; b < btns.length; b++) gpState.prevButtons[b] = isPressed(b);
+
+      let mx = applyStickDeadzone(axes[0] || 0), mz = applyStickDeadzone(axes[1] || 0);
+      if (isPressed(12)) mz -= 1; if (isPressed(13)) mz += 1;
+      if (isPressed(14)) mx -= 1; if (isPressed(15)) mx += 1;
+      const rx = applyStickDeadzone(axes[2] || 0), ry = applyStickDeadzone(axes[3] || 0);
+      const sprint = isPressed(5) || isPressed(7);
+
+      if (!state.walkMode && (mx !== 0 || mz !== 0 || rx !== 0 || ry !== 0)) {
+        const offset = camera.position.clone().sub(controls.target);
+        const sph = new THREE.Spherical().setFromVector3(offset);
+        sph.theta -= (mx * 1.9 + rx * 1.1) * dt;
+        sph.phi = Math.max(0.12, Math.min(Math.PI * 0.48, sph.phi + mz * 1.3 * dt));
+        sph.radius = Math.max(5, Math.min(220, sph.radius * (1 + ry * 1.5 * dt)));
+        offset.setFromSpherical(sph);
+        camera.position.copy(controls.target).add(offset);
+      }
+      return { mx, mz, rx, ry, sprint };
+    }
+
+    let lastAnimT = performance.now();
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastAnimT) / 1000);
+      lastAnimT = now;
+
+      const tSec = now * 0.001;
+      for (const p of state.animatedParts) {
+        if (!p.mesh) continue;
+        if (p.type === 'fireTongue') {
+          const t = tSec * p.speed + p.phase;
+          const sy = 0.85 + Math.sin(t) * 0.24 + Math.cos(t * 1.73) * 0.14;
+          const sx = 0.92 + Math.cos(t * 1.31) * 0.14;
+          p.mesh.scale.set(sx, Math.max(0.45, sy), sx);
+          p.mesh.rotation.z = Math.sin(t * 0.85) * 0.18;
+          p.mesh.rotation.x = Math.cos(t * 0.95) * 0.12;
+          p.mesh.position.x = p.baseX + Math.sin(t * 1.1) * 0.015;
+        } else if (p.type === 'fireSpark') {
+          const prog = (tSec * p.speed + p.cycle) % 1.0;
+          p.mesh.position.y = 0.06 + prog * 0.55;
+          p.mesh.position.x = p.baseX + Math.sin(tSec * 5.5 + p.phase) * 0.04;
+          p.mesh.scale.setScalar(Math.max(0.01, (1.0 - prog) * 1.1));
+        } else if (p.type === 'fireLight') {
+          const t = tSec * 11.0 + p.phase;
+          p.mesh.intensity = p.baseIntensity * (0.88 + Math.sin(t) * 0.14 + Math.cos(t * 1.9) * 0.08);
+        }
+      }
+
+      for (const w of getAllWardrobes()) {
+        const wi = w.userData.wardrobeInteract;
+        if (Math.abs(wi.progress - wi.targetProgress) > 0.002) {
+          wi.progress = THREE.MathUtils.lerp(wi.progress, wi.targetProgress, Math.min(1, 10 * dt));
+          if (Math.abs(wi.progress - wi.targetProgress) <= 0.002) wi.progress = wi.targetProgress;
+          if (wi.type === 'doors') {
+            wi.leftPivot.rotation.y = -wi.progress * Math.PI * 0.54;
+            wi.rightPivot.rotation.y = wi.progress * Math.PI * 0.54;
+          }
+        }
+      }
+
+      const gpInput = pollGamepad(dt);
+
+      if (state.walkMode) {
+        if (walkKeys['KeyQ']) walkYaw += 1.8 * dt;
+        if (walkKeys['KeyE']) walkYaw -= 1.8 * dt;
+        if (gpInput.rx !== 0) walkYaw -= gpInput.rx * 2.1 * dt;
+        if (gpInput.ry !== 0) walkPitch = Math.max(-1.1, Math.min(1.1, walkPitch - gpInput.ry * 1.6 * dt));
+
+        let mz = gpInput.mz, mx = gpInput.mx;
+        if (walkKeys['KeyW'] || walkKeys['ArrowUp']) mz -= 1;
+        if (walkKeys['KeyS'] || walkKeys['ArrowDown']) mz += 1;
+        if (walkKeys['KeyA'] || walkKeys['ArrowLeft']) mx -= 1;
+        if (walkKeys['KeyD'] || walkKeys['ArrowRight']) mx += 1;
+
+        const len = Math.hypot(mx, mz);
+        const isMoving = len > 0.01;
+        if (playerState.isSleeping && playerState.sleepingBed) {
+          if (isMoving) wakeUpFromBed(false);
+          else {
+            const b = playerState.sleepingBed;
+            playerChar.visible = state.showCharacter;
+            playerChar.position.set(b.x, b.y, b.z);
+            playerChar.rotation.set(-Math.PI * 0.5, b.yaw, 0);
+            if (playerChar.userData.headGroup) playerChar.userData.headGroup.visible = false;
+            camera.position.set(b.x, b.y + 0.5, b.z);
+            const lookDist = 3.0;
+            camera.lookAt(
+              camera.position.x - Math.sin(walkYaw) * Math.cos(walkPitch) * lookDist,
+              camera.position.y + Math.sin(walkPitch) * lookDist,
+              camera.position.z - Math.cos(walkYaw) * Math.cos(walkPitch) * lookDist
+            );
+          }
+        }
+        if (!playerState.isSleeping) {
+          if (isMoving) {
+            const clampLen = Math.max(1, len);
+            const nx = mx / clampLen, nz = mz / clampLen;
+            const sprintMul = (walkKeys['ShiftLeft'] || walkKeys['ShiftRight'] || gpInput.sprint) ? 1.8 : 1.0;
+            const spd = 8.5 * sprintMul * dt;
+            const sinY = Math.sin(walkYaw), cosY = Math.cos(walkYaw);
+            const dx = (nx * cosY + nz * sinY) * spd;
+            const dz = (-nx * sinY + nz * cosY) * spd;
+
+            const tryX = playerState.pos.x + dx;
+            const stepY_X = getGroundFloorY(tryX, playerState.pos.y, playerState.pos.z);
+            if (!checkPlayerCollision(tryX, Math.max(playerState.pos.y, stepY_X), playerState.pos.z)) {
+              playerState.pos.x = Math.max(-90, Math.min(90, tryX));
+            }
+            const tryZ = playerState.pos.z + dz;
+            const stepY_Z = getGroundFloorY(playerState.pos.x, playerState.pos.y, tryZ);
+            if (!checkPlayerCollision(playerState.pos.x, Math.max(playerState.pos.y, stepY_Z), tryZ)) {
+              playerState.pos.z = Math.max(-90, Math.min(90, tryZ));
+            }
+
+            const targetYaw = Math.atan2(-dx, -dz);
+            let diff = targetYaw - playerState.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            playerState.yaw += diff * Math.min(1, 12 * dt);
+            playerState.walkCycle += dt * 11;
+          } else {
+            playerState.walkCycle = 0;
+          }
+
+          const targetFloorY = getGroundFloorY(playerState.pos.x, playerState.pos.y, playerState.pos.z);
+          if (targetFloorY > playerState.pos.y) {
+            playerState.pos.y = THREE.MathUtils.lerp(playerState.pos.y, targetFloorY, Math.min(1, 24 * dt));
+            if (targetFloorY - playerState.pos.y < 0.03) playerState.pos.y = targetFloorY;
+            playerState.velY = 0;
+          } else if (playerState.pos.y > targetFloorY + 0.03) {
+            playerState.velY -= 18.0 * dt;
+            playerState.pos.y = Math.max(targetFloorY, playerState.pos.y + playerState.velY * dt);
+          } else {
+            playerState.pos.y = targetFloorY;
+            playerState.velY = 0;
+          }
+
+          playerChar.position.copy(playerState.pos);
+          playerChar.rotation.set(0, playerState.yaw, 0);
+          const swing = isMoving ? Math.sin(playerState.walkCycle) * 0.65 : 0;
+          const limbs = playerChar.userData.limbs;
+          if (limbs) {
+            limbs.leftLegPivot.rotation.x = swing;
+            limbs.rightLegPivot.rotation.x = -swing;
+            limbs.leftArmPivot.rotation.x = -swing * 0.8;
+            limbs.rightArmPivot.rotation.x = swing * 0.8;
+          }
+          if (!isMoving) playerState.yaw = walkYaw;
+          if (state.showCharacter) {
+            if (playerChar.userData.headGroup) playerChar.userData.headGroup.visible = true;
+            const camBack = 3.2;
+            camera.position.set(
+              playerState.pos.x + Math.sin(walkYaw) * Math.cos(walkPitch) * camBack,
+              Math.max(playerState.pos.y + 0.9, playerState.pos.y + 2.6 - Math.sin(walkPitch) * 1.5),
+              playerState.pos.z + Math.cos(walkYaw) * Math.cos(walkPitch) * camBack
+            );
+            camera.lookAt(playerState.pos.x, playerState.pos.y + 2.0, playerState.pos.z);
+          } else {
+            if (playerChar.userData.headGroup) playerChar.userData.headGroup.visible = false;
+            camera.position.set(playerState.pos.x, playerState.pos.y + 2.2, playerState.pos.z);
+            const lookDist = 3.5;
+            camera.lookAt(
+              camera.position.x - Math.sin(walkYaw) * Math.cos(walkPitch) * lookDist,
+              camera.position.y + Math.sin(walkPitch) * lookDist,
+              camera.position.z - Math.cos(walkYaw) * Math.cos(walkPitch) * lookDist
+            );
+          }
+        }
+      } else {
+        if (playerChar.userData.headGroup) playerChar.userData.headGroup.visible = true;
+        controls.update();
+      }
+      renderer.render(scene, camera);
+    }
+
+    // ==========================================
+    // 外部 GLB / OBJ 取り込み・配置・保存/復元
+    // ==========================================
+    const STORAGE_KEY = 'church_generator_30_saved_state_v1';
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+    const objLoader = new OBJLoader();
+    const placedGroup = new THREE.Group();
+    placedGroup.name = 'PlacedExternalModels';
+    scene.add(placedGroup);
+
+    const placedState = { items: [], selectedId: null, dragMoveMode: false, isDraggingObj: false, selectionBox: null };
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(binary);
+    }
+    function base64ToArrayBuffer(base64) {
+      const binary = atob(base64), len = binary.length, bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes.buffer;
+    }
+    function normalizeAndWrapModel(rootObj) {
+      rootObj.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true; child.receiveShadow = true;
+          if (!child.material) child.material = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 });
+        }
+      });
+      rootObj.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(rootObj), center = new THREE.Vector3();
+      box.getCenter(center);
+      rootObj.position.set(-center.x, -box.min.y, -center.z);
+      const wrapper = new THREE.Group(); wrapper.add(rootObj);
+      return wrapper;
+    }
+    function addPlacedItemToScene(record) {
+      return new Promise((resolve, reject) => {
+        const onParsed = (rootObj) => {
+          const wrapper = normalizeAndWrapModel(rootObj);
+          wrapper.position.set(record.x, record.y, record.z);
+          wrapper.rotation.y = THREE.MathUtils.degToRad(record.rotY);
+          wrapper.scale.setScalar(record.scale);
+          wrapper.userData.placedId = record.id;
+          placedGroup.add(wrapper);
+          record.wrapper = wrapper;
+          placedState.items.push(record);
+          renderPlacedList();
+          selectPlacedItem(record.id);
+          resolve(record);
+        };
+        try {
+          if (record.format === 'glb' || record.format === 'gltf') gltfLoader.parse(base64ToArrayBuffer(record.data), '', (gltf) => onParsed(gltf.scene), reject);
+          else onParsed(objLoader.parse(record.data));
+        } catch (err) { reject(err); }
+      });
+    }
+    async function importModelFile(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (ext !== 'glb' && ext !== 'gltf' && ext !== 'obj') { showToast('対応形式は .glb / .gltf / .obj です', 'error'); return; }
+      try {
+        const data = ext === 'obj' ? await file.text() : arrayBufferToBase64(await file.arrayBuffer());
+        const idx = placedState.items.length, angle = idx * 0.9, radius = 14 + (idx % 3) * 3;
+        await addPlacedItemToScene({
+          id: `obj_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+          name: file.name, format: ext, data,
+          x: Math.round(Math.cos(angle) * radius * 10) / 10, y: 0, z: Math.round(Math.sin(angle) * radius * 10) / 10,
+          rotY: 0, scale: 1.0, wrapper: null
+        });
+        saveLayoutState(true);
+        showToast(`「${file.name}」を配置しました`, 'success');
+      } catch (err) { console.error(err); showToast(`「${file.name}」の読み込みに失敗しました`, 'error'); }
+    }
+    function updateSelectionBox() {
+      if (placedState.selectionBox) { scene.remove(placedState.selectionBox); placedState.selectionBox.dispose(); placedState.selectionBox = null; }
+      const item = placedState.items.find((i) => i.id === placedState.selectedId);
+      if (item && item.wrapper) { const h = new THREE.BoxHelper(item.wrapper, 0xf59e0b); scene.add(h); placedState.selectionBox = h; }
+    }
+    function selectPlacedItem(id) {
+      placedState.selectedId = id;
+      const item = placedState.items.find((i) => i.id === id);
+      const inspector = document.getElementById('placed-inspector');
+      if (!item) { inspector.classList.add('hidden'); setDragMoveMode(false); updateSelectionBox(); renderPlacedList(); return; }
+      inspector.classList.remove('hidden');
+      document.getElementById('inspector-name').textContent = item.name;
+      document.getElementById('placed-x').value = item.x; document.getElementById('val-px').textContent = `${item.x.toFixed(1)}m`;
+      document.getElementById('placed-y').value = item.y; document.getElementById('val-py').textContent = `${item.y.toFixed(1)}m`;
+      document.getElementById('placed-z').value = item.z; document.getElementById('val-pz').textContent = `${item.z.toFixed(1)}m`;
+      document.getElementById('placed-rot').value = item.rotY; document.getElementById('val-prot').textContent = `${Math.round(item.rotY)}°`;
+      document.getElementById('placed-scale').value = item.scale; document.getElementById('val-pscale').textContent = `${item.scale.toFixed(2)}×`;
+      updateSelectionBox(); renderPlacedList();
+    }
+    function renderPlacedList() {
+      const listEl = document.getElementById('placed-list'), badge = document.getElementById('placed-count-badge');
+      badge.textContent = `${placedState.items.length} 個配置`;
+      if (placedState.items.length === 0) { listEl.innerHTML = '<p class="text-[11px] text-slate-500 text-center py-1">まだ配置されたモデルはありません</p>'; return; }
+      listEl.innerHTML = placedState.items.map((item) => {
+        const active = item.id === placedState.selectedId;
+        const cls = active ? 'bg-amber-600/30 border-amber-500/70 text-amber-200 font-semibold' : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:bg-slate-800';
+        return `<button type="button" data-placed-id="${item.id}" class="placed-item-btn w-full px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-left transition ${cls}"><span class="truncate">${item.format.toUpperCase()} | ${item.name}</span><span class="text-[10px] font-mono text-slate-400 shrink-0">(${item.x.toFixed(1)}, ${item.z.toFixed(1)})</span></button>`;
+      }).join('');
+      listEl.querySelectorAll('.placed-item-btn').forEach((btn) => btn.addEventListener('click', () => selectPlacedItem(btn.dataset.placedId)));
+    }
+    function deletePlacedItem(id) {
+      const idx = placedState.items.findIndex((i) => i.id === id);
+      if (idx === -1) return;
+      const [removed] = placedState.items.splice(idx, 1);
+      if (removed.wrapper) placedGroup.remove(removed.wrapper);
+      selectPlacedItem(placedState.items[0]?.id || null);
+      saveLayoutState(true);
+    }
+    function clearAllPlacedItems(silent = false) {
+      while (placedState.items.length > 0) { const it = placedState.items.pop(); if (it.wrapper) placedGroup.remove(it.wrapper); }
+      selectPlacedItem(null);
+      if (!silent) { saveLayoutState(true); showToast('配置したモデルをすべて消去しました', 'info'); }
+    }
+    function setDragMoveMode(on) {
+      placedState.dragMoveMode = on;
+      const btn = document.getElementById('btn-drag-move');
+      if (btn) { btn.classList.toggle('bg-amber-600', on); btn.classList.toggle('text-white', on); btn.classList.toggle('bg-slate-800', !on); }
+      if (!state.walkMode) controls.enabled = !on;
+    }
+    function saveLayoutState(silent = false) {
+      try {
+        const payload = {
+          version: 1,
+          church: { houseDesign: state.houseDesign, seed: state.seed, heightScale: state.heightScale, widthScale: state.widthScale, roofScale: state.roofScale, detailDensity: state.detailDensity, style: state.style, lighting: state.lighting },
+          placed: placedState.items.map((i) => ({ id: i.id, name: i.name, format: i.format, data: i.data, x: i.x, y: i.y, z: i.z, rotY: i.rotY, scale: i.scale }))
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (!silent) showToast(`教会と配置モデル(${payload.placed.length}個)を保存しました`, 'success');
+      } catch (err) { if (!silent) showToast('保存に失敗しました', 'error'); }
+    }
+    async function restoreLayoutState(silent = false) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) { if (!silent) showToast('保存された状態が見つかりませんでした', 'info'); return false; }
+        const payload = JSON.parse(raw);
+        if (payload.church) {
+          const h = payload.church;
+          state.houseDesign = h.houseDesign || state.houseDesign;
+          state.seed = h.seed || state.seed;
+          state.heightScale = h.heightScale ?? 1.0; state.widthScale = h.widthScale ?? 1.0;
+          state.roofScale = h.roofScale ?? 1.0; state.detailDensity = h.detailDensity ?? 1.0;
+          state.style = h.style || 'medieval'; state.lighting = h.lighting || 'day';
+          document.getElementById('input-seed').value = state.seed;
+          applyLightingEnvironment(); renderDesignGrid(); regenerateBuilding(true);
+        }
+        clearAllPlacedItems(true);
+        if (Array.isArray(payload.placed)) for (const rec of payload.placed) await addPlacedItemToScene({ ...rec, wrapper: null });
+        if (!silent) showToast(`保存状態（配置 ${placedState.items.length} 個）を復元しました`, 'success');
+        return true;
+      } catch (err) { return false; }
+    }
+
+    document.getElementById('btn-sample-glb').addEventListener('click', () => {
+      const bench = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.75 });
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
+      const glowMat = new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: 0xffaa33, emissiveIntensity: 1.2 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.15, 0.8), woodMat); seat.position.set(0, 0.72, 0); bench.add(seat);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 8), ironMat); post.position.set(1.6, 1.6, 0); bench.add(post);
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.4, 6), glowMat); lamp.position.set(1.6, 3.3, 0); bench.add(lamp);
+      new GLTFExporter().parse(bench, async (res) => {
+        await addPlacedItemToScene({ id: `sample_glb_${Date.now()}`, name: 'church_bench_lamp.glb', format: 'glb', data: arrayBufferToBase64(res), x: -12, y: 0, z: state.entryDoorPos.z + 8, rotY: 20, scale: 1.2, wrapper: null });
+        saveLayoutState(true);
+        showToast('サンプル GLB を配置しました', 'success');
+      }, console.error, { binary: true });
+    });
+    document.getElementById('btn-sample-obj').addEventListener('click', async () => {
+      const objTxt = ['o StoneMonument','v -0.8 0 -0.8','v 0.8 0 -0.8','v 0.8 0 0.8','v -0.8 0 0.8','v -0.8 1.4 -0.8','v 0.8 1.4 -0.8','v 0.8 1.4 0.8','v -0.8 1.4 0.8','v 0 2.6 0','f 1 2 6 5','f 2 3 7 6','f 3 4 8 7','f 4 1 5 8','f 5 6 9','f 6 7 9','f 7 8 9','f 8 5 9'].join('\n');
+      await addPlacedItemToScene({ id: `sample_obj_${Date.now()}`, name: 'church_monument.obj', format: 'obj', data: objTxt, x: 12, y: 0, z: state.entryDoorPos.z + 8, rotY: 0, scale: 1.4, wrapper: null });
+      saveLayoutState(true);
+      showToast('サンプル OBJ を配置しました', 'success');
+    });
+
+    document.getElementById('input-import-model').addEventListener('change', async (e) => { for (const f of e.target.files) await importModelFile(f); e.target.value = ''; });
+    [document.getElementById('import-dropzone'), viewportContainer].forEach((el) => {
+      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('ring-2', 'ring-amber-500'); });
+      el.addEventListener('dragleave', () => el.classList.remove('ring-2', 'ring-amber-500'));
+      el.addEventListener('drop', async (e) => { e.preventDefault(); el.classList.remove('ring-2', 'ring-amber-500'); if (e.dataTransfer && e.dataTransfer.files) for (const f of e.dataTransfer.files) await importModelFile(f); });
+    });
+
+    function bindPlacedSlider(id, valId, prop, fmt, fn) {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        const item = placedState.items.find((i) => i.id === placedState.selectedId);
+        if (!item || !item.wrapper) return;
+        const v = parseFloat(el.value); item[prop] = v; document.getElementById(valId).textContent = fmt(v); fn(item, v); updateSelectionBox();
+      });
+      el.addEventListener('change', () => saveLayoutState(true));
+    }
+    bindPlacedSlider('placed-x', 'val-px', 'x', (v) => `${v.toFixed(1)}m`, (item, v) => { item.wrapper.position.x = v; });
+    bindPlacedSlider('placed-y', 'val-py', 'y', (v) => `${v.toFixed(1)}m`, (item, v) => { item.wrapper.position.y = v; });
+    bindPlacedSlider('placed-z', 'val-pz', 'z', (v) => `${v.toFixed(1)}m`, (item, v) => { item.wrapper.position.z = v; });
+    bindPlacedSlider('placed-rot', 'val-prot', 'rotY', (v) => `${Math.round(v)}°`, (item, v) => { item.wrapper.rotation.y = THREE.MathUtils.degToRad(v); });
+    bindPlacedSlider('placed-scale', 'val-pscale', 'scale', (v) => `${v.toFixed(2)}×`, (item, v) => { item.wrapper.scale.setScalar(v); });
+    document.getElementById('btn-rot-90').addEventListener('click', () => {
+      const item = placedState.items.find((i) => i.id === placedState.selectedId);
+      if (!item || !item.wrapper) return;
+      item.rotY = (item.rotY + 90) % 360; item.wrapper.rotation.y = THREE.MathUtils.degToRad(item.rotY);
+      document.getElementById('placed-rot').value = item.rotY; document.getElementById('val-prot').textContent = `${Math.round(item.rotY)}°`;
+      updateSelectionBox(); saveLayoutState(true);
+    });
+    document.getElementById('btn-drag-move').addEventListener('click', () => setDragMoveMode(!placedState.dragMoveMode));
+    document.getElementById('btn-delete-placed').addEventListener('click', () => { if (placedState.selectedId) deletePlacedItem(placedState.selectedId); });
+    document.getElementById('btn-save-layout').addEventListener('click', () => saveLayoutState(false));
+    document.getElementById('btn-restore-layout').addEventListener('click', () => restoreLayoutState(false));
+    document.getElementById('btn-clear-placed').addEventListener('click', () => clearAllPlacedItems(false));
+
+    const raycaster = new THREE.Raycaster(), pointerNdc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitPoint = new THREE.Vector3();
+    let ptrDownPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => { ptrDownPos = { x: e.clientX, y: e.clientY }; if (!state.walkMode && placedState.dragMoveMode && placedState.selectedId) placedState.isDraggingObj = true; });
+    window.addEventListener('pointermove', (e) => {
+      if (!placedState.isDraggingObj || !placedState.dragMoveMode) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+        const item = placedState.items.find((i) => i.id === placedState.selectedId);
+        if (item && item.wrapper) {
+          item.x = Math.round(hitPoint.x * 10) / 10; item.z = Math.round(hitPoint.z * 10) / 10;
+          item.wrapper.position.x = item.x; item.wrapper.position.z = item.z;
+          document.getElementById('placed-x').value = item.x; document.getElementById('val-px').textContent = `${item.x.toFixed(1)}m`;
+          document.getElementById('placed-z').value = item.z; document.getElementById('val-pz').textContent = `${item.z.toFixed(1)}m`;
+          updateSelectionBox();
+        }
+      }
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (placedState.isDraggingObj) { placedState.isDraggingObj = false; saveLayoutState(true); return; }
+      if (placedState.dragMoveMode || Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y) > 5 || e.target !== renderer.domElement) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const wHits = raycaster.intersectObjects(getAllWardrobes(), true);
+      if (wHits.length > 0) {
+        let cur = wHits[0].object;
+        while (cur && (!cur.userData || !cur.userData.wardrobeInteract)) cur = cur.parent;
+        if (cur && cur.userData && cur.userData.wardrobeInteract) { toggleWardrobe(cur); return; }
+      }
+      if (state.walkMode) return;
+      const hits = raycaster.intersectObjects(placedGroup.children, true);
+      if (hits.length > 0) {
+        let cur = hits[0].object;
+        while (cur && !cur.userData.placedId) cur = cur.parent;
+        if (cur && cur.userData.placedId) selectPlacedItem(cur.userData.placedId);
+      }
+    });
+
+    async function initApp() {
+      const restored = await restoreLayoutState(true);
+      if (!restored) { renderDesignGrid(); regenerateBuilding(true); }
+      animate();
+    }
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', initApp);
+    else initApp();
+  </script>
+</body>
+</html>

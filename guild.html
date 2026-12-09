@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>冒険者ギルド 3Dジェネレーター（3階建て・15部屋・40人）</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+  }
+}
+</script>
+<style>
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #1c1410; }
+  ::-webkit-scrollbar-thumb { background: #6b4f2e; border-radius: 3px; }
+  canvas { display: block; outline: none; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+  .swatch { width: 30px; height: 30px; border-radius: 8px; border: 2px solid rgba(255,255,255,.25); cursor: pointer; }
+  .swatch.on { border-color: #fbbf24; box-shadow: 0 0 0 2px #fbbf24 inset; }
+  .vbtn { transition: all .15s; }
+  .vbtn.on { background: #b45309 !important; color: #fff7e6 !important; border-color: #fbbf24 !important; }
+  /* Tailwind CDN が読めない環境でもレイアウトが崩れないための最低限の保険 */
+  body { margin: 0; background: #171008; color: #fff7e6; overflow: hidden; }
+  #canvas-wrap { position: absolute; inset: 0; }
+  #hdr { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+  #panel { position: absolute; left: 12px; bottom: 12px; width: 248px; max-height: 62vh; overflow-y: auto;
+           background: rgba(0,0,0,0.6); border-radius: 16px; padding: 12px; z-index: 5; }
+  @media (min-width: 768px) { #panel { top: 96px; bottom: auto; max-height: 76vh; } }
+</style>
+</head>
+<body class="bg-[#171008] text-amber-50 overflow-hidden">
+
+<div id="app" class="fixed inset-0">
+  <div id="canvas-wrap" class="absolute inset-0"></div>
+
+  <!-- Header -->
+  <div id="hdr" class="absolute top-0 left-0 right-0 pointer-events-none">
+    <div class="flex items-start justify-between p-3">
+      <div class="bg-black/55 backdrop-blur rounded-2xl px-4 py-2.5 border border-amber-200/20">
+        <div class="text-lg md:text-xl font-black tracking-wide text-amber-100">🏰 冒険者ギルド ジェネレーター</div>
+        <div class="text-[11px] md:text-xs text-amber-200/80">3階建て・15部屋・40人対応 ／ 絵本風ファンタジーギルド</div>
+      </div>
+      <div class="hidden md:block bg-black/55 backdrop-blur rounded-2xl px-4 py-2.5 border border-amber-200/20 text-right">
+        <div id="stat-line" class="text-xs text-amber-100/90">部屋 15 ／ 人 0 ／ メッシュ 0</div>
+        <div class="text-[11px] text-amber-200/60">ドラッグで回転 ／ ホイールで拡大 ／ 右ドラッグで移動</div>
+        <div id="pad-status" class="text-[11px] text-emerald-200/80">🎮 コントローラー：未接続</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Control panel -->
+  <div id="panel" class="absolute left-3 bottom-3 md:top-24 md:bottom-auto md:left-3 w-[248px] max-h-[62vh] md:max-h-[76vh] overflow-y-auto bg-black/60 backdrop-blur rounded-2xl border border-amber-200/20 p-3 space-y-4 text-sm">
+    <div>
+      <div class="font-bold text-amber-200 text-xs mb-1.5">🎥 カメラ</div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button data-cam="out" class="vbtn on bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">外観</button>
+        <button data-cam="hall" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">受付ホール</button>
+        <button data-cam="tavern" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">酒場</button>
+        <button data-cam="f2" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">2階</button>
+        <button data-cam="f3" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">3階</button>
+        <button data-cam="top" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">全体</button>
+      </div>
+      <label class="flex items-center gap-2 mt-2 text-xs cursor-pointer"><input id="cutaway" type="checkbox" class="accent-amber-500"> 屋根と正面の壁を隠す（内装見学用）</label>
+    </div>
+
+    <div>
+      <div class="font-bold text-amber-200 text-xs mb-1.5">🎨 屋根の色</div>
+      <div class="flex gap-2" id="roof-swatches">
+        <div class="swatch on" data-roof="0" style="background:#7a4a2b" title="茶"></div>
+        <div class="swatch" data-roof="1" style="background:#9c3d2a" title="赤茶"></div>
+        <div class="swatch" data-roof="2" style="background:#4a5a6e" title="青灰"></div>
+        <div class="swatch" data-roof="3" style="background:#4d6b3a" title="緑"></div>
+      </div>
+      <div class="font-bold text-amber-200 text-xs mt-3 mb-1.5">🚩 旗の色</div>
+      <div class="flex gap-2" id="flag-swatches">
+        <div class="swatch on" data-flag="0" style="background:#1d3a6e" title="紺"></div>
+        <div class="swatch" data-flag="1" style="background:#8e2432" title="赤"></div>
+        <div class="swatch" data-flag="2" style="background:#2c5e35" title="緑"></div>
+        <div class="swatch" data-flag="3" style="background:#5b2d82" title="紫"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="font-bold text-amber-200 text-xs mb-1.5">📐 大きさ</div>
+      <div class="grid grid-cols-3 gap-1.5" id="size-btns">
+        <button data-size="0" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">標準</button>
+        <button data-size="1" class="vbtn on bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">大きい</button>
+        <button data-size="2" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">特大</button>
+      </div>
+      <div class="font-bold text-amber-200 text-xs mt-3 mb-1.5">🌇 時間帯</div>
+      <div class="grid grid-cols-3 gap-1.5" id="time-btns">
+        <button data-time="day" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">昼</button>
+        <button data-time="dusk" class="vbtn on bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">夕方</button>
+        <button data-time="night" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">夜</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="font-bold text-amber-200 text-xs mb-1.5">🧑‍🤝‍🧑 人の数（最大40人）</div>
+      <div class="flex items-center gap-2">
+        <input id="people-range" type="range" min="0" max="40" value="24" class="flex-1 accent-amber-500">
+        <span id="people-num" class="text-amber-200 font-bold w-8 text-right">24</span>
+      </div>
+      <div class="text-[11px] text-amber-100/60 mt-1">剣士・魔法使い・弓使い・ドワーフ・受付など、部屋ごとに配置されます</div>
+    </div>
+
+    <div>
+      <div class="font-bold text-amber-200 text-xs mb-1.5">🚪 部屋一覧（15部屋）</div>
+      <div id="room-list" class="text-[11px] leading-relaxed text-amber-100/80"></div>
+    </div>
+
+    <div>
+      <div class="font-bold text-amber-200 text-xs mb-1.5">💾 書き出し</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="exp-glb" class="bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg py-2 text-xs">GLB 書き出し</button>
+        <button id="exp-obj" class="bg-stone-600 hover:bg-stone-500 text-white font-bold rounded-lg py-2 text-xs">OBJ 書き出し</button>
+      </div>
+      <div id="exp-msg" class="text-[11px] text-amber-200/70 mt-1.5"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+
+/* ============================================================
+   冒険者ギルド ジェネレーター（あんこ新規実装）
+   絵本風：石積み1階＋木組み上階＋急勾配の板葺き屋根
+   ============================================================ */
+
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2b3a5e);
+scene.fog = new THREE.Fog(0x2b3a5e, 60, 140);
+
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 400);
+camera.position.set(21, 13, 26);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 4.2, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.55;
+controls.minDistance = 2.5;
+controls.maxDistance = 90;
+
+const hemi = new THREE.HemisphereLight(0xbcd3ff, 0x5a4632, 0.75);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffd9a8, 1.6);
+sun.position.set(18, 26, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -26; sun.shadow.camera.right = 26;
+sun.shadow.camera.top = 26; sun.shadow.camera.bottom = -26;
+sun.shadow.camera.far = 80;
+sun.shadow.bias = -0.0006;
+scene.add(sun);
+const amb = new THREE.AmbientLight(0xffe6c4, 0.25);
+scene.add(amb);
+
+/* ---------- canvas テクスチャ ---------- */
+function canvasTex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// 石積み（グレー、丸みのある石＋濃い目地）
+const stoneTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#4c4a48'; g.fillRect(0, 0, w, h);
+  const rows = 6;
+  for (let r = 0; r < rows; r++) {
+    const y = r * h / rows, rh = h / rows;
+    let x = (r % 2) * -40;
+    while (x < w) {
+      const sw = rnd(70, 130);
+      const tone = rnd(-14, 16);
+      g.fillStyle = `rgb(${138 + tone},${136 + tone},${130 + tone})`;
+      g.beginPath(); g.roundRect(x + 5, y + 5, sw - 10, rh - 10, 16); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.10)';
+      g.beginPath(); g.roundRect(x + 10, y + 9, sw - 20, rh * 0.32, 12); g.fill();
+      x += sw;
+    }
+  }
+}, 2.2, 1);
+// 木板（横板）
+const plankTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#8a6844'; g.fillRect(0, 0, w, h);
+  const rows = 6;
+  for (let r = 0; r < rows; r++) {
+    const y = r * h / rows;
+    g.fillStyle = `rgba(0,0,0,${rnd(0.02, 0.10)})`; g.fillRect(0, y, w, h / rows);
+    g.fillStyle = 'rgba(40,22,8,0.85)'; g.fillRect(0, y, w, 3);
+    g.strokeStyle = 'rgba(60,36,16,0.35)'; g.lineWidth = 1.4;
+    for (let i = 0; i < 7; i++) {
+      g.beginPath();
+      const gy = y + rnd(8, h / rows - 8);
+      g.moveTo(0, gy); g.bezierCurveTo(w * 0.3, gy + rnd(-3, 3), w * 0.7, gy + rnd(-3, 3), w, gy); g.stroke();
+    }
+  }
+}, 1, 1);
+// 板葺き屋根（鱗状の木板）
+function shingleTex(base) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const rows = 8, cols = 6;
+    for (let r = 0; r < rows; r++) {
+      const y = r * h / rows, rh = h / rows;
+      for (let cix = 0; cix < cols; cix++) {
+        const x = cix * w / cols + (r % 2) * (w / cols / 2) - w / cols / 2;
+        g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,230,190' : '0,0,0'},${rnd(0.03, 0.10)})`;
+        g.beginPath(); g.roundRect(x + 3, y + 2, w / cols - 6, rh + 14, 8); g.fill();
+        g.fillStyle = 'rgba(30,16,6,0.55)';
+        g.beginPath(); g.roundRect(x + 3, y + rh + 8, w / cols - 6, 5, 3); g.fill();
+      }
+    }
+  }, 3, 2);
+}
+// 漆喰壁（クリーム、ほんのり汚れ）
+const plasterTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#efe3cb'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 500; i++) {
+    g.fillStyle = `rgba(160,130,90,${rnd(0.02, 0.06)})`;
+    g.fillRect(rnd(0, w), rnd(0, h), rnd(2, 9), rnd(2, 9));
+  }
+}, 2, 1);
+// 床板
+const floorTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#7d5c38'; g.fillRect(0, 0, w, h);
+  const cols = 5;
+  for (let cix = 0; cix < cols; cix++) {
+    const x = cix * w / cols;
+    g.fillStyle = `rgba(0,0,0,${rnd(0.02, 0.09)})`; g.fillRect(x, 0, w / cols, h);
+    g.fillStyle = 'rgba(35,20,8,0.9)'; g.fillRect(x, 0, 3, h);
+    g.fillStyle = 'rgba(35,20,8,0.5)'; g.fillRect(x, rnd(0, h), w / cols, 2);
+  }
+}, 3, 3);
+// 看板（ADVENTURER GUILD）
+const signTex = canvasTex(1024, 384, (g, w, h) => {
+  g.fillStyle = '#4a3018'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(0,0,0,${rnd(0.04, 0.1)})`; g.fillRect(0, rnd(0, h), w, rnd(2, 5)); }
+  g.strokeStyle = '#c9973f'; g.lineWidth = 14; g.strokeRect(22, 22, w - 44, h - 44);
+  g.strokeStyle = '#8a6524'; g.lineWidth = 4; g.strokeRect(46, 46, w - 92, h - 92);
+  g.fillStyle = '#f3d489'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 118px Georgia, "Times New Roman", serif';
+  g.fillText('ADVENTURER', w / 2, h / 2 - 72);
+  g.font = '900 128px Georgia, "Times New Roman", serif';
+  g.fillText('GUILD', w / 2, h / 2 + 76);
+});
+// 旗（盾と剣の紋章＋月桂樹）
+function flagTex(base) {
+  return canvasTex(512, 320, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 0, w, h * 0.4);
+    g.strokeStyle = '#d9a94f'; g.lineWidth = 10; g.strokeRect(14, 14, w - 28, h - 28);
+    const cx = w / 2, cy = h / 2;
+    // 月桂樹
+    g.strokeStyle = '#d9a94f'; g.lineWidth = 7;
+    for (const s of [-1, 1]) {
+      g.beginPath(); g.arc(cx + s * 66, cy + 16, 62, s < 0 ? -0.4 : Math.PI + 0.4 - Math.PI, s < 0 ? 1.9 : 1.9, s < 0); g.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = -0.5 + i * 0.42, lx = cx + s * (66 + Math.cos(a) * 52 * s * -1), ly = cy + 16 + Math.sin(a) * 58;
+        g.save(); g.translate(cx + s * 88, cy - 44 + i * 22); g.rotate(s * 0.7);
+        g.beginPath(); g.ellipse(0, 0, 17, 7, 0, 0, Math.PI * 2); g.fillStyle = '#d9a94f'; g.fill(); g.restore();
+      }
+    }
+    // 盾
+    g.beginPath();
+    g.moveTo(cx - 40, cy - 62); g.lineTo(cx + 40, cy - 62); g.lineTo(cx + 40, cy + 6);
+    g.quadraticCurveTo(cx + 40, cy + 52, cx, cy + 74);
+    g.quadraticCurveTo(cx - 40, cy + 52, cx - 40, cy + 6); g.closePath();
+    g.fillStyle = '#e8b84b'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#8a6524'; g.stroke();
+    // 剣
+    g.fillStyle = '#5a4632';
+    g.fillRect(cx - 5, cy - 46, 10, 74);
+    g.beginPath(); g.moveTo(cx - 5, cy - 46); g.lineTo(cx + 5, cy - 46); g.lineTo(cx, cy - 66); g.closePath(); g.fillStyle = '#d8d8e2'; g.fill();
+    g.fillStyle = '#8a6524'; g.fillRect(cx - 24, cy + 28, 48, 9);
+    g.beginPath(); g.arc(cx, cy + 48, 8, 0, Math.PI * 2); g.fillStyle = '#e8b84b'; g.fill();
+  });
+}
+// クエストの紙
+function paperTex(title, lines, col) {
+  return canvasTex(128, 160, (g, w, h) => {
+    g.fillStyle = '#f2e7cd'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(150,120,70,0.25)'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6);
+    g.fillStyle = col; g.beginPath(); g.arc(w / 2, 16, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4a3418'; g.textAlign = 'center'; g.font = 'bold 17px sans-serif';
+    g.fillText(title, w / 2, 48);
+    g.fillStyle = '#6a5136'; g.font = '12px sans-serif';
+    lines.forEach((ln, i) => g.fillText(ln, w / 2, 78 + i * 20));
+    g.strokeStyle = 'rgba(106,81,54,0.5)'; g.beginPath(); g.moveTo(16, 128); g.lineTo(w - 16, 128); g.stroke();
+  });
+}
+// 地図
+const mapTex = canvasTex(512, 384, (g, w, h) => {
+  g.fillStyle = '#e7d6a8'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#9a7c46'; g.lineWidth = 10; g.strokeRect(6, 6, w - 12, h - 12);
+  g.fillStyle = '#b8cf92';
+  g.beginPath(); g.moveTo(60, 300); g.bezierCurveTo(90, 160, 190, 210, 240, 120); g.bezierCurveTo(280, 60, 400, 90, 440, 190); g.bezierCurveTo(460, 260, 380, 320, 280, 300); g.bezierCurveTo(180, 340, 80, 350, 60, 300); g.fill();
+  g.strokeStyle = '#7d9cc4'; g.lineWidth = 9; g.beginPath();
+  g.moveTo(30, 90); g.bezierCurveTo(150, 130, 200, 240, 330, 260); g.bezierCurveTo(400, 270, 440, 300, 490, 310); g.stroke();
+  g.fillStyle = '#8a9a68';
+  for (let i = 0; i < 12; i++) { const x = rnd(90, 420), y = rnd(80, 300); g.beginPath(); g.moveTo(x, y - 16); g.lineTo(x + 11, y + 8); g.lineTo(x - 11, y + 8); g.closePath(); g.fill(); }
+  g.fillStyle = '#a33b2e'; g.beginPath(); g.arc(300, 170, 9, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#a33b2e'; g.lineWidth = 3; g.beginPath(); g.moveTo(288, 158); g.lineTo(312, 182); g.moveTo(312, 158); g.lineTo(288, 182); g.stroke();
+  g.fillStyle = '#5a4632'; g.font = 'bold 22px Georgia, serif'; g.textAlign = 'center'; g.fillText('〜 王国周辺図 〜', w / 2, 46);
+});
+
+/* ---------- マテリアル ---------- */
+const M = {
+  stone: new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.95 }),
+  stoneDark: new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.95 }),
+  plaster: new THREE.MeshStandardMaterial({ map: plasterTex, roughness: 0.9 }),
+  beam: new THREE.MeshStandardMaterial({ color: 0x5d3f22, roughness: 0.85 }),
+  beamDark: new THREE.MeshStandardMaterial({ color: 0x453014, roughness: 0.9 }),
+  wood: new THREE.MeshStandardMaterial({ map: plankTex, roughness: 0.85 }),
+  woodDark: new THREE.MeshStandardMaterial({ color: 0x6e4f2c, roughness: 0.9 }),
+  floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xd9a94f, roughness: 0.35, metalness: 0.7 }),
+  iron: new THREE.MeshStandardMaterial({ color: 0x4a4a55, roughness: 0.5, metalness: 0.7 }),
+  glassWarm: new THREE.MeshBasicMaterial({ color: 0xffc46b }),
+  glassBlue: new THREE.MeshBasicMaterial({ color: 0x7fc4e8 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x5d8a44, roughness: 1 }),
+  innerWall: new THREE.MeshStandardMaterial({ color: 0xd9c2a0, roughness: 1 }),
+  grass: new THREE.MeshStandardMaterial({ color: 0x69984e, roughness: 1 }),
+  path: new THREE.MeshStandardMaterial({ color: 0xb8a888, roughness: 1 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf5efe2, roughness: 0.9 }),
+};
+const ROOF_COLORS = ['#7a4a2b', '#9c3d2a', '#4a5a6e', '#4d6b3a'];
+const FLAG_COLORS = ['#1d3a6e', '#8e2432', '#2c5e35', '#5b2d82'];
+let roofMats = [];
+function makeRoofMat(idx) {
+  const m = new THREE.MeshStandardMaterial({ map: shingleTex(ROOF_COLORS[idx]), roughness: 0.95, side: THREE.DoubleSide });
+  roofMats.push(m); return m;
+}
+let roofMat = makeRoofMat(0);
+let flagMat = new THREE.MeshStandardMaterial({ map: flagTex(FLAG_COLORS[0]), side: THREE.DoubleSide, roughness: 0.9 });
+
+/* ---------- 建物グループ ---------- */
+const guild = new THREE.Group();
+scene.add(guild);
+const cutawayMeshes = [];   // 内装見学で隠す物（屋根・正面壁）
+const flags = [];           // 旗（なびきアニメ用）
+const lanternLights = [];
+let meshCount = 0;
+
+function box(parent, mat, w, h, d, x, y, z, ry = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.rotation.y = ry;
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m); meshCount++;
+  return m;
+}
+function cyl(parent, mat, rt, rb, h, x, y, z, seg = 12) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m); meshCount++;
+  return m;
+}
+
+/* ============================================================
+   建物の寸法
+   幅16 × 奥行12 ／ 1階:石積み 2・3階:木組み
+   ============================================================ */
+const W = 16, D = 12, WT = 0.45;               // 幅・奥行・壁厚
+const F1 = 0.6, F2 = 3.95, F3 = 7.05, TOP = 9.95; // 各階の床高
+const building = new THREE.Group();
+guild.add(building);
+
+/* ---------- 地面と外まわり ---------- */
+{
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(46, 40), M.grass);
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(15.5, 32), new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 1 }));
+  plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.02; plaza.receiveShadow = true; guild.add(plaza);
+  // 玄関への石畳の道
+  box(guild, M.path, 4.6, 0.08, 9, 0, 0.04, D / 2 + 5.4);
+  // 簡単な木（絵本風）
+  function tree(x, z, s) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); guild.add(g);
+    cyl(g, M.woodDark, 0.22, 0.34, 1.8, 0, 0.9, 0);
+    const c1 = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), M.leaf); c1.position.y = 2.9; c1.castShadow = true; g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), M.leaf); c2.position.set(0.9, 2.2, 0.3); c2.castShadow = true; g.add(c2);
+    const c3 = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), M.leaf); c3.position.set(-0.9, 2.3, -0.3); c3.castShadow = true; g.add(c3);
+    meshCount += 3;
+  }
+  tree(-13.5, 6.5, 1.25); tree(14, 3.5, 1.05); tree(-12, -7.5, 0.9); tree(12.5, -8, 1.35); tree(-16, -1, 0.8);
+}
+
+/* ---------- 土台（石の基壇）と石段 ---------- */
+box(building, M.stone, W + 1.2, F1, D + 1.2, 0, F1 / 2, 0);
+for (let i = 0; i < 4; i++) {
+  box(building, M.stoneDark, 4.4 - i * 0.0, 0.16, 0.62, 0, 0.08 + i * 0.15, D / 2 + 0.6 + (3 - i) * 0.55);
+}
+
+/* ---------- 壁の組み立て ---------- */
+// 方位: front=+Z, back=-Z, left=-X, right=+X
+function wallRun(parent, mat, axis, fixed, from, to, y0, y1, opts = {}) {
+  // axis 'x': x方向に伸びる壁（z=fixed） / axis 'z': z方向（x=fixed）
+  const len = to - from, h = y1 - y0, mid = (from + to) / 2;
+  const m = axis === 'x' ? box(parent, mat, len, h, WT, mid, y0 + h / 2, fixed)
+                         : box(parent, mat, WT, h, len, fixed, y0 + h / 2, mid);
+  if (opts.cut) cutawayMeshes.push(m);
+  return m;
+}
+// 窓・ドアの開口つき壁（前面用：開口リストを受けて分割）
+function frontWallWithOpenings(y0, y1, mat, openings, matFrame) {
+  // openings: [{x0,x1,y0,y1}] 建物ローカル座標（前面 z=+D/2）
+  const g = new THREE.Group(); building.add(g);
+  const sorted = [...openings].sort((a, b) => a.x0 - b.x0);
+  let cur = -W / 2;
+  for (const o of sorted) {
+    if (o.x0 > cur) wallRun(g, mat, 'x', D / 2, cur, o.x0, y0, y1);
+    // 開口の上下
+    if (o.y0 > y0) wallRun(g, mat, 'x', D / 2, o.x0, o.x1, y0, o.y0);
+    if (o.y1 < y1) wallRun(g, mat, 'x', D / 2, o.x0, o.x1, o.y1, y1);
+    cur = Math.max(cur, o.x1);
+  }
+  if (cur < W / 2) wallRun(g, mat, 'x', D / 2, cur, W / 2, y0, y1);
+  g.traverse(m => { if (m.isMesh) cutawayMeshes.push(m); });
+  return g;
+}
+
+/* 窓（暖色ガラス＋十字枠） */
+const windowPanes = [];
+function makeWindow(parent, x, y, z, ry = 0, w = 1.15, h = 1.45, blue = false) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), blue ? M.glassBlue : M.glassWarm);
+  g.add(pane); windowPanes.push(pane); meshCount++;
+  box(g, M.beamDark, w + 0.22, 0.14, 0.16, 0, h / 2 + 0.05, 0);
+  box(g, M.beamDark, w + 0.22, 0.14, 0.16, 0, -h / 2 - 0.05, 0);
+  box(g, M.beamDark, 0.14, h + 0.2, 0.16, -w / 2 - 0.05, 0, 0);
+  box(g, M.beamDark, 0.14, h + 0.2, 0.16, w / 2 + 0.05, 0, 0);
+  box(g, M.beamDark, 0.09, h, 0.12, 0, 0, 0.02);
+  box(g, M.beamDark, w, 0.09, 0.12, 0, 0, 0.02);
+  // 窓辺のプランター（花）
+  box(g, M.woodDark, w + 0.1, 0.22, 0.34, 0, -h / 2 - 0.22, 0.16);
+  const flowerCols = [0xe86a8a, 0xf2c14e, 0xe8e4f2];
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6),
+      new THREE.MeshStandardMaterial({ color: flowerCols[i % 3], roughness: 1 }));
+    f.position.set(-w / 2 + 0.2 + i * (w - 0.3) / 3, -h / 2 - 0.08, 0.18); g.add(f); meshCount++;
+  }
+  return g;
+}
+
+/* 1階：石積みの壁 */
+{
+  // 正面（ドア＋窓2＋掲示板窓）
+  frontWallWithOpenings(F1, F2, M.stone, [
+    { x0: -1.05, x1: 1.05, y0: F1, y1: F1 + 2.35 },          // 玄関ドア
+    { x0: -4.6, x1: -3.4, y0: F1 + 0.95, y1: F1 + 2.35 },    // 左窓
+    { x0: 3.4, x1: 4.6, y0: F1 + 0.95, y1: F1 + 2.35 },      // 右窓
+    { x0: 5.9, x1: 6.9, y0: F1 + 0.95, y1: F1 + 2.35 },      // 掲示板横の窓
+  ]);
+  makeWindow(building, -4.0, F1 + 1.65, D / 2 + 0.05);
+  makeWindow(building, 4.0, F1 + 1.65, D / 2 + 0.05);
+  makeWindow(building, 6.4, F1 + 1.65, D / 2 + 0.05, 0, 0.95, 1.4, true);
+  // 背面・側面
+  wallRun(building, M.stone, 'x', -D / 2, -W / 2, W / 2, F1, F2);
+  wallRun(building, M.stone, 'z', -W / 2, -D / 2, D / 2, F1, F2);
+  wallRun(building, M.stone, 'z', W / 2, -D / 2, D / 2, F1, F2);
+  makeWindow(building, -W / 2 - 0.30, F1 + 1.7, -1.5, -Math.PI / 2);
+  makeWindow(building, -W / 2 - 0.30, F1 + 1.7, 2.5, -Math.PI / 2);
+  makeWindow(building, W / 2 + 0.30, F1 + 1.7, 0.5, Math.PI / 2, 1.15, 1.45, true);
+  makeWindow(building, -3, F1 + 1.7, -D / 2 - 0.30, Math.PI);
+  makeWindow(building, 3.5, F1 + 1.7, -D / 2 - 0.30, Math.PI);
+}
+
+/* 木組み（梁・柱・筋交い） */
+function timberFrame(y0, y1, inset = 0) {
+  const g = new THREE.Group(); building.add(g);
+  const xs = [-W / 2, -W / 4, 0, W / 4, W / 2], zs = [-D / 2, 0, D / 2];
+  for (const z of [D / 2 + 0.03, -D / 2 - 0.03]) {
+    box(g, M.beam, W + 0.3, 0.34, 0.2, 0, y0 + 0.17, z);
+    box(g, M.beam, W + 0.3, 0.3, 0.2, 0, y1 - 0.15, z);
+    for (const x of xs) box(g, M.beam, 0.3, y1 - y0, 0.2, x, (y0 + y1) / 2, z);
+    // 筋交い
+    for (const cx of [-W / 4 - W / 8, W / 8]) {
+      const d = box(g, M.beam, 0.2, (y1 - y0) * 0.92, 0.16, cx + W / 8, (y0 + y1) / 2, z);
+      d.rotation.z = 0.62;
+      const d2 = box(g, M.beam, 0.2, (y1 - y0) * 0.92, 0.16, cx + W / 8, (y0 + y1) / 2, z);
+      d2.rotation.z = -0.62;
+    }
+    if (z > 0) g.traverse(m => { if (m.isMesh) cutawayMeshes.push(m); });
+  }
+  for (const x of [W / 2 + 0.03, -W / 2 - 0.03]) {
+    box(g, M.beam, 0.2, 0.34, D + 0.3, x, y0 + 0.17, 0);
+    box(g, M.beam, 0.2, 0.3, D + 0.3, x, y1 - 0.15, 0);
+    for (const z of zs) box(g, M.beam, 0.2, y1 - y0, 0.3, x, (y0 + y1) / 2, z);
+  }
+  return g;
+}
+
+/* 2階・3階：漆喰＋木組み */
+for (const [fy, ty] of [[F2, F3], [F3, TOP]]) {
+  const g = new THREE.Group(); building.add(g);
+  const front = wallRun(g, M.plaster, 'x', D / 2, -W / 2, W / 2, fy, ty); cutawayMeshes.push(front);
+  wallRun(g, M.plaster, 'x', -D / 2, -W / 2, W / 2, fy, ty);
+  wallRun(g, M.plaster, 'z', -W / 2, -D / 2, D / 2, fy, ty);
+  wallRun(g, M.plaster, 'z', W / 2, -D / 2, D / 2, fy, ty);
+  timberFrame(fy, ty);
+}
+// 2・3階の窓（正面）
+makeWindow(building, -5.2, F2 + 1.75, D / 2 + 0.30); cutawayMeshes.push(building.children[building.children.length - 1]);
+makeWindow(building, -1.8, F2 + 1.75, D / 2 + 0.30); cutawayMeshes.push(building.children[building.children.length - 1]);
+makeWindow(building, 1.8, F2 + 1.75, D / 2 + 0.30); cutawayMeshes.push(building.children[building.children.length - 1]);
+makeWindow(building, 5.2, F2 + 1.75, D / 2 + 0.30); cutawayMeshes.push(building.children[building.children.length - 1]);
+makeWindow(building, -4.4, F3 + 1.6, D / 2 + 0.30); cutawayMeshes.push(building.children[building.children.length - 1]);
+makeWindow(building, 4.4, F3 + 1.6, D / 2 + 0.30); cutawayMeshes.push(building.children[building.children.length - 1]);
+// 側面・背面の窓
+makeWindow(building, -W / 2 - 0.30, F2 + 1.75, 0, -Math.PI / 2);
+makeWindow(building, W / 2 + 0.30, F2 + 1.75, -2, Math.PI / 2);
+makeWindow(building, W / 2 + 0.30, F3 + 1.6, 1.5, Math.PI / 2);
+makeWindow(building, -2.5, F2 + 1.75, -D / 2 - 0.30, Math.PI);
+makeWindow(building, 3, F3 + 1.6, -D / 2 - 0.30, Math.PI);
+
+/* 床スラブ */
+for (const y of [F2, F3]) box(building, M.floor, W - 0.4, 0.22, D - 0.4, 0, y - 0.11, 0);
+box(building, M.floor, W - 0.4, 0.18, D - 0.4, 0, F1 + 0.02, 0); // 1階床
+
+/* ---------- 屋根 ---------- */
+const roofGroup = new THREE.Group(); building.add(roofGroup);
+function gableRoof(cx, cz, wdt, dep, yBase, hgt, ridgeAlongX = true) {
+  // 三角プリズム屋根（BufferGeometry）
+  const hw = (ridgeAlongX ? wdt : dep) / 2, hd = (ridgeAlongX ? dep : wdt) / 2;
+  const verts = ridgeAlongX
+    ? [[-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd], [-hw, hgt, 0], [hw, hgt, 0]]
+    : [[-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd], [0, hgt, -hd], [0, hgt, hd]];
+  const idx = ridgeAlongX
+    ? [0, 4, 5, 0, 5, 1, 3, 2, 5, 3, 5, 4, 0, 3, 4, 1, 5, 2]
+    : [0, 1, 4, 3, 5, 2, 0, 4, 5, 0, 5, 3, 1, 2, 5, 1, 5, 4];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts.flat(), 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  // 簡易UV（上面に瓦テクスチャが乗るよう平面投影）
+  const pos = geo.attributes.position, uv = [];
+  for (let i = 0; i < pos.count; i++) uv.push(pos.getX(i) * 0.14 + 0.5, pos.getZ(i) * 0.14 + pos.getY(i) * 0.2);
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(geo, roofMat);
+  m.position.set(cx, yBase, cz); m.castShadow = true; m.receiveShadow = true;
+  roofGroup.add(m); meshCount++;
+  return m;
+}
+{
+  // 本屋根（棟はX方向）
+  gableRoof(0, 0, W + 2.6, D + 2.2, TOP, 3.6, true);
+  // 棟木
+  box(roofGroup, M.beamDark, W + 2.2, 0.3, 0.34, 0, TOP + 3.62, 0);
+  // 正面の切妻ドーマー（看板の上の三角壁）
+  const dg = new THREE.Group(); roofGroup.add(dg);
+  const triShape = new THREE.Shape();
+  triShape.moveTo(-3.1, 0); triShape.lineTo(3.1, 0); triShape.lineTo(0, 2.6); triShape.closePath();
+  const tri = new THREE.Mesh(new THREE.ExtrudeGeometry(triShape, { depth: 1.9, bevelEnabled: false }), M.plaster);
+  tri.position.set(0, TOP - 0.1, D / 2 - 1.6); tri.castShadow = true; dg.add(tri); meshCount++;
+  gableRoof(0, D / 2 - 0.65, 3.0, 7.4, TOP + 1.15, 1.7, false);
+  makeWindow(dg, 0, TOP + 1.15, D / 2 + 0.36, 0, 1.0, 1.25);
+  // 左右の下屋（ポーチ屋根）
+  for (const s of [-1, 1]) {
+    const lean = box(roofGroup, roofMat, 5.4, 0.16, 3.4, s * (W / 2 + 1.2), F2 - 0.5, D / 2 - 1.2);
+    lean.rotation.x = 0.42; lean.rotation.y = 0;
+    box(roofGroup, M.beam, 0.22, F2 - F1 - 0.4, 0.22, s * (W / 2 + 2.2), (F1 + F2) / 2 - 0.3, D / 2 + 0.1);
+    box(roofGroup, M.beam, 0.22, F2 - F1 - 0.4, 0.22, s * (W / 2 + 2.2), (F1 + F2) / 2 - 0.3, D / 2 - 2.4);
+  }
+  roofGroup.traverse(m => { if (m.isMesh) cutawayMeshes.push(m); });
+}
+/* 小さな塔屋（背面右） */
+{
+  const tg = new THREE.Group(); tg.position.set(5.6, 0, -3.4); building.add(tg);
+  cyl(tg, M.stone, 1.7, 1.9, TOP + 1.4, 0, (TOP + 1.4) / 2, 0, 14);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 2.6, 4), roofMat);
+  roof.position.y = TOP + 1.4 + 1.3; roof.rotation.y = Math.PI / 4; roof.castShadow = true; tg.add(roof); meshCount++;
+  cutawayMeshes.push(roof);
+  makeWindow(tg, 0, TOP - 0.6, 1.78, 0, 0.7, 1.0);
+  const fin = cyl(tg, M.gold, 0.09, 0.09, 1.0, 0, TOP + 4.1, 0, 8);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), M.gold); ball.position.y = TOP + 4.7; tg.add(ball); meshCount++;
+}
+
+/* ---------- 玄関まわり ---------- */
+{
+  // 両開きドア
+  for (const s of [-1, 1]) {
+    const door = box(building, M.wood, 0.98, 2.3, 0.14, s * 0.51, F1 + 1.17, D / 2 - 0.05);
+    box(building, M.iron, 0.1, 0.1, 0.08, s * 0.16, F1 + 1.15, D / 2 + 0.30);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 16), M.iron);
+    ring.position.set(s * 0.16, F1 + 1.0, D / 2 + 0.09); building.add(ring); meshCount++;
+  }
+  box(building, M.beamDark, 2.5, 0.24, 0.3, 0, F1 + 2.44, D / 2 + 0.02);
+  // 看板（金具＋板）
+  for (const s of [-1, 1]) box(building, M.iron, 0.07, 0.5, 0.07, s * 1.15, F1 + 3.06, D / 2 + 0.28);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.3, 0.12),
+    [M.woodDark, M.woodDark, M.woodDark, M.woodDark, new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }), M.woodDark]);
+  sign.position.set(0, F1 + 2.62, D / 2 + 0.3); sign.castShadow = true; building.add(sign); meshCount++;
+  cutawayMeshes.push(sign);
+  // 玄関横の掲示板（外）
+  const ob = box(building, M.woodDark, 1.7, 1.25, 0.1, 5.6, F1 + 1.55, D / 2 + 0.28);
+  const quests = [['討伐', '洞窟の魔物', '#e86a5a'], ['回収', '失われた荷物', '#5a8ae8'], ['薬草', '薬草採取', '#5aa864'], ['護衛', '街道の護衛', '#c9973f']];
+  quests.forEach((q, i) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.5),
+      new THREE.MeshStandardMaterial({ map: paperTex(q[0] + '依頼', [q[1], ''], q[2]), roughness: 0.95 }));
+    p.position.set(5.6 - 0.42 + (i % 2) * 0.84, F1 + 1.82 - Math.floor(i / 2) * 0.56, D / 2 + 0.34);
+    building.add(p); meshCount++;
+  });
+}
+/* ランタン */
+function lantern(parent, x, y, z, hang = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  if (hang > 0) cyl(g, M.iron, 0.03, 0.03, hang, 0, hang / 2, 0, 6);
+  box(g, M.iron, 0.3, 0.06, 0.3, 0, 0.2, 0);
+  box(g, M.iron, 0.3, 0.06, 0.3, 0, -0.2, 0);
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.2),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+  g.add(core); windowPanes.push(core); meshCount++;
+  for (const [px, pz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]])
+    cyl(g, M.iron, 0.02, 0.02, 0.42, px, 0, pz, 6);
+  const li = new THREE.PointLight(0xffb45e, 12, 9, 1.8);
+  li.position.set(0, 0, 0); g.add(li); lanternLights.push(li);
+  return g;
+}
+lantern(building, -1.9, F1 + 2.0, D / 2 + 0.55);
+lantern(building, 1.9, F1 + 2.0, D / 2 + 0.55);
+lantern(building, -W / 2 - 2.2, F2 - 1.1, D / 2 + 0.15, 0.5);
+lantern(building, W / 2 + 2.2, F2 - 1.1, D / 2 + 0.15, 0.5);
+
+/* 旗（ポール＋なびく旗） */
+function makeFlag(x, y, z, scale = 1) {
+  const g = new THREE.Group(); g.position.set(x, y, z); building.add(g);
+  cyl(g, M.woodDark, 0.05 * scale, 0.07 * scale, 3.4 * scale, 0, 1.7 * scale, 0, 8);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 10, 8), M.gold);
+  ball.position.y = 3.5 * scale; g.add(ball); meshCount++;
+  const geo = new THREE.PlaneGeometry(2.3 * scale, 1.45 * scale, 14, 8);
+  geo.translate(1.15 * scale, 0, 0);
+  const flag = new THREE.Mesh(geo, flagMat);
+  flag.position.set(0.05, 2.75 * scale, 0); flag.castShadow = true;
+  g.add(flag); meshCount++;
+  flags.push({ mesh: flag, base: geo.attributes.position.array.slice(), scale });
+  return g;
+}
+makeFlag(-W / 2 - 2.6, 0, D / 2 + 1.6, 1.15);
+makeFlag(2.8, TOP + 3.3, -0.5, 0.95);
+makeFlag(-4.6, TOP + 3.3, -0.5, 0.8);
+
+/* 外の小物：樽・木箱・柵・植木 */
+function barrel(parent, x, y, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s); parent.add(g);
+  const body = cyl(g, M.wood, 0.34, 0.34, 0.95, 0, 0.48, 0, 12);
+  body.scale.set(1, 1, 1); body.geometry = new THREE.CylinderGeometry(0.30, 0.30, 0.95, 12);
+  const bulge = cyl(g, M.wood, 0.37, 0.37, 0.6, 0, 0.48, 0, 12);
+  for (const yy of [0.16, 0.8]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.03, 6, 18), M.iron);
+    band.rotation.x = Math.PI / 2; band.position.y = yy; g.add(band); meshCount++;
+  }
+  return g;
+}
+function crate(parent, x, y, z, s = 1, ry = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); parent.add(g);
+  box(g, M.wood, 0.8, 0.8, 0.8, 0, 0.4, 0);
+  box(g, M.beamDark, 0.86, 0.1, 0.86, 0, 0.08, 0); box(g, M.beamDark, 0.86, 0.1, 0.86, 0, 0.72, 0);
+  const d1 = box(g, M.beamDark, 0.12, 1.0, 0.86, 0, 0.4, 0); d1.rotation.z = 0.75;
+  return g;
+}
+barrel(guild, -3.4, 0, D / 2 + 1.8); barrel(guild, -4.2, 0, D / 2 + 1.4, 0.9);
+barrel(guild, 6.9, 0, D / 2 + 1.7); barrel(guild, 6.9, 0.92, D / 2 + 1.7, 0.85);
+crate(guild, 5.6, 0, D / 2 + 2.1, 1, 0.3); crate(guild, -6.2, 0, D / 2 + 1.6, 0.9, -0.2);
+crate(guild, 5.7, 0.8, D / 2 + 2.05, 0.75, 0.8);
+function fenceRun(x, z, len, ry) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; guild.add(g);
+  const n = Math.round(len / 1.4);
+  for (let i = 0; i <= n; i++) box(g, M.woodDark, 0.14, 0.95, 0.14, -len / 2 + i * (len / n), 0.47, 0);
+  box(g, M.wood, len, 0.12, 0.06, 0, 0.72, 0); box(g, M.wood, len, 0.12, 0.06, 0, 0.34, 0);
+}
+fenceRun(-6.4, D / 2 + 3.4, 4.4, 0.12);
+fenceRun(6.6, D / 2 + 3.6, 4.2, -0.1);
+fenceRun(-W / 2 - 3.4, 1.5, 6.5, Math.PI / 2);
+function planter(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); guild.add(g);
+  cyl(g, M.woodDark, 0.3, 0.24, 0.5, 0, 0.25, 0, 10);
+  const bush = new THREE.Mesh(new THREE.SphereGeometry(0.36, 9, 7), M.leaf); bush.position.y = 0.72; bush.castShadow = true; g.add(bush); meshCount++;
+  for (let i = 0; i < 3; i++) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 6), new THREE.MeshStandardMaterial({ color: 0xe86a8a }));
+    f.position.set(rnd(-0.2, 0.2), rnd(0.75, 0.95), rnd(-0.2, 0.2)); g.add(f); meshCount++;
+  }
+}
+planter(-2.2, D / 2 + 1.15); planter(2.2, D / 2 + 1.15); planter(-5.4, D / 2 + 0.9);
+
+/* ============================================================
+   内装：間仕切り・階段・家具
+   ============================================================ */
+const interior = new THREE.Group(); building.add(interior);
+const Y1 = F1 + 0.13, Y2 = F2 + 0.13, Y3 = F3 + 0.13; // 各階の床上面
+
+function partWall(x, z, len, yBase, hgt, alongX = true, mat = M.innerWall) {
+  // 間仕切り（ドア開口は呼び出し側で分割して作る）
+  return alongX ? box(interior, mat, len, hgt, 0.18, x, yBase + hgt / 2, z)
+                : box(interior, mat, 0.18, hgt, len, x, yBase + hgt / 2, z);
+}
+function stairs(x0, z0, yBase, dirX = 1, width = 1.15) {
+  // 15段・階高3.35mの直階段（dirX方向へ上る）
+  const g = new THREE.Group(); interior.add(g);
+  const rise = 3.35 / 15, tread = 0.42;
+  for (let i = 0; i < 15; i++) {
+    box(g, M.wood, tread + 0.06, 0.14 + i * rise, width, x0 + dirX * (i * tread + tread / 2), yBase + (0.14 + i * rise) / 2, z0);
+  }
+  // 手すり
+  const rail = box(g, M.beam, 6.6, 0.1, 0.1, x0 + dirX * 3.1, yBase + 2.3, z0 - width / 2 - 0.04);
+  rail.rotation.z = dirX * 0.48;
+  return g;
+}
+/* 家具ビルダー */
+function tableF(parent, x, y, z, w = 1.9, d = 1.0, ry = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.wood, w, 0.1, d, 0, 0.74, 0);
+  for (const [lx, lz] of [[-w / 2 + 0.12, -d / 2 + 0.12], [w / 2 - 0.12, -d / 2 + 0.12], [-w / 2 + 0.12, d / 2 - 0.12], [w / 2 - 0.12, d / 2 - 0.12]])
+    box(g, M.woodDark, 0.11, 0.72, 0.11, lx, 0.36, lz);
+  return g;
+}
+function chairF(parent, x, y, z, ry = 0, col = 0x8a6844) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 });
+  box(g, m, 0.52, 0.07, 0.5, 0, 0.46, 0);
+  box(g, m, 0.52, 0.62, 0.07, 0, 0.82, -0.22);
+  for (const [lx, lz] of [[-0.2, -0.19], [0.2, -0.19], [-0.2, 0.19], [0.2, 0.19]])
+    box(g, m, 0.07, 0.46, 0.07, lx, 0.23, lz);
+  return g;
+}
+function benchF(parent, x, y, z, ry = 0, len = 1.7) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.wood, len, 0.09, 0.42, 0, 0.45, 0);
+  box(g, M.woodDark, 0.12, 0.45, 0.4, -len / 2 + 0.2, 0.22, 0);
+  box(g, M.woodDark, 0.12, 0.45, 0.4, len / 2 - 0.2, 0.22, 0);
+  return g;
+}
+function shelfBottles(parent, x, y, z, ry = 0, rows = 3, wdt = 2.2) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.woodDark, 0.12, rows * 0.62 + 0.3, 0.34, -wdt / 2, (rows * 0.62) / 2, 0);
+  box(g, M.woodDark, 0.12, rows * 0.62 + 0.3, 0.34, wdt / 2, (rows * 0.62) / 2, 0);
+  const potionCols = [0x5ac8e8, 0x7ed957, 0xe86ab0, 0xf2c14e, 0x9a6ae8, 0xe86a5a];
+  for (let r = 0; r < rows; r++) {
+    const sy = 0.32 + r * 0.62;
+    box(g, M.wood, wdt, 0.07, 0.34, 0, sy, 0);
+    const n = 4 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      const bx = -wdt / 2 + 0.3 + i * (wdt - 0.6) / (n - 1) + rnd(-0.05, 0.05);
+      const col = potionCols[Math.floor(Math.random() * potionCols.length)];
+      const bm = new THREE.MeshStandardMaterial({ color: col, roughness: 0.25, metalness: 0.1, emissive: col, emissiveIntensity: 0.25 });
+      const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.3, 8), bm);
+      bottle.position.set(bx, sy + 0.19, 0); bottle.castShadow = true; g.add(bottle); meshCount++;
+      cyl(g, M.woodDark, 0.035, 0.035, 0.1, bx, sy + 0.39, 0, 6);
+    }
+  }
+  box(g, M.wood, wdt + 0.1, 0.08, 0.4, 0, rows * 0.62 + 0.28, 0);
+  return g;
+}
+function bedF(parent, x, y, z, ry = 0, blanket = 0xb04a5a) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.woodDark, 1.15, 0.28, 2.25, 0, 0.16, 0);
+  box(g, M.woodDark, 1.15, 0.75, 0.12, 0, 0.38, -1.1);
+  box(g, M.woodDark, 1.15, 0.45, 0.12, 0, 0.24, 1.1);
+  box(g, M.white, 1.02, 0.16, 2.05, 0, 0.36, 0);
+  const bm = new THREE.MeshStandardMaterial({ color: blanket, roughness: 1 });
+  box(g, bm, 1.04, 0.13, 1.35, 0, 0.4, 0.3);
+  box(g, M.white, 0.62, 0.13, 0.4, 0, 0.46, -0.78);
+  return g;
+}
+function chestF(parent, x, y, z, ry = 0, treasure = false) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.woodDark, 0.95, 0.5, 0.6, 0, 0.25, 0);
+  const lid = cyl(g, M.wood, 0.3, 0.3, 0.95, 0, 0.5, 0, 10);
+  lid.rotation.z = Math.PI / 2; lid.scale.set(1, 1, 0.62);
+  box(g, M.iron, 0.14, 0.3, 0.06, 0, 0.42, 0.31);
+  box(g, M.gold, 0.2, 0.12, 0.05, 0, 0.5, 0.33);
+  if (treasure) {
+    for (let i = 0; i < 7; i++) {
+      const coin = new THREE.Mesh(new THREE.SphereGeometry(rnd(0.1, 0.17), 8, 6), M.gold);
+      coin.position.set(rnd(-0.5, 0.5), 0.08, rnd(0.45, 0.8)); coin.scale.y = 0.5; g.add(coin); meshCount++;
+    }
+  }
+  return g;
+}
+function rugF(parent, x, y, z, w, d, col = 0x9c3d4a) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, d),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 1 }));
+  m.position.set(x, y + 0.02, z); m.receiveShadow = true; parent.add(m); meshCount++;
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(w - 0.5, 0.04, d - 0.5),
+    new THREE.MeshStandardMaterial({ color: 0xe8d9ae, roughness: 1 }));
+  inner.position.set(x, y + 0.025, z); parent.add(inner); meshCount++;
+  return m;
+}
+function fireplaceF(parent, x, y, z, ry = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.stone, 2.0, 2.6, 0.7, 0, 1.3, 0);
+  box(g, M.stoneDark, 1.15, 1.05, 0.3, 0, 0.55, 0.28);
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.85, 7),
+    new THREE.MeshBasicMaterial({ color: 0xff8c3a }));
+  fire.position.set(0, 0.5, 0.3); g.add(fire); windowPanes.push(fire); meshCount++;
+  const fire2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.55, 7),
+    new THREE.MeshBasicMaterial({ color: 0xffd76b }));
+  fire2.position.set(0.08, 0.38, 0.32); g.add(fire2); windowPanes.push(fire2); meshCount++;
+  box(g, M.beamDark, 0.8, 0.16, 0.2, 0, 0.12, 0.32);
+  box(g, M.woodDark, 2.3, 0.16, 0.9, 0, 2.68, 0);
+  const li = new THREE.PointLight(0xff9a4e, 16, 10, 1.8); li.position.set(0, 1.0, 1.0); g.add(li); lanternLights.push(li);
+  return g;
+}
+function questBoardF(parent, x, y, z, ry = 0, wdt = 4.6) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.woodDark, wdt, 2.1, 0.1, 0, 1.35, 0);
+  box(g, M.beam, wdt + 0.25, 0.18, 0.16, 0, 2.48, 0);
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 6), M.gold);
+  shield.rotation.x = Math.PI / 2; shield.position.set(0, 2.5, 0.08); g.add(shield); meshCount++;
+  const qs = [['討伐', '洞窟の魔物', '#e86a5a'], ['回収', '失われた荷物', '#5a8ae8'], ['薬草', '薬草採取', '#5aa864'], ['護衛', '商人の護衛', '#c9973f'], ['討伐', '街道の狼', '#e86a5a'], ['採取', '光るキノコ', '#5aa864'], ['調査', '古い遺跡', '#9a6ae8'], ['回収', '荷馬車の修理', '#5a8ae8']];
+  const n = Math.min(qs.length, Math.floor(wdt / 1.05) * 2);
+  for (let i = 0; i < n; i++) {
+    const colN = Math.floor(wdt / 1.05);
+    const px = -wdt / 2 + 0.62 + (i % colN) * 1.08, py = 1.92 - Math.floor(i / colN) * 0.92;
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.82),
+      new THREE.MeshStandardMaterial({ map: paperTex(qs[i][0] + '依頼', [qs[i][1], '報酬あり'], qs[i][2]), roughness: 0.95 }));
+    p.position.set(px, py, 0.07); p.rotation.z = rnd(-0.04, 0.04); g.add(p); meshCount++;
+  }
+  return g;
+}
+function weaponRackF(parent, x, y, z, ry = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.woodDark, 1.9, 0.1, 0.3, 0, 0.35, 0); box(g, M.woodDark, 1.9, 0.1, 0.3, 0, 1.5, 0);
+  box(g, M.woodDark, 0.1, 1.6, 0.3, -0.9, 0.8, 0); box(g, M.woodDark, 0.1, 1.6, 0.3, 0.9, 0.8, 0);
+  for (let i = 0; i < 3; i++) {
+    const sx = -0.6 + i * 0.6, sw = new THREE.Group(); sw.position.set(sx, 0, 0.06); sw.rotation.z = 0.1; g.add(sw);
+    const blade = box(sw, M.iron, 0.07, 1.05, 0.02, 0, 1.0, 0); blade.material = new THREE.MeshStandardMaterial({ color: 0xc8ccd8, roughness: 0.25, metalness: 0.85 });
+    box(sw, M.gold, 0.3, 0.05, 0.05, 0, 0.45, 0);
+    box(sw, M.woodDark, 0.05, 0.3, 0.05, 0, 0.28, 0);
+  }
+  // 丸盾
+  const sh = cyl(g, M.wood, 0.42, 0.42, 0.07, 0.62, 0.95, 0.1, 16); sh.rotation.x = Math.PI / 2;
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), M.iron); boss.position.set(0.62, 0.95, 0.16); g.add(boss); meshCount++;
+  return g;
+}
+function dummyF(parent, x, y, z, ry = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  const straw = new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 1 });
+  cyl(g, M.woodDark, 0.07, 0.07, 1.9, 0, 0.95, 0, 8);
+  cyl(g, straw, 0.3, 0.36, 0.95, 0, 1.25, 0, 10);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), straw); head.position.y = 1.95; head.castShadow = true; g.add(head); meshCount++;
+  const arm = box(g, straw, 1.25, 0.13, 0.13, 0, 1.5, 0);
+  box(g, M.woodDark, 0.5, 0.09, 0.09, -0.3, 0.06, 0.25); box(g, M.woodDark, 0.5, 0.09, 0.09, 0.3, 0.06, -0.25);
+  return g;
+}
+function bookshelfF(parent, x, y, z, ry = 0, wdt = 2.4) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  box(g, M.woodDark, wdt, 2.3, 0.36, 0, 1.15, 0);
+  const cols = [0xa33b2e, 0x2e5aa3, 0x3f7a3a, 0xc9973f, 0x6a3a8a, 0x8a5a2e];
+  for (let r = 0; r < 3; r++) {
+    const sy = 0.45 + r * 0.62;
+    box(g, M.wood, wdt - 0.16, 0.06, 0.3, 0, sy - 0.2, 0.03);
+    let bx = -wdt / 2 + 0.18;
+    while (bx < wdt / 2 - 0.3) {
+      const bw = rnd(0.09, 0.15);
+      const bk = new THREE.Mesh(new THREE.BoxGeometry(bw, rnd(0.36, 0.46), 0.22),
+        new THREE.MeshStandardMaterial({ color: cols[Math.floor(Math.random() * cols.length)], roughness: 0.9 }));
+      bk.position.set(bx + bw / 2, sy + 0.02, 0.05); bk.castShadow = true; g.add(bk); meshCount++;
+      bx += bw + 0.015;
+    }
+  }
+  return g;
+}
+
+/* ---------- 1階の間仕切り ---------- */
+partWall(-3.5, 3.4, 2.3, Y1, 3.2, false);            // ホール西（酒場へのアーチ両脇）
+partWall(-3.5, 5.35, 0.7, Y1, 3.2, false);
+box(interior, M.wood, 0.18, 0.5, 2.2, -3.5, Y1 + 2.95, 3.35); // アーチ上部
+partWall(3.5, 1.75, 1.3, Y1, 3.2, false);            // ホール東（掲示板の間）
+partWall(3.5, 4.9, 1.6, Y1, 3.2, false);
+box(interior, M.wood, 0.18, 0.5, 1.9, 3.5, Y1 + 2.95, 3.3);
+partWall(-4.2, 1.05, 7.0, Y1, 3.2, true);            // 奥の壁（西半分）
+partWall(4.6, 1.05, 6.2, Y1, 3.2, true);             // 奥の壁（東半分）
+partWall(-0.55, -2.3, 6.8, Y1, 3.2, false);          // 酒場｜厨房
+partWall(3.5, -4.55, 2.3, Y1, 3.2, false);           // 厨房｜倉庫
+partWall(3.5, -1.15, 1.7, Y1, 3.2, false);
+/* 2階の間仕切り */
+partWall(-1.1, -2.55, 10.6, Y2, 3.0, false);
+partWall(3.5, -2.55, 10.6, Y2, 3.0, false);
+partWall(-4.45, 0.7, 6.5, Y2, 3.0, true);
+partWall(5.6, 0.7, 4.2, Y2, 3.0, true);
+partWall(-0.05, 0.7, 2.1, Y2, 3.0, true);
+/* 3階の間仕切り */
+partWall(-1.1, -2.55, 10.6, Y3, 2.8, false);
+partWall(3.5, -2.55, 10.6, Y3, 2.8, false);
+partWall(-4.45, 0.7, 6.5, Y3, 2.8, true);
+partWall(5.6, 0.7, 4.2, Y3, 2.8, true);
+partWall(-0.05, 0.7, 2.1, Y3, 2.8, true);
+/* 階段 */
+stairs(-3.2, 1.8, Y1, 1, 1.15);       // ホール奥：1階→2階
+stairs(3.0, -4.9, Y2, -1, 1.15);      // 2階廊下：2階→3階
+
+/* ---------- 1階：受付ホール ---------- */
+{
+  // 受付カウンター
+  const cg = new THREE.Group(); cg.position.set(-0.9, Y1, 3.55); interior.add(cg);
+  box(cg, M.wood, 3.6, 1.05, 0.75, 0, 0.53, 0);
+  box(cg, M.woodDark, 3.85, 0.09, 0.95, 0, 1.09, 0);
+  box(cg, M.woodDark, 3.6, 0.18, 0.7, 0, 0.12, 0.02);
+  // ベル・羽ペン・帳簿
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M.gold);
+  bell.position.set(-1.2, 1.2, 3.55); bell.scale.y = 0.75; interior.add(bell); meshCount++;
+  box(interior, M.white, 0.55, 0.04, 0.4, 0.2, Y1 + 1.16, 3.5);
+  cyl(interior, M.iron, 0.05, 0.07, 0.16, 1.1, Y1 + 1.2, 3.6, 8);
+  rugF(interior, -0.4, Y1, 4.9, 5.6, 2.0, 0x9c3d4a);
+  benchF(interior, -2.6, Y1, 5.25, 0, 1.8); benchF(interior, 2.2, Y1, 5.25, 0, 1.8);
+  questBoardF(interior, -3.35, Y1 + 0.35, 3.3, Math.PI / 2, 3.4);
+  lantern(interior, -2.8, Y1 + 2.9, 4.6, 0.45); lantern(interior, 2.4, Y1 + 2.9, 4.6, 0.45);
+  // ギルドの紋章タペストリー
+  const tap = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.2), flagMat);
+  tap.position.set(-0.4, Y1 + 1.85, 1.22); tap.rotation.y = Math.PI; interior.add(tap); meshCount++;
+}
+/* ---------- 1階：クエスト掲示板の間 ---------- */
+{
+  questBoardF(interior, 7.5, Y1 + 0.3, 3.4, -Math.PI / 2, 5.2);
+  questBoardF(interior, 5.6, Y1 + 0.3, 5.55, Math.PI, 3.6);
+  benchF(interior, 5.6, Y1, 3.2, Math.PI / 2, 2.2);
+  tableF(interior, 5.4, Y1, 2.0, 1.4, 0.9);
+  chairF(interior, 5.4, Y1, 1.2, Math.PI);
+  rugF(interior, 5.6, Y1, 3.6, 3.6, 3.4, 0x2e5aa3);
+  lantern(interior, 6.6, Y1 + 2.9, 4.8, 0.45);
+}
+/* ---------- 1階：酒場 ---------- */
+{
+  fireplaceF(interior, -7.35, Y1, -2.2, Math.PI / 2);
+  const tables = [[-5.6, -3.6], [-3.4, -4.2], [-5.8, -0.6], [-2.6, -1.4], [-4.4, 0.2]];
+  for (const [tx, tz] of tables) {
+    tableF(interior, tx, Y1, tz, 1.7, 0.95, rnd(-0.15, 0.15));
+    chairF(interior, tx - 0.6, Y1, tz + 0.85, Math.PI + rnd(-0.3, 0.3));
+    chairF(interior, tx + 0.65, Y1, tz - 0.85, rnd(-0.3, 0.3));
+    // ジョッキ
+    cyl(interior, M.woodDark, 0.07, 0.06, 0.16, tx + rnd(-0.4, 0.4), Y1 + 0.87, tz + rnd(-0.2, 0.2), 8);
+  }
+  barrel(interior, -7.0, Y1, 0.6); barrel(interior, -6.2, Y1, 0.75, 0.9); barrel(interior, -7.0, Y1 + 0.95, 0.6, 0.85);
+  shelfBottles(interior, -4.4, Y1, -5.6, 0, 2, 2.6);
+  rugF(interior, -4.6, Y1, -2.2, 4.6, 3.6, 0x7a4a2b);
+  lantern(interior, -5.4, Y1 + 2.9, -2.4, 0.45); lantern(interior, -2.4, Y1 + 2.9, -3.4, 0.45);
+  const map = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 0.07),
+    [M.woodDark, M.woodDark, M.woodDark, M.woodDark, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.9 }), M.woodDark]);
+  map.position.set(-4.4, Y1 + 1.9, -5.62); interior.add(map); meshCount++;
+}
+/* ---------- 1階：厨房 ---------- */
+{
+  box(interior, M.stone, 1.6, 1.0, 0.8, 1.4, Y1 + 0.5, -5.2);              // かまど
+  const pot = cyl(interior, M.iron, 0.32, 0.26, 0.34, 1.4, Y1 + 1.15, -5.2, 12);
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 7), new THREE.MeshBasicMaterial({ color: 0xff8c3a }));
+  fire.position.set(1.4, Y1 + 0.35, -4.75); interior.add(fire); windowPanes.push(fire); meshCount++;
+  tableF(interior, 1.2, Y1, -2.6, 2.2, 1.1);
+  shelfBottles(interior, 1.4, Y1, -0.2, Math.PI / 2, 2, 1.8);
+  barrel(interior, 2.9, Y1, -5.0); crate(interior, -0.1, Y1, -5.1, 0.9, 0.2);
+  for (let i = 0; i < 3; i++) {
+    const herb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), M.leaf);
+    herb.position.set(0.6 + i * 0.5, Y1 + 0.85, -2.5 + rnd(-0.2, 0.2)); interior.add(herb); meshCount++;
+  }
+}
+/* ---------- 1階：倉庫 ---------- */
+{
+  crate(interior, 4.6, Y1, -5.0, 1.1, 0.1); crate(interior, 4.7, Y1 + 0.9, -5.0, 0.9, 0.5);
+  crate(interior, 6.2, Y1, -5.1, 1, -0.2); crate(interior, 7.0, Y1, -3.4, 0.95, 0.3);
+  barrel(interior, 5.4, Y1, -3.6); barrel(interior, 6.3, Y1, -4.2, 0.9); barrel(interior, 4.5, Y1, -2.2, 0.95);
+  shelfBottles(interior, 7.55, Y1, -0.6, -Math.PI / 2, 3, 2.4);
+  weaponRackF(interior, 5.6, Y1, 0.75, Math.PI);
+}
+/* ---------- 2階：会議室 ---------- */
+{
+  tableF(interior, -4.4, Y2, -2.6, 3.6, 1.5);
+  for (const [cx, cz, ry] of [[-5.8, -1.55, Math.PI], [-4.4, -1.55, Math.PI], [-3.0, -1.55, Math.PI], [-5.8, -3.65, 0], [-4.4, -3.65, 0], [-3.0, -3.65, 0]])
+    chairF(interior, cx, Y2, cz, ry, 0x6e4f2c);
+  const map = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.1, 0.07),
+    [M.woodDark, M.woodDark, M.woodDark, M.woodDark, M.woodDark, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.9 })]);
+  map.position.set(-4.4, Y2 + 1.8, -5.62); interior.add(map); meshCount++;
+  bookshelfF(interior, -7.5, Y2, -4.6, Math.PI / 2, 2.0);
+  rugF(interior, -4.4, Y2, -2.6, 4.6, 3.4, 0x2e5aa3);
+  lantern(interior, -4.4, Y2 + 2.85, -2.6, 0.4);
+  // 模型の山（作戦盤）
+  box(interior, M.leaf, 0.8, 0.18, 0.6, -4.9, Y2 + 0.88, -2.5);
+  box(interior, M.stoneDark, 0.3, 0.3, 0.3, -3.9, Y2 + 0.95, -2.8);
+}
+/* ---------- 2階：ギルドマスター室 ---------- */
+{
+  tableF(interior, 1.2, Y2, -3.4, 2.0, 1.1);
+  chairF(interior, 1.2, Y2, -4.2, 0, 0x8e2432);
+  chairF(interior, 0.6, Y2, -2.6, Math.PI); chairF(interior, 1.8, Y2, -2.6, Math.PI);
+  bookshelfF(interior, 1.2, Y2, -5.55, 0, 2.6);
+  bedF(interior, 2.9, Y2, -1.4, -Math.PI / 2, 0x5b2d82);
+  chestF(interior, -0.5, Y2, -5.2, 0.2);
+  const tap = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.0), flagMat);
+  tap.position.set(2.9, Y2 + 1.7, -5.6); interior.add(tap); meshCount++;
+  rugF(interior, 1.2, Y2, -2.8, 3.4, 3.2, 0x5b2d82);
+  lantern(interior, 1.2, Y2 + 2.85, -3.2, 0.4);
+}
+/* ---------- 2階：宿泊部屋A ---------- */
+{
+  bedF(interior, 4.6, Y2, -4.6, 0, 0xb04a5a); bedF(interior, 6.6, Y2, -4.6, 0, 0x2e5aa3);
+  tableF(interior, 5.6, Y2, -1.6, 1.1, 0.8); chairF(interior, 5.6, Y2, -2.4, 0);
+  chestF(interior, 7.1, Y2, -1.2, -0.4);
+  rugF(interior, 5.6, Y2, -3.2, 3.0, 2.6, 0x9c3d4a);
+}
+/* ---------- 2階：宿泊部屋B ---------- */
+{
+  bedF(interior, -6.6, Y2, 4.6, Math.PI, 0x3f7a3a); bedF(interior, -4.4, Y2, 4.6, Math.PI, 0xc9973f);
+  tableF(interior, -5.5, Y2, 1.8, 1.1, 0.8); chairF(interior, -5.5, Y2, 2.6, Math.PI);
+  chestF(interior, -1.9, Y2, 5.1, 0.3);
+  rugF(interior, -5.5, Y2, 3.4, 3.0, 2.6, 0x7a4a2b);
+}
+/* ---------- 2階：医務室 ---------- */
+{
+  bedF(interior, 4.6, Y2, 4.6, Math.PI, 0xf5efe2); bedF(interior, 6.6, Y2, 4.6, Math.PI, 0xf5efe2);
+  shelfBottles(interior, 5.6, Y2, 5.6, Math.PI, 3, 2.4);
+  tableF(interior, 5.6, Y2, 1.8, 1.3, 0.85); chairF(interior, 4.9, Y2, 1.8, Math.PI / 2);
+  rugF(interior, 5.6, Y2, 3.2, 3.0, 2.6, 0xe8e4f2);
+}
+/* ---------- 3階：宿泊部屋C ---------- */
+{
+  bedF(interior, -6.6, Y3, 4.6, Math.PI, 0xe86a8a); bedF(interior, -4.4, Y3, 4.6, Math.PI, 0x5ac8e8);
+  tableF(interior, -5.5, Y3, 1.8, 1.1, 0.8); chairF(interior, -5.5, Y3, 2.6, Math.PI);
+  chestF(interior, -1.9, Y3, 5.1, -0.2);
+  rugF(interior, -5.5, Y3, 3.4, 3.0, 2.6, 0xb04a5a);
+}
+/* ---------- 3階：宿泊部屋D ---------- */
+{
+  bedF(interior, 6.4, Y3, 4.6, Math.PI, 0x9c6a3d);
+  tableF(interior, 4.8, Y3, 2.2, 1.3, 0.85); chairF(interior, 4.8, Y3, 3.0, Math.PI);
+  bookshelfF(interior, 7.5, Y3, 3.4, -Math.PI / 2, 1.8);
+  rugF(interior, 5.8, Y3, 3.4, 2.8, 2.4, 0x2c5e35);
+}
+/* ---------- 3階：図書・記録室 ---------- */
+{
+  bookshelfF(interior, -4.4, Y3, -5.55, 0, 3.4);
+  bookshelfF(interior, -7.5, Y3, -2.6, Math.PI / 2, 3.2);
+  tableF(interior, -4.4, Y3, -2.4, 2.4, 1.2);
+  chairF(interior, -5.2, Y3, -1.5, Math.PI); chairF(interior, -3.6, Y3, -3.3, 0);
+  box(interior, M.white, 0.6, 0.05, 0.45, -4.6, Y3 + 0.83, -2.3); // 開いた本
+  box(interior, M.white, 0.5, 0.04, 0.4, -3.9, Y3 + 0.83, -2.7);
+  rugF(interior, -4.4, Y3, -2.6, 3.6, 3.2, 0x5a4632);
+  lantern(interior, -4.4, Y3 + 2.7, -2.6, 0.4);
+}
+/* ---------- 3階：宝物庫 ---------- */
+{
+  chestF(interior, 0.4, Y3, -4.9, 0.1, true); chestF(interior, 1.6, Y3, -4.9, -0.15, true);
+  chestF(interior, 2.6, Y3, -4.6, 0.5, true); chestF(interior, 1.2, Y3, -3.4, 0.9, false);
+  barrel(interior, -0.4, Y3, -1.6); crate(interior, 2.9, Y3, -1.4, 0.9, 0.4);
+  const door = box(interior, M.iron, 1.3, 2.3, 0.12, 1.15, Y3 + 1.15, 0.62);
+  box(interior, M.gold, 0.16, 0.16, 0.1, 1.15, Y3 + 1.15, 0.72);
+  rugF(interior, 1.2, Y3, -3.0, 3.2, 3.0, 0xc9973f);
+}
+/* ---------- 3階：屋根裏訓練場 ---------- */
+{
+  dummyF(interior, 4.8, Y3, -3.4, 0.4); dummyF(interior, 6.4, Y3, -2.2, -0.3);
+  weaponRackF(interior, 5.6, Y3, -5.55, 0);
+  weaponRackF(interior, 7.5, Y3, -3.6, -Math.PI / 2);
+  // 的
+  const target = cyl(interior, M.white, 0.55, 0.55, 0.12, 4.4, Y3 + 1.5, -5.5, 18); target.rotation.x = Math.PI / 2;
+  const t2 = cyl(interior, new THREE.MeshStandardMaterial({ color: 0xa33b2e }), 0.36, 0.36, 0.13, 4.4, Y3 + 1.5, -5.5, 18); t2.rotation.x = Math.PI / 2;
+  const t3 = cyl(interior, M.white, 0.17, 0.17, 0.14, 4.4, Y3 + 1.5, -5.5, 18); t3.rotation.x = Math.PI / 2;
+  benchF(interior, 5.8, Y3, -0.6, 0, 2.0);
+  rugF(interior, 5.6, Y3, -2.8, 3.6, 3.6, 0x8a8a7a);
+  lantern(interior, 5.6, Y3 + 2.7, -2.8, 0.4);
+}
+
+/* 部屋データ（看板スペック：15部屋） */
+const ROOMS = [
+  ['1階', '受付ホール'], ['1階', 'クエスト掲示板の間'], ['1階', '酒場'], ['1階', '厨房'], ['1階', '倉庫'],
+  ['2階', '会議室'], ['2階', 'ギルドマスター室'], ['2階', '宿泊部屋A'], ['2階', '宿泊部屋B'], ['2階', '医務室'],
+  ['3階', '宿泊部屋C'], ['3階', '宿泊部屋D'], ['3階', '図書・記録室'], ['3階', '宝物庫'], ['3階', '屋根裏訓練場'],
+];
+document.getElementById('room-list').innerHTML =
+  ROOMS.map((r, i) => `${r[0]}：${r[1]}`).join('<br>');
+
+/* ============================================================
+   人々（ローポリ・職業色分け）最大40人
+   ============================================================ */
+const peopleGroup = new THREE.Group(); guild.add(peopleGroup);
+const SKIN = [0xf2c9a0, 0xe0aa7e, 0xc98a5e];
+const HAIR = [0x4a3018, 0x8a6524, 0xd9b84f, 0x3a3a42, 0xb0562e, 0xe8e4f2];
+function person(cls) {
+  const g = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color: SKIN[Math.floor(Math.random() * SKIN.length)], roughness: 0.8 });
+  const hairC = HAIR[Math.floor(Math.random() * HAIR.length)];
+  const hair = new THREE.MeshStandardMaterial({ color: hairC, roughness: 1 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 1 });
+  const robeCls = ['mage', 'priest', 'master', 'reception'].includes(cls);
+  const tunicCols = { swordsman: 0x2e5aa3, archer: 0x3f7a3a, warrior: 0xa33b2e, merchant: 0x8a6524, villager: 0x7a8a4a, cook: 0xe8e4f2, dwarf: 0x7a4a2b };
+  if (cls === 'dwarf') g.scale.set(1.18, 0.68, 1.18);
+  if (robeCls) {
+    const robeCol = { mage: 0x6a3a8a, priest: 0xf0ead8, master: 0x5b2d82, reception: 0x7fb0d9 }[cls];
+    const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.46, 1.12, 10),
+      new THREE.MeshStandardMaterial({ color: robeCol, roughness: 1 }));
+    robe.position.y = 0.56; robe.castShadow = true; g.add(robe); meshCount++;
+    box(g, M.gold, 0.3, 0.07, 0.3, 0, 0.98, 0);
+  } else {
+    box(g, pants, 0.17, 0.78, 0.2, -0.13, 0.39, 0);
+    box(g, pants, 0.17, 0.78, 0.2, 0.13, 0.39, 0);
+    box(g, new THREE.MeshStandardMaterial({ color: tunicCols[cls] || 0x7a8a4a, roughness: 1 }), 0.54, 0.62, 0.3, 0, 1.09, 0);
+    box(g, M.beamDark, 0.56, 0.09, 0.32, 0, 0.82, 0);
+  }
+  // 腕
+  const armCol = robeCls ? { mage: 0x6a3a8a, priest: 0xf0ead8, master: 0x5b2d82, reception: 0x7fb0d9 }[cls] : (tunicCols[cls] || 0x7a8a4a);
+  const armM = new THREE.MeshStandardMaterial({ color: armCol, roughness: 1 });
+  const aL = box(g, armM, 0.13, 0.58, 0.15, -0.36, 1.08, 0); aL.rotation.z = 0.12;
+  const aR = box(g, armM, 0.13, 0.58, 0.15, 0.36, 1.08, 0); aR.rotation.z = -0.12;
+  // 頭と髪
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), skin);
+  head.position.y = 1.56; head.castShadow = true; g.add(head); meshCount++;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
+  cap.position.y = 1.60; g.add(cap); meshCount++;
+  // 職業の持ち物・装備
+  if (cls === 'swordsman' || cls === 'warrior') {
+    const sw = new THREE.Group(); sw.position.set(0.44, 0.95, 0); sw.rotation.z = -0.5; g.add(sw);
+    const blade = box(sw, new THREE.MeshStandardMaterial({ color: 0xc8ccd8, roughness: 0.25, metalness: 0.85 }), 0.06, 0.85, 0.02, 0, 0.55, 0);
+    box(sw, M.gold, 0.24, 0.05, 0.05, 0, 0.1, 0); box(sw, M.woodDark, 0.05, 0.22, 0.05, 0, 0, 0);
+    if (cls === 'warrior') {
+      const sh = cyl(g, M.wood, 0.34, 0.34, 0.06, -0.45, 1.05, 0, 14); sh.rotation.z = Math.PI / 2;
+    }
+  }
+  if (cls === 'mage' || cls === 'master') {
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.62, 10),
+      new THREE.MeshStandardMaterial({ color: cls === 'mage' ? 0x6a3a8a : 0x5b2d82, roughness: 1 }));
+    hat.position.y = 1.95; hat.castShadow = true; g.add(hat); meshCount++;
+    cyl(g, M.woodDark, 0.035, 0.035, 1.5, 0.46, 0.85, 0, 6);
+    const cry = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0x7fd4ff }));
+    cry.position.set(0.46, 1.66, 0); g.add(cry); windowPanes.push(cry); meshCount++;
+  }
+  if (cls === 'archer') {
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 14, Math.PI * 1.25), M.woodDark);
+    bow.position.set(0.46, 1.05, 0.05); bow.rotation.z = -0.6; g.add(bow); meshCount++;
+    box(g, M.woodDark, 0.16, 0.4, 0.16, -0.1, 1.25, -0.24);
+    const hood = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.4, 9), new THREE.MeshStandardMaterial({ color: 0x3f7a3a, roughness: 1 }));
+    hood.position.y = 1.78; g.add(hood); meshCount++;
+  }
+  if (cls === 'dwarf') {
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 8),
+      new THREE.MeshStandardMaterial({ color: 0xb0562e, roughness: 1 }));
+    beard.position.set(0, 1.32, 0.1); beard.rotation.x = 0.25; g.add(beard); meshCount++;
+    const helm = cyl(g, M.iron, 0.24, 0.26, 0.18, 0, 1.72, 0, 10);
+    const axe = new THREE.Group(); axe.position.set(0.46, 1.0, 0); axe.rotation.z = -0.4; g.add(axe);
+    box(axe, M.woodDark, 0.06, 0.8, 0.06, 0, 0, 0);
+    box(axe, M.iron, 0.3, 0.22, 0.04, 0.12, 0.32, 0);
+  }
+  if (cls === 'reception') {
+    box(g, M.white, 0.44, 0.5, 0.05, 0, 0.78, 0.24); // エプロン
+    const braidM = new THREE.MeshStandardMaterial({ color: 0xd9b84f, roughness: 1 });
+    box(g, braidM, 0.09, 0.42, 0.09, -0.2, 1.32, 0.08); box(g, braidM, 0.09, 0.42, 0.09, 0.2, 1.32, 0.08);
+  }
+  if (cls === 'priest') {
+    box(g, M.gold, 0.08, 0.3, 0.04, 0, 1.05, 0.24);
+    box(g, M.gold, 0.2, 0.07, 0.04, 0, 1.12, 0.24);
+  }
+  if (cls === 'cook') {
+    const hat = cyl(g, M.white, 0.2, 0.22, 0.24, 0, 1.86, 0, 10);
+  }
+  if (cls === 'merchant') {
+    const hat = cyl(g, new THREE.MeshStandardMaterial({ color: 0x8a6524, roughness: 1 }), 0.34, 0.36, 0.06, 0, 1.74, 0, 12);
+    box(g, M.woodDark, 0.3, 0.22, 0.12, -0.3, 0.95, -0.2);
+  }
+  return g;
+}
+/* 配置40人分（部屋ごとに割り当て） */
+const PLACEMENTS = [
+  // 屋外（3）
+  [3.4, 0.06, 9.8, Math.PI, 'swordsman'], [-3.2, 0.06, 10.6, Math.PI * 0.92, 'archer'], [6.9, 0.06, 8.4, -2.3, 'merchant'],
+  // 受付ホール（5）
+  [-0.9, Y1, 2.9, 0, 'reception'], [0.7, Y1, 4.7, Math.PI, 'swordsman'], [-2.3, Y1, 4.5, Math.PI * 1.12, 'mage'],
+  [2.0, Y1, 2.0, -0.7, 'warrior'], [2.7, Y1, 5.0, Math.PI, 'dwarf'],
+  // クエスト掲示板の間（3）
+  [5.0, Y1, 3.4, Math.PI / 2, 'swordsman'], [6.1, Y1, 2.3, Math.PI / 2, 'mage'], [4.7, Y1, 4.5, 2.5, 'villager'],
+  // 酒場（7）
+  [-5.6, Y1, -2.7, 0.5, 'warrior'], [-3.1, Y1, -3.1, -1.2, 'dwarf'], [-5.9, Y1, -1.3, 1.8, 'swordsman'],
+  [-2.4, Y1, -0.5, -0.8, 'archer'], [-4.7, Y1, -4.7, 2.8, 'mage'], [-6.7, Y1, -3.1, 1.4, 'warrior'], [-3.7, Y1, -1.7, -2.6, 'merchant'],
+  // 厨房（1）・倉庫（1）
+  [1.9, Y1, -3.9, -2.1, 'cook'], [5.9, Y1, -1.7, 2.4, 'merchant'],
+  // 会議室（4）
+  [-4.4, Y2, -1.1, Math.PI, 'warrior'], [-6.0, Y2, -2.6, Math.PI / 2, 'swordsman'], [-2.8, Y2, -2.6, -Math.PI / 2, 'mage'], [-4.4, Y2, -4.1, 0, 'archer'],
+  // ギルドマスター室（1）
+  [1.2, Y2, -2.1, Math.PI, 'master'],
+  // 宿泊A（2）・宿泊B（2）
+  [4.8, Y2, -2.5, 2.2, 'swordsman'], [6.5, Y2, -3.5, -1.0, 'archer'],
+  [-5.0, Y2, 3.1, 0.6, 'mage'], [-6.3, Y2, 2.1, 2.4, 'warrior'],
+  // 医務室（2）
+  [5.1, Y2, 2.7, -0.8, 'priest'], [6.5, Y2, 3.5, 2.8, 'villager'],
+  // 宿泊C（2）・宿泊D（1）
+  [-5.0, Y3, 3.1, 1.2, 'dwarf'], [-6.5, Y3, 2.3, -2.0, 'swordsman'], [5.3, Y3, 3.1, -1.4, 'mage'],
+  // 図書・記録室（2）
+  [-3.9, Y3, -1.5, 2.6, 'priest'], [-5.5, Y3, -3.5, 0.4, 'mage'],
+  // 宝物庫（1）
+  [1.9, Y3, -2.1, 2.9, 'warrior'],
+  // 屋根裏訓練場（3）
+  [5.1, Y3, -3.1, 0.3, 'swordsman'], [6.3, Y3, -1.7, -1.8, 'archer'], [4.5, Y3, -1.5, 1.0, 'warrior'],
+];
+const people = PLACEMENTS.map(p => {
+  const m = person(p[4]);
+  m.position.set(p[0], p[1], p[2]); m.rotation.y = p[3];
+  peopleGroup.add(m);
+  return m;
+});
+function setPeople(n) {
+  people.forEach((m, i) => m.visible = i < n);
+  document.getElementById('people-num').textContent = n;
+  updateStat(n);
+}
+function updateStat(n) {
+  const el = document.getElementById('stat-line');
+  if (el) el.textContent = `部屋 ${ROOMS.length} ／ 人 ${n !== undefined ? n : people.filter(p => p.visible).length} ／ メッシュ ${meshCount}`;
+}
+
+/* ============================================================
+   UI・カメラ・書き出し
+   ============================================================ */
+let camAnim = null;
+function moveCam(px, py, pz, tx, ty, tz, cut = null) {
+  const s = guild.scale.x; // プリセット座標は建物ローカル系 → 現在の大きさに合わせて変換
+  camAnim = {
+    t: 0,
+    fromP: camera.position.clone(), toP: new THREE.Vector3(px * s, py * s, pz * s),
+    fromT: controls.target.clone(), toT: new THREE.Vector3(tx * s, ty * s, tz * s),
+  };
+  if (cut !== null) {
+    document.getElementById('cutaway').checked = cut;
+    applyCutaway(cut);
+  }
+}
+function applyCutaway(on) { cutawayMeshes.forEach(m => m.visible = !on); }
+document.getElementById('cutaway').addEventListener('change', e => applyCutaway(e.target.checked));
+const CAMS = {
+  out: [21, 13, 26, 0, 4.2, 0, false],
+  hall: [3.1, Y1 + 1.8, 5.35, -2.2, Y1 + 0.35, 2.6, true],
+  tavern: [-0.9, Y1 + 1.9, 0.7, -5.6, Y1 + 0.9, -2.8, true],
+  f2: [-1.5, Y2 + 1.85, 0.3, -5.4, Y2 + 0.7, -3.6, true],
+  f3: [10.5, Y3 + 4.2, 10.5, 4.2, Y3 - 0.4, -3.2, true],
+  top: [0, 44, 20, 0, 1.5, 0, false],
+};
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-cam]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  const c = CAMS[b.dataset.cam];
+  moveCam(c[0], c[1], c[2], c[3], c[4], c[5], c[6]);
+}));
+document.querySelectorAll('#roof-swatches .swatch').forEach(s => s.addEventListener('click', () => {
+  document.querySelectorAll('#roof-swatches .swatch').forEach(x => x.classList.remove('on'));
+  s.classList.add('on');
+  roofMat.map = shingleTex(ROOF_COLORS[+s.dataset.roof]);
+  roofMat.needsUpdate = true;
+}));
+document.querySelectorAll('#flag-swatches .swatch').forEach(s => s.addEventListener('click', () => {
+  document.querySelectorAll('#flag-swatches .swatch').forEach(x => x.classList.remove('on'));
+  s.classList.add('on');
+  flagMat.map = flagTex(FLAG_COLORS[+s.dataset.flag]);
+  flagMat.needsUpdate = true;
+}));
+document.querySelectorAll('#size-btns [data-size]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#size-btns [data-size]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  guild.scale.setScalar([1.0, 1.2, 1.45][+b.dataset.size]);
+}));
+const TIMES = {
+  day: { bg: 0x9fc8ee, fog: 0x9fc8ee, sun: 2.3, sunC: 0xfff2d8, hemi: 1.05, amb: 0.4, lamp: 2.5, pane: 0xffe9b0 },
+  dusk: { bg: 0x35406e, fog: 0x35406e, sun: 1.6, sunC: 0xffd9a8, hemi: 0.75, amb: 0.25, lamp: 12, pane: 0xffc46b },
+  night: { bg: 0x131b31, fog: 0x131b31, sun: 0.4, sunC: 0x9db8ff, hemi: 0.32, amb: 0.12, lamp: 17, pane: 0xffcf7a },
+};
+function setTime(key) {
+  const t = TIMES[key];
+  scene.background.set(t.bg); scene.fog.color.set(t.fog);
+  sun.intensity = t.sun; sun.color.set(t.sunC);
+  hemi.intensity = t.hemi; amb.intensity = t.amb;
+  lanternLights.forEach(l => l.intensity = t.lamp * (l === lanternLights[0] ? 1.3 : 1));
+  M.glassWarm.color.set(t.pane);
+}
+document.querySelectorAll('#time-btns [data-time]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#time-btns [data-time]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  setTime(b.dataset.time);
+}));
+document.getElementById('people-range').addEventListener('input', e => setPeople(+e.target.value));
+
+/* 書き出し */
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+document.getElementById('exp-glb').addEventListener('click', () => {
+  const msg = document.getElementById('exp-msg');
+  msg.textContent = 'GLBを書き出し中…';
+  new GLTFExporter().parse(guild, res => {
+    const blob = new Blob([res], { type: 'model/gltf-binary' });
+    saveBlob(blob, 'adventurer_guild.glb');
+    msg.textContent = `GLB書き出し完了（${blob.size.toLocaleString()} バイト）`;
+    window.__lastGlbSize = blob.size;
+  }, err => { msg.textContent = 'GLB書き出しに失敗しました'; console.error(err); }, { binary: true });
+});
+document.getElementById('exp-obj').addEventListener('click', () => {
+  const msg = document.getElementById('exp-msg');
+  const txt = new OBJExporter().parse(guild);
+  const blob = new Blob([txt], { type: 'text/plain' });
+  saveBlob(blob, 'adventurer_guild.obj');
+  msg.textContent = `OBJ書き出し完了（${blob.size.toLocaleString()} バイト）`;
+});
+
+/* 初期状態 */
+guild.scale.setScalar(1.2);
+setTime('dusk');
+setPeople(24);
+
+/* アニメーション */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  // 旗のなびき
+  for (const f of flags) {
+    const pos = f.mesh.geometry.attributes.position, base = f.base, s = f.scale;
+    for (let i = 0; i < pos.count; i++) {
+      const bx = base[i * 3];
+      const k = bx / (2.3 * s);
+      pos.setZ(i, Math.sin(bx * 2.4 - t * 3.2) * 0.13 * k);
+      pos.setY(i, base[i * 3 + 1] + Math.sin(bx * 1.8 - t * 2.4) * 0.05 * k);
+    }
+    pos.needsUpdate = true;
+    f.mesh.geometry.computeVertexNormals();
+  }
+  // ランタンのゆらぎ
+  lanternLights.forEach((l, i) => { l.intensity = l.intensity * 0.94 + (TIMES[curTime()].lamp * (0.92 + 0.1 * Math.sin(t * 11 + i * 1.7))) * 0.06; });
+  // カメラ移動アニメ
+  if (camAnim) {
+    camAnim.t += 0.03;
+    const k = camAnim.t >= 1 ? 1 : (1 - Math.pow(1 - camAnim.t, 3));
+    camera.position.lerpVectors(camAnim.fromP, camAnim.toP, k);
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, k);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+let __timeKey = 'dusk';
+function curTime() { return __timeKey; }
+document.querySelectorAll('#time-btns [data-time]').forEach(b => b.addEventListener('click', () => { __timeKey = b.dataset.time; }));
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ============================================================
+   ゲームパッド対応（Gamepad API / standard mapping）
+   左スティック：カメラ回転（方位・上下）
+   右スティック上下／LT・RT：ズーム
+   LB／RB：カメラプリセット切替（順送り・逆送り）
+   A：見学モード（屋根と正面の壁を隠す）ON/OFF
+   B：時間帯切替（昼→夕方→夜）
+   ボタンは押した瞬間だけ反応。UIボタン経由で操作し表示と同期する。
+   ============================================================ */
+const padStatusEl = document.getElementById('pad-status');
+function setPadStatus(connected, id) {
+  if (!padStatusEl) return;
+  padStatusEl.textContent = connected
+    ? '🎮 コントローラー：接続中' + (id ? '（' + String(id).slice(0, 26) + '）' : '')
+    : '🎮 コントローラー：未接続';
+}
+addEventListener('gamepadconnected', e => setPadStatus(true, e.gamepad && e.gamepad.id));
+addEventListener('gamepaddisconnected', () => setPadStatus(false));
+const PAD_DEAD = 0.25;
+const padCamBtns = Array.from(document.querySelectorAll('[data-cam]'));
+const padTimeBtns = Array.from(document.querySelectorAll('#time-btns [data-time]'));
+const PAD_TIME_ORDER = ['day', 'dusk', 'night'];
+let padPrev = [];
+let padSeen = false;
+let padLastT = performance.now();
+function padAxis(v) { v = +v || 0; return Math.abs(v) < PAD_DEAD ? 0 : v; }
+function pollGamepad() {
+  requestAnimationFrame(pollGamepad);
+  const now = performance.now();
+  const dt = Math.min((now - padLastT) / 1000, 0.1); // 経過時間ベース（フレームレート非依存）
+  padLastT = now;
+  let gp = null;
+  if (navigator.getGamepads) {
+    for (const p of navigator.getGamepads()) { if (p && p.connected) { gp = p; break; } }
+  }
+  if (!gp) { if (padSeen) { padSeen = false; setPadStatus(false); } padPrev = []; return; }
+  if (!padSeen) { padSeen = true; setPadStatus(true, gp.id); }
+  const pressed = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  const edge = i => pressed(i) && !padPrev[i];
+  // スティック／トリガー：カメラ回転とズーム（プリセット移動アニメは中断）
+  const lx = padAxis(gp.axes[0]), ly = padAxis(gp.axes[1]);
+  const ry = padAxis(gp.axes[3]);
+  const lt = gp.buttons[6] ? (gp.buttons[6].value || 0) : 0;
+  const rt = gp.buttons[7] ? (gp.buttons[7].value || 0) : 0;
+  if (lx || ly || ry || lt > 0.1 || rt > 0.1) {
+    camAnim = null;
+    const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    sph.theta -= lx * 2.4 * dt;
+    sph.phi = Math.max(0.05, Math.min(Math.PI - 0.05, sph.phi - ly * 1.6 * dt));
+    let zoomRate = ry * 1.8;
+    if (rt > 0.1) zoomRate -= rt * 1.8;
+    if (lt > 0.1) zoomRate += lt * 1.8;
+    sph.radius = Math.max(controls.minDistance, Math.min(controls.maxDistance, sph.radius * Math.exp(zoomRate * dt)));
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+  }
+  // LB(4)＝前プリセット／RB(5)＝次プリセット
+  const prevEdge = edge(4), nextEdge = edge(5);
+  if (prevEdge || nextEdge) {
+    const cur = padCamBtns.findIndex(b => b.classList.contains('on'));
+    let nxt = cur < 0 ? 0 : cur + (nextEdge ? 1 : -1);
+    nxt = (nxt + padCamBtns.length) % padCamBtns.length;
+    padCamBtns[nxt].click();
+  }
+  // A(0)＝見学モード切替（チェックボックスをクリックしてUIと同期）
+  if (edge(0)) document.getElementById('cutaway').click();
+  // B(1)＝時間帯を順送り（時間帯ボタンをクリックしてUIと同期）
+  if (edge(1)) {
+    const cur = PAD_TIME_ORDER.indexOf(curTime());
+    const btn = padTimeBtns.find(b => b.dataset.time === PAD_TIME_ORDER[(cur + 1) % PAD_TIME_ORDER.length]);
+    if (btn) btn.click();
+  }
+  padPrev = gp.buttons.map(b => !!b.pressed);
+}
+requestAnimationFrame(pollGamepad);
+
+/* 検証用フック */
+window.__guild = { scene, guild, ROOMS, people, PLACEMENTS, meshCount, flags, cutawayMeshes, camera, controls };
+window.__padStatusEl = padStatusEl;
+window.__THREE = THREE;
+window.__snap = (px, py, pz, tx, ty, tz) => {
+  camAnim = null;
+  camera.position.set(px, py, pz);
+  controls.target.set(tx, ty, tz);
+  controls.update();
+};
+window.__ready = true;
+</script>
+</body>
+</html>
