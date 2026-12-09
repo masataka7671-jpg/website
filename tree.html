@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280">
+  <title>リアル3D広葉樹ジェネレーター (GLB / Draco / OBJ 出力)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Draco Encoder for Draco-compressed GLB export -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/draco_encoder.js" defer></script>
+  <!-- Three.js Import Map (r164) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    canvas { display: block; outline: none; }
+    input[type="range"] {
+      accent-color: #10b981;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-emerald-500 selection:text-white">
+
+  <div class="flex flex-col lg:flex-row min-h-screen lg:h-screen lg:overflow-hidden">
+
+    <!-- 左側/上部：3Dビューポート -->
+    <main class="relative flex-1 h-[54vh] lg:h-full bg-gradient-to-b from-sky-200 to-sky-100 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800">
+      
+      <!-- ヘッダーバッジ -->
+      <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-3.5 py-2 rounded-xl shadow-lg pointer-events-auto">
+          <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center shadow-inner">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold tracking-tight text-white leading-tight">リアル3D広葉樹ジェネレーター</h1>
+            <p class="text-[11px] text-slate-300 leading-tight">プロシージャル樹皮・複葉クラスター・GLB/OBJ出力</p>
+          </div>
+        </div>
+
+        <!-- ビューコントロールボタン群 -->
+        <div class="flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 p-1.5 rounded-xl shadow-lg pointer-events-auto">
+          <button id="btn-toggle-bg" title="背景（青空草原 / スタジオ暗色）の切替" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-600/30 text-sky-200 border border-sky-500/40 hover:bg-sky-600/40 transition">
+            背景切替
+          </button>
+          <button id="btn-toggle-wireframe" title="ワイヤーフレーム表示切替" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            ワイヤー
+          </button>
+          <button id="btn-reset-camera" title="正面全景カメラに戻す" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            全景リセット
+          </button>
+        </div>
+      </div>
+
+      <!-- 3Dキャンバスコンテナ -->
+      <div id="viewport-container" class="relative w-full h-full cursor-grab active:cursor-grabbing">
+        <!-- 生成中スピナー -->
+        <div id="loading-overlay" class="hidden absolute inset-0 z-20 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center pointer-events-none">
+          <div class="bg-slate-900 border border-slate-700 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+            <div class="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+            <span class="text-sm font-semibold text-white">3D樹木メッシュを生成中...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下部ステータスバー -->
+      <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-3 py-1.5 rounded-lg text-[11px] text-slate-300 flex items-center gap-3 shadow">
+          <span>🖱️ 左ドラッグ: 回転</span>
+          <span>右ドラッグ: 移動</span>
+          <span>ホイール: ズーム</span>
+        </div>
+
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 px-3.5 py-1.5 rounded-lg text-xs font-mono text-slate-200 shadow-lg flex items-center gap-3">
+          <span id="hud-dimensions" class="text-emerald-300 font-semibold">幅: 0.0m × 高: 0.0m</span>
+          <span class="text-slate-600">|</span>
+          <span id="hud-polycount" class="text-slate-300">ポリゴン: 0</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右側/下部：パラメータ＆エクスポートパネル -->
+    <aside class="w-full lg:w-[410px] xl:w-[435px] bg-slate-950 flex flex-col lg:h-full lg:overflow-y-auto p-4 space-y-4">
+
+      <!-- 1. シード値 & 再生成 -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            1. 樹形シード・生成コントロール
+          </h2>
+          <span class="text-[11px] text-slate-500 font-mono">原点: 底面中央(0,0,0)</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 flex items-center justify-between">
+            <label for="input-seed" class="text-xs text-slate-400 font-medium">シード値:</label>
+            <input id="input-seed" type="number" value="4821" min="1" max="999999" class="w-24 bg-transparent text-right text-sm font-mono font-bold text-emerald-400 focus:outline-none" />
+          </div>
+          <button id="btn-random-seed" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold shadow-md transition flex items-center gap-1.5 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            <span>別の樹形で生成</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 樹形・寸法パラメータ -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            2. 樹形・サイズ調整 (実寸 m)
+          </h2>
+          <button id="btn-reset-params" class="text-xs text-slate-400 hover:text-white underline underline-offset-2 transition">初期値に戻す</button>
+        </div>
+
+        <!-- 樹高 -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">樹高 (Height)</span>
+            <span id="val-height" class="font-mono font-semibold text-emerald-400">12.0 m</span>
+          </div>
+          <input id="param-height" type="range" min="4" max="24" step="0.5" value="12.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+
+        <!-- 樹冠の広がり -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">枝張りの広がり (Canopy Spread)</span>
+            <span id="val-spread" class="font-mono font-semibold text-emerald-400">1.15</span>
+          </div>
+          <input id="param-spread" type="range" min="0.65" max="1.65" step="0.05" value="1.15" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+
+        <!-- 幹の太さ・根張り -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">幹の太さ・根張り (Trunk Thickness)</span>
+            <span id="val-trunk" class="font-mono font-semibold text-emerald-400">1.05</span>
+          </div>
+          <input id="param-trunk" type="range" min="0.6" max="1.7" step="0.05" value="1.05" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+
+        <!-- 葉の密度 -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">葉の茂り密度 (Foliage Density)</span>
+            <span id="val-density" class="font-mono font-semibold text-emerald-400">1.00</span>
+          </div>
+          <input id="param-density" type="range" min="0.4" max="1.6" step="0.1" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+
+        <!-- 葉の色合い・季節 -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-300 font-medium">葉の色調・季節 (Foliage Season)</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-season="summer" class="season-btn py-1.5 px-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold transition">深緑 (夏)</button>
+            <button type="button" data-season="spring" class="season-btn py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition">新緑 (春)</button>
+            <button type="button" data-season="autumn" class="season-btn py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition">黄葉 (秋)</button>
+            <button type="button" data-season="redautumn" class="season-btn py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition">紅葉 (晩秋)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 3Dモデル保存 (GLB / Draco / OBJ) -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+          3. 3Dモデル書き出し (GLB / Draco / OBJ)
+        </h2>
+
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          樹皮の凹凸・陰影テクスチャおよび透過葉クラスターを結合し、Blender・Unity・Unreal Engine等でそのまま使えるスケール(<span class="font-mono text-slate-300">1unit = 1m</span>)で出力します。
+        </p>
+
+        <div>
+          <label for="export-filename" class="block text-xs font-medium text-slate-400 mb-1">保存ファイル名</label>
+          <input id="export-filename" type="text" value="majestic_broadleaf_tree" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-export-glb" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-sm shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>.GLB で保存</span>
+          </button>
+
+          <button id="btn-export-obj" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>.OBJ で保存</span>
+          </button>
+        </div>
+
+        <button id="btn-export-draco" class="w-full py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white font-semibold text-sm shadow-lg shadow-amber-950/50 transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+          <span>.GLB (Draco圧縮) で保存</span>
+        </button>
+      </section>
+
+    </aside>
+  </div>
+
+  <!-- トースト通知コンテナ -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    // ==========================================
+    // 決定論的疑似乱数 (Mulberry32)
+    // ==========================================
+    function createRNG(seed) {
+      let a = seed >>> 0;
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // ==========================================
+    // アプリケーション状態
+    // ==========================================
+    const state = {
+      seed: 4821,
+      height: 12.0,
+      spread: 1.15,
+      trunkThickness: 1.05,
+      density: 1.0,
+      season: 'summer', // 'summer' | 'spring' | 'autumn' | 'redautumn'
+      wireframe: false,
+      outdoorBg: true,
+      treeGroup: null,
+      barkMaterial: null,
+      leafMaterial: null
+    };
+
+    const SEASON_PALETTES = {
+      summer: {
+        base: [0.22, 0.38, 0.14],
+        highlight: [0.38, 0.56, 0.20],
+        shadow: [0.09, 0.19, 0.06],
+        leafMain: '#386322',
+        leafTip: '#568c32',
+        leafVein: '#6fa344'
+      },
+      spring: {
+        base: [0.34, 0.54, 0.18],
+        highlight: [0.54, 0.72, 0.26],
+        shadow: [0.16, 0.30, 0.09],
+        leafMain: '#52872b',
+        leafTip: '#7db543',
+        leafVein: '#96cc58'
+      },
+      autumn: {
+        base: [0.68, 0.48, 0.12],
+        highlight: [0.88, 0.68, 0.18],
+        shadow: [0.34, 0.21, 0.05],
+        leafMain: '#a6741c',
+        leafTip: '#d9a12b',
+        leafVein: '#e8b948'
+      },
+      redautumn: {
+        base: [0.58, 0.20, 0.10],
+        highlight: [0.80, 0.34, 0.14],
+        shadow: [0.28, 0.08, 0.04],
+        leafMain: '#8f2d16',
+        leafTip: '#c44923',
+        leafVein: '#d9653b'
+      }
+    };
+
+    // ==========================================
+    // トースト通知
+    // ==========================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-800 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-600/70 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-600/70 text-rose-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ==========================================
+    // プロシージャル高精細テクスチャ生成 (樹皮 & 複葉クラスター)
+    // ==========================================
+    function createBarkTextures() {
+      const width = 512;
+      const height = 512;
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = width;
+      colorCanvas.height = height;
+      const cCtx = colorCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = width;
+      bumpCanvas.height = height;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      // ベース樹皮色（深い茶褐色）
+      cCtx.fillStyle = '#4a3828';
+      cCtx.fillRect(0, 0, width, height);
+
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, width, height);
+
+      const rng = createRNG(10101);
+
+      // 縦方向の深い樹皮の裂け目・溝（オーク/クリの幹特有の縦筋）
+      for (let i = 0; i < 420; i++) {
+        const x = rng() * width;
+        const y = rng() * height;
+        const len = 60 + rng() * 180;
+        const w = 1.5 + rng() * 5.5;
+        const isDark = rng() > 0.38;
+
+        // シームレスになるよう上下ラップ描画
+        for (const offsetY of [-height, 0, height]) {
+          cCtx.beginPath();
+          cCtx.moveTo(x, y + offsetY);
+          const ctrlX1 = x + (rng() - 0.5) * 14;
+          const ctrlX2 = x + (rng() - 0.5) * 14;
+          cCtx.bezierCurveTo(
+            ctrlX1, y + len * 0.33 + offsetY,
+            ctrlX2, y + len * 0.66 + offsetY,
+            x + (rng() - 0.5) * 8, y + len + offsetY
+          );
+          cCtx.lineWidth = w;
+          cCtx.strokeStyle = isDark
+            ? `rgba(${32 + Math.floor(rng() * 20)}, ${23 + Math.floor(rng() * 15)}, ${15 + Math.floor(rng() * 10)}, 0.45)`
+            : `rgba(${98 + Math.floor(rng() * 30)}, ${78 + Math.floor(rng() * 25)}, ${56 + Math.floor(rng() * 20)}, 0.35)`;
+          cCtx.stroke();
+
+          // バンプマップにも凹凸を描画
+          bCtx.beginPath();
+          bCtx.moveTo(x, y + offsetY);
+          bCtx.bezierCurveTo(
+            ctrlX1, y + len * 0.33 + offsetY,
+            ctrlX2, y + len * 0.66 + offsetY,
+            x + (rng() - 0.5) * 8, y + len + offsetY
+          );
+          bCtx.lineWidth = w;
+          bCtx.strokeStyle = isDark ? 'rgba(20, 20, 20, 0.55)' : 'rgba(235, 235, 235, 0.45)';
+          bCtx.stroke();
+        }
+      }
+
+      // 根元付近の苔・地衣類のニュアンスを微細に追加
+      for (let i = 0; i < 90; i++) {
+        const x = rng() * width;
+        const y = rng() * height;
+        const r = 4 + rng() * 14;
+        cCtx.fillStyle = `rgba(74, 88, 52, ${0.06 + rng() * 0.08})`;
+        cCtx.beginPath();
+        cCtx.arc(x, y, r, 0, Math.PI * 2);
+        cCtx.fill();
+      }
+
+      const colorTex = new THREE.CanvasTexture(colorCanvas);
+      colorTex.wrapS = THREE.RepeatWrapping;
+      colorTex.wrapT = THREE.RepeatWrapping;
+      colorTex.repeat.set(3, 6);
+      colorTex.colorSpace = THREE.SRGBColorSpace;
+
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.wrapS = THREE.RepeatWrapping;
+      bumpTex.wrapT = THREE.RepeatWrapping;
+      bumpTex.repeat.set(3, 6);
+
+      return { colorTex, bumpTex };
+    }
+
+    // 1枚のリアルな鋸歯状の葉（クリ・ナラ・トチノキ風の複葉パーツ）を描画
+    function drawSingleLeaf(ctx, x, y, length, width, angle, mainColor, tipColor, veinColor) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // 葉身のグラデーション
+      const grad = ctx.createLinearGradient(0, 0, 0, -length);
+      grad.addColorStop(0, mainColor);
+      grad.addColorStop(0.75, tipColor);
+      grad.addColorStop(1, tipColor);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+
+      // 鋸歯（ギザギザ）のある輪郭
+      const steps = 8;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const profile = Math.sin(t * Math.PI) * (1 - t * 0.15);
+        const w = width * profile;
+        const py = -length * t;
+        ctx.lineTo(w, py + length * 0.03);
+        ctx.lineTo(w * 0.82, py);
+      }
+      ctx.lineTo(0, -length * 1.04); // 葉先
+      for (let i = steps; i >= 1; i--) {
+        const t = i / steps;
+        const profile = Math.sin(t * Math.PI) * (1 - t * 0.15);
+        const w = width * profile;
+        const py = -length * t;
+        ctx.lineTo(-w * 0.82, py);
+        ctx.lineTo(-w, py + length * 0.03);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // 葉脈（主脈と側脈）
+      ctx.strokeStyle = veinColor;
+      ctx.lineWidth = Math.max(1.2, width * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -length * 0.94);
+      ctx.stroke();
+
+      ctx.lineWidth = Math.max(0.8, width * 0.035);
+      for (let i = 1; i <= 6; i++) {
+        const t = i / 7;
+        const py = -length * t;
+        const vw = width * Math.sin(t * Math.PI) * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(0, py);
+        ctx.lineTo(vw, py - length * 0.07);
+        ctx.moveTo(0, py);
+        ctx.lineTo(-vw, py - length * 0.07);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // 複数の葉が放射状に集まった「葉の房（クラスター）」透過テクスチャを生成
+    function createFoliageClusterTexture(seasonKey) {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      const palette = SEASON_PALETTES[seasonKey] || SEASON_PALETTES.summer;
+      const rng = createRNG(7777);
+
+      // 小枝（葉柄）を中央から放射状に描く
+      ctx.strokeStyle = '#4f3d28';
+      ctx.lineCap = 'round';
+
+      const twigs = [
+        { cx: 256, cy: 290, angle: -0.45, len: 130 },
+        { cx: 256, cy: 290, angle: 0.45, len: 130 },
+        { cx: 256, cy: 270, angle: 0.0, len: 150 },
+        { cx: 256, cy: 310, angle: -1.05, len: 110 },
+        { cx: 256, cy: 310, angle: 1.05, len: 110 }
+      ];
+
+      // 奥側の暗い葉を先に描画して立体感を出す
+      for (const twig of twigs) {
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(twig.cx, twig.cy);
+        const endX = twig.cx + Math.sin(twig.angle) * twig.len;
+        const endY = twig.cy - Math.cos(twig.angle) * twig.len;
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        // 枝の左右および先端に複葉を配置
+        const leafCount = 7;
+        for (let i = 0; i < leafCount; i++) {
+          const frac = 0.25 + (i / (leafCount - 1)) * 0.75;
+          const bx = twig.cx + Math.sin(twig.angle) * (twig.len * frac);
+          const by = twig.cy - Math.cos(twig.angle) * (twig.len * frac);
+          const side = i === leafCount - 1 ? 0 : (i % 2 === 0 ? -1 : 1);
+          const spreadAngle = twig.angle + side * (0.55 + rng() * 0.25) + (rng() - 0.5) * 0.15;
+          const leafLen = 78 + rng() * 34;
+          const leafWid = 24 + rng() * 9;
+
+          drawSingleLeaf(
+            ctx,
+            bx,
+            by,
+            leafLen,
+            leafWid,
+            spreadAngle,
+            palette.leafMain,
+            palette.leafTip,
+            palette.leafVein
+          );
+        }
+      }
+
+      // 手前中央にもう一房重ねてボリュームを充実させる
+      for (let k = 0; k < 9; k++) {
+        const ang = (k / 9) * Math.PI * 2 + rng() * 0.3;
+        const dist = 15 + rng() * 35;
+        const lx = 256 + Math.cos(ang) * dist;
+        const ly = 265 + Math.sin(ang) * dist;
+        drawSingleLeaf(
+          ctx,
+          lx,
+          ly,
+          75 + rng() * 30,
+          23 + rng() * 8,
+          ang + Math.PI * 0.5,
+          palette.leafMain,
+          palette.leafTip,
+          palette.leafVein
+        );
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // ==========================================
+    // 枝・幹チューブジオメトリ生成（根張りフレア＆頂点カラーAO対応）
+    // ==========================================
+    function createBranchSegmentGeometry(points, radii, radialSegments, rootFlare = false) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const tubularSegments = Math.max(8, points.length * 5);
+      const frames = curve.computeFrenetFrames(tubularSegments, false);
+
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      const colors = [];
+      const indices = [];
+
+      const vertex = new THREE.Vector3();
+      const normal = new THREE.Vector3();
+
+      for (let i = 0; i <= tubularSegments; i++) {
+        const u = i / tubularSegments;
+        const P = curve.getPointAt(u);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+
+        // 半径を線形補間
+        const rFloat = u * (radii.length - 1);
+        const rIdx = Math.floor(rFloat);
+        const rFrac = rFloat - rIdx;
+        const r0 = radii[Math.min(rIdx, radii.length - 1)];
+        const r1 = radii[Math.min(rIdx + 1, radii.length - 1)];
+        const baseRadius = r0 * (1 - rFrac) + r1 * rFrac;
+
+        for (let j = 0; j <= radialSegments; j++) {
+          const v = j / radialSegments;
+          const theta = v * Math.PI * 2;
+          const sin = Math.sin(theta);
+          const cos = -Math.cos(theta);
+
+          // 根張り（Buttress Root）のうねり計算：画像のような地面に向かって広がる5本の板根
+          let radius = baseRadius;
+          let aoShade = 1.0;
+
+          if (rootFlare && u < 0.38) {
+            const flareFactor = Math.pow(1 - u / 0.38, 2.2);
+            const lobe =
+              Math.sin(theta * 5 + 0.4) * 0.5 +
+              Math.sin(theta * 3 - 1.1) * 0.35 +
+              Math.cos(theta * 8) * 0.15;
+            radius *= 1 + flareFactor * (0.68 + lobe * 0.45);
+            // 根の谷間を暗くして立体感を強調
+            aoShade = 0.72 + 0.28 * (0.5 + 0.5 * lobe);
+          }
+
+          normal.x = cos * N.x + sin * B.x;
+          normal.y = cos * N.y + sin * B.y;
+          normal.z = cos * N.z + sin * B.z;
+          normal.normalize();
+
+          vertex.x = P.x + radius * normal.x;
+          vertex.y = P.y + radius * normal.y;
+          vertex.z = P.z + radius * normal.z;
+
+          positions.push(vertex.x, vertex.y, vertex.z);
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(v, u * 3.5);
+
+          // 樹冠内部（高い位置や枝分かれ付近）の陰影グラデーション
+          const heightAO = THREE.MathUtils.clamp(0.75 + u * 0.25, 0.7, 1.0);
+          const shade = aoShade * heightAO;
+          colors.push(shade, shade * 0.98, shade * 0.95);
+        }
+      }
+
+      for (let j = 1; j <= tubularSegments; j++) {
+        for (let i = 1; i <= radialSegments; i++) {
+          const a = (radialSegments + 1) * (j - 1) + (i - 1);
+          const b = (radialSegments + 1) * j + (i - 1);
+          const c = (radialSegments + 1) * j + i;
+          const d = (radialSegments + 1) * (j - 1) + i;
+
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // 立体的に交差した3枚のカードで構成される葉クラスター（どの角度からもスカスカに見えない）
+    function createLeafSprigGeometry(size, vertexColor) {
+      const planes = [];
+      const angles = [
+        new THREE.Euler(0.25, 0, 0),
+        new THREE.Euler(-0.35, Math.PI * 0.38, 0.2),
+        new THREE.Euler(0.15, -Math.PI * 0.36, -0.25)
+      ];
+
+      for (const euler of angles) {
+        const p = new THREE.PlaneGeometry(size, size, 2, 2);
+        // 葉の房に自然な丸み（ドーム状の反り）をつける
+        const pos = p.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const py = pos.getY(i);
+          const distSq = (px * px + py * py) / (size * size * 0.5);
+          pos.setZ(i, -distSq * size * 0.18);
+        }
+        p.computeVertexNormals();
+        p.rotateX(euler.x);
+        p.rotateY(euler.y);
+        p.rotateZ(euler.z);
+
+        // 頂点カラーを設定（外側は明るく、内側はAOで深く）
+        const count = pos.count;
+        const colArr = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          colArr[i * 3] = vertexColor.r;
+          colArr[i * 3 + 1] = vertexColor.g;
+          colArr[i * 3 + 2] = vertexColor.b;
+        }
+        p.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+        planes.push(p);
+      }
+
+      return mergeGeometries(planes, false);
+    }
+
+    // ==========================================
+    // 広葉樹プロシージャル生成メインアルゴリズム
+    // ==========================================
+    function buildProceduralTree() {
+      const rng = createRNG(state.seed);
+      const H = state.height;
+      const spread = state.spread;
+      const trunkMul = state.trunkThickness;
+      const densityMul = state.density;
+      const palette = SEASON_PALETTES[state.season] || SEASON_PALETTES.summer;
+
+      const branchGeometries = [];
+      const foliageAnchors = []; // 葉クラスターを配置する座標と法線方向
+
+      // 1. 主幹 (Main Trunk): y = 0 から全体の約 34% の高さで大きな主枝に分岐
+      const trunkTopY = H * 0.34;
+      const baseRadius = H * 0.052 * trunkMul;
+      const topTrunkRadius = baseRadius * 0.58;
+
+      const trunkPoints = [
+        new THREE.Vector3(0, -0.05, 0),
+        new THREE.Vector3((rng() - 0.5) * 0.12 * H * 0.05, trunkTopY * 0.35, (rng() - 0.5) * 0.12 * H * 0.05),
+        new THREE.Vector3((rng() - 0.5) * 0.18 * H * 0.05, trunkTopY * 0.72, (rng() - 0.5) * 0.18 * H * 0.05),
+        new THREE.Vector3(0, trunkTopY, 0)
+      ];
+      const trunkRadii = [baseRadius * 1.15, baseRadius * 0.78, baseRadius * 0.65, topTrunkRadius];
+      branchGeometries.push(createBranchSegmentGeometry(trunkPoints, trunkRadii, 16, true));
+
+      // 地面を這う露出根 (Surface Roots) を5〜6本追加して参考画像のような力強い根張りを再現
+      const rootCount = 6;
+      for (let r = 0; r < rootCount; r++) {
+        const rAngle = (r / rootCount) * Math.PI * 2 + (rng() - 0.5) * 0.35;
+        const rootLen = baseRadius * (2.4 + rng() * 1.2);
+        const dirX = Math.cos(rAngle);
+        const dirZ = Math.sin(rAngle);
+
+        const rPts = [
+          new THREE.Vector3(dirX * baseRadius * 0.45, H * 0.065, dirZ * baseRadius * 0.45),
+          new THREE.Vector3(dirX * rootLen * 0.55, H * 0.015, dirZ * rootLen * 0.55),
+          new THREE.Vector3(dirX * rootLen, -0.03, dirZ * rootLen)
+        ];
+        const rRad = [baseRadius * 0.42, baseRadius * 0.22, baseRadius * 0.05];
+        branchGeometries.push(createBranchSegmentGeometry(rPts, rRad, 8, false));
+      }
+
+      // 再帰的枝分かれ生成関数
+      function growBranch(startPos, dir, length, startRadius, depth, maxDepth) {
+        const endRadius = startRadius * (depth === maxDepth ? 0.22 : 0.58);
+        const mid1 = startPos.clone().addScaledVector(dir, length * 0.35);
+        const mid2 = startPos.clone().addScaledVector(dir, length * 0.72);
+
+        // 自然なうねりと重力・光屈性のカーブ
+        mid1.x += (rng() - 0.5) * length * 0.16;
+        mid1.z += (rng() - 0.5) * length * 0.16;
+        mid1.y += length * 0.04;
+
+        mid2.x += (rng() - 0.5) * length * 0.18;
+        mid2.z += (rng() - 0.5) * length * 0.18;
+        mid2.y += length * 0.06;
+
+        const endPos = startPos.clone().addScaledVector(dir, length);
+        endPos.y += length * 0.05;
+
+        const radialSegs = depth === 1 ? 11 : depth === 2 ? 8 : 6;
+        branchGeometries.push(
+          createBranchSegmentGeometry(
+            [startPos, mid1, mid2, endPos],
+            [startRadius, startRadius * 0.82, startRadius * 0.68, endRadius],
+            radialSegs,
+            false
+          )
+        );
+
+        // 末端の枝・小枝に葉クラスターのアンカーを登録
+        if (depth >= maxDepth - 1) {
+          const clusterCountOnTip = depth === maxDepth ? 4 : 2;
+          for (let c = 0; c < clusterCountOnTip; c++) {
+            const t = 0.55 + (c / clusterCountOnTip) * 0.45;
+            const anchorPos = new THREE.Vector3().lerpVectors(mid1, endPos, t);
+            anchorPos.x += (rng() - 0.5) * length * 0.45;
+            anchorPos.y += (rng() - 0.35) * length * 0.35;
+            anchorPos.z += (rng() - 0.5) * length * 0.45;
+            foliageAnchors.push(anchorPos);
+          }
+        }
+
+        if (depth >= maxDepth) return;
+
+        // 子枝の分岐数と角度
+        const childCount = depth === 1 ? 3 : 3;
+        for (let i = 0; i < childCount; i++) {
+          const spawnT = i === 0 ? 0.62 : i === 1 ? 0.84 : 1.0;
+          const spawnPos = new THREE.Vector3().lerpVectors(mid1, endPos, spawnT);
+
+          // 水平方向に大きく広がりつつ、ドーム状の樹冠を形成するベクトル計算
+          const spreadAngle = ((i - (childCount - 1) / 2) * 0.85) + (rng() - 0.5) * 0.45;
+          const upAxis = new THREE.Vector3(0, 1, 0);
+          const sideAxis = new THREE.Vector3().crossVectors(dir, upAxis).normalize();
+          if (sideAxis.lengthSq() < 0.001) sideAxis.set(1, 0, 0);
+
+          const childDir = dir
+            .clone()
+            .applyAxisAngle(upAxis, spreadAngle)
+            .applyAxisAngle(sideAxis, (rng() - 0.35) * 0.45)
+            .normalize();
+
+          // 高くなりすぎず横へ広がるプロポーション調整
+          childDir.y = THREE.MathUtils.clamp(childDir.y * 0.85 + 0.14, 0.08, 0.78);
+          childDir.normalize();
+
+          const childLen = length * (0.68 + rng() * 0.18);
+          const childRadius = startRadius * (0.56 + rng() * 0.08);
+          growBranch(spawnPos, childDir, childLen, childRadius, depth + 1, maxDepth);
+        }
+      }
+
+      // 2. 主枝 (Primary Limbs): 参考画像のように左右・前後へ大きく開く5〜6本の大枝 + 中央上部の幹延長
+      const primaryCount = 6;
+      for (let p = 0; p < primaryCount; p++) {
+        const azimuth = (p / primaryCount) * Math.PI * 2 + (rng() - 0.5) * 0.3;
+        // 下段の枝ほど水平に近く大きく広がり、上段は斜め上へ伸びる
+        const isLowerLimb = p % 2 === 0;
+        const elevation = isLowerLimb ? (0.36 + rng() * 0.14) : (0.62 + rng() * 0.18);
+
+        const dir = new THREE.Vector3(
+          Math.cos(azimuth) * Math.cos(elevation) * spread,
+          Math.sin(elevation),
+          Math.sin(azimuth) * Math.cos(elevation) * spread
+        ).normalize();
+
+        const startY = trunkTopY * (isLowerLimb ? (0.78 + rng() * 0.14) : 0.96);
+        const startPos = new THREE.Vector3(0, startY, 0);
+        const limbLength = H * (0.33 + rng() * 0.08) * (isLowerLimb ? spread * 0.95 : 0.85);
+        const limbRadius = topTrunkRadius * (isLowerLimb ? 0.62 : 0.54);
+
+        growBranch(startPos, dir, limbLength, limbRadius, 1, 3);
+      }
+
+      // 中央の樹冠トップを支える中心幹の延長
+      const crownCenterDir = new THREE.Vector3((rng() - 0.5) * 0.15, 1, (rng() - 0.5) * 0.15).normalize();
+      growBranch(new THREE.Vector3(0, trunkTopY * 0.95, 0), crownCenterDir, H * 0.28, topTrunkRadius * 0.56, 1, 3);
+
+      // 全枝ジオメトリを1つに結合（ドローコール削減＆OBJ/GLB出力最適化）
+      const mergedBranchesGeo = mergeGeometries(branchGeometries, false);
+      branchGeometries.forEach((g) => g.dispose());
+
+      // 3. 葉のドーム状キャノピー生成
+      // 葉アンカー周辺にボリュームのあるサブクラスターを発生させ、画像のような濃密な雲状の樹冠を作る
+      const canopyCenter = new THREE.Vector3(0, H * 0.64, 0);
+      const canopyRadiusX = H * 0.52 * spread;
+      const canopyRadiusY = H * 0.34;
+
+      const leafGeometries = [];
+      const subClustersPerAnchor = Math.max(2, Math.round(4 * densityMul));
+      const baseSprigSize = H * 0.135;
+
+      const cShadow = new THREE.Color(...palette.shadow);
+      const cBase = new THREE.Color(...palette.base);
+      const cHighlight = new THREE.Color(...palette.highlight);
+
+      for (const anchor of foliageAnchors) {
+        for (let s = 0; s < subClustersPerAnchor; s++) {
+          const offset = new THREE.Vector3(
+            (rng() - 0.5) * baseSprigSize * 1.65,
+            (rng() - 0.45) * baseSprigSize * 1.25,
+            (rng() - 0.5) * baseSprigSize * 1.65
+          );
+          const pos = anchor.clone().add(offset);
+
+          // 樹冠中心からの相対距離と高さでアンビエントオクルージョン（内部の暗さ・外側の明るさ）を計算
+          const normDist = Math.sqrt(
+            Math.pow((pos.x - canopyCenter.x) / canopyRadiusX, 2) +
+            Math.pow((pos.y - canopyCenter.y) / canopyRadiusY, 2) +
+            Math.pow((pos.z - canopyCenter.z) / canopyRadiusX, 2)
+          );
+          const sunExposure = THREE.MathUtils.clamp(
+            normDist * 0.65 + ((pos.y - H * 0.35) / (H * 0.65)) * 0.45 + (rng() - 0.5) * 0.18,
+            0,
+            1
+          );
+
+          const leafColor = new THREE.Color();
+          if (sunExposure < 0.45) {
+            leafColor.lerpColors(cShadow, cBase, sunExposure / 0.45);
+          } else {
+            leafColor.lerpColors(cBase, cHighlight, (sunExposure - 0.45) / 0.55);
+          }
+
+          const sprigSize = baseSprigSize * (0.82 + rng() * 0.42);
+          const sprigGeo = createLeafSprigGeometry(sprigSize, leafColor);
+
+          // ランダム回転して自然な茂みにする
+          sprigGeo.rotateX((rng() - 0.5) * Math.PI * 0.8);
+          sprigGeo.rotateY(rng() * Math.PI * 2);
+          sprigGeo.rotateZ((rng() - 0.5) * Math.PI * 0.8);
+          sprigGeo.translate(pos.x, pos.y, pos.z);
+
+          leafGeometries.push(sprigGeo);
+        }
+      }
+
+      const mergedLeavesGeo = mergeGeometries(leafGeometries, false);
+      leafGeometries.forEach((g) => g.dispose());
+
+      // 4. マテリアルとメッシュの構築
+      if (!state.barkMaterial) {
+        const { colorTex, bumpTex } = createBarkTextures();
+        state.barkMaterial = new THREE.MeshStandardMaterial({
+          map: colorTex,
+          bumpMap: bumpTex,
+          bumpScale: 0.045,
+          roughness: 0.92,
+          metalness: 0.02,
+          vertexColors: true
+        });
+      }
+
+      // 季節ごとの葉テクスチャを更新
+      if (state.leafMaterial && state.leafMaterial.map) {
+        state.leafMaterial.map.dispose();
+      }
+      const leafTex = createFoliageClusterTexture(state.season);
+      state.leafMaterial = new THREE.MeshStandardMaterial({
+        map: leafTex,
+        alphaTest: 0.38,
+        side: THREE.DoubleSide,
+        roughness: 0.72,
+        metalness: 0.02,
+        vertexColors: true
+      });
+
+      state.barkMaterial.wireframe = state.wireframe;
+      state.leafMaterial.wireframe = state.wireframe;
+
+      const trunkMesh = new THREE.Mesh(mergedBranchesGeo, state.barkMaterial);
+      trunkMesh.name = 'Tree_Trunk_And_Branches';
+      trunkMesh.castShadow = true;
+      trunkMesh.receiveShadow = true;
+
+      const foliageMesh = new THREE.Mesh(mergedLeavesGeo, state.leafMaterial);
+      foliageMesh.name = 'Tree_Foliage_Canopy';
+      foliageMesh.castShadow = true;
+      foliageMesh.receiveShadow = true;
+
+      const treeGroup = new THREE.Group();
+      treeGroup.name = 'Broadleaf_Tree';
+      treeGroup.add(trunkMesh);
+      treeGroup.add(foliageMesh);
+
+      return treeGroup;
+    }
+
+    // ==========================================
+    // Three.js シーン & 環境ライティング構築
+    // ==========================================
+    const viewportContainer = document.getElementById('viewport-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      40,
+      viewportContainer.clientWidth / viewportContainer.clientHeight,
+      0.1,
+      500
+    );
+    camera.position.set(0, 7.2, 22.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewportContainer.clientWidth, viewportContainer.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewportContainer.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 5.8, 0);
+    controls.maxPolarAngle = Math.PI * 0.495;
+
+    // 太陽光＆環境光（参考画像の晴天の草原ライティングを再現）
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x5c6b3c, 0.95);
+    hemiLight.position.set(0, 40, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.1);
+    sunLight.position.set(16, 28, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 75;
+    const d = 18;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.55);
+    fillLight.position.set(-15, 10, -12);
+    scene.add(fillLight);
+
+    // 草原グラウンド（エクスポート対象外・プレビュー用）
+    function createMeadowGround() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#6e8243';
+      ctx.fillRect(0, 0, 512, 512);
+      const rng = createRNG(909);
+      for (let i = 0; i < 6000; i++) {
+        const x = rng() * 512;
+        const y = rng() * 512;
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(132, 152, 78, 0.35)' : 'rgba(82, 102, 46, 0.35)';
+        ctx.fillRect(x, y, 2, 5);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(24, 24);
+      tex.colorSpace = THREE.SRGBColorSpace;
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(90, 48),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0.0 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      return ground;
+    }
+
+    const meadowGround = createMeadowGround();
+    scene.add(meadowGround);
+
+    const studioGrid = new THREE.GridHelper(30, 30, 0x475569, 0x1e293b);
+    studioGrid.visible = false;
+    scene.add(studioGrid);
+
+    function applyEnvironmentTheme() {
+      if (state.outdoorBg) {
+        scene.background = new THREE.Color(0xc8dff2);
+        scene.fog = new THREE.FogExp2(0xd5e6f5, 0.011);
+        meadowGround.visible = true;
+        studioGrid.visible = false;
+      } else {
+        scene.background = new THREE.Color(0x0f172a);
+        scene.fog = null;
+        meadowGround.visible = false;
+        studioGrid.visible = true;
+      }
+    }
+    applyEnvironmentTheme();
+
+    // ==========================================
+    // 樹木再生成＆統計更新
+    // ==========================================
+    function regenerateTree(fitCam = false) {
+      const loadingEl = document.getElementById('loading-overlay');
+      loadingEl.classList.remove('hidden');
+
+      setTimeout(() => {
+        try {
+          if (state.treeGroup) {
+            scene.remove(state.treeGroup);
+            state.treeGroup.traverse((obj) => {
+              if (obj.isMesh && obj.geometry) obj.geometry.dispose();
+            });
+          }
+
+          const newTree = buildProceduralTree();
+          state.treeGroup = newTree;
+          scene.add(newTree);
+
+          // 寸法とポリゴン数の計測
+          newTree.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(newTree);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+
+          let triCount = 0;
+          newTree.traverse((obj) => {
+            if (obj.isMesh && obj.geometry) {
+              const idx = obj.geometry.index;
+              triCount += idx ? idx.count / 3 : obj.geometry.attributes.position.count / 3;
+            }
+          });
+
+          document.getElementById('hud-dimensions').textContent =
+            `幅: ${size.x.toFixed(1)}m × 高: ${size.y.toFixed(1)}m × 奥行: ${size.z.toFixed(1)}m`;
+          document.getElementById('hud-polycount').textContent =
+            `三角形: ${Math.round(triCount).toLocaleString()}`;
+
+          if (fitCam) {
+            fitCameraToTree(box);
+          }
+        } finally {
+          loadingEl.classList.add('hidden');
+        }
+      }, 20);
+    }
+
+    function fitCameraToTree(box) {
+      if (!box) {
+        if (!state.treeGroup) return;
+        box = new THREE.Box3().setFromObject(state.treeGroup);
+      }
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+
+      const maxDim = Math.max(size.x, size.y);
+      const fov = camera.fov * (Math.PI / 180);
+      const dist = (maxDim / 2 / Math.tan(fov / 2)) * 1.42;
+
+      controls.target.set(0, center.y * 0.96, 0);
+      camera.position.set(0, center.y * 0.98, dist);
+      controls.update();
+    }
+
+    // ==========================================
+    // UI イベントバインディング
+    // ==========================================
+    const inputSeed = document.getElementById('input-seed');
+    inputSeed.addEventListener('change', () => {
+      state.seed = Math.max(1, parseInt(inputSeed.value, 10) || 1);
+      regenerateTree(false);
+    });
+
+    document.getElementById('btn-random-seed').addEventListener('click', () => {
+      state.seed = Math.floor(1000 + Math.random() * 90000);
+      inputSeed.value = state.seed;
+      regenerateTree(false);
+      showToast(`新しい樹形 (シード #${state.seed}) を生成しました`, 'success');
+    });
+
+    // スライダー連動
+    function bindSlider(id, valId, stateKey, unitSuffix = '', fitCam = false) {
+      const slider = document.getElementById(id);
+      const label = document.getElementById(valId);
+      slider.addEventListener('input', () => {
+        const v = parseFloat(slider.value);
+        state[stateKey] = v;
+        label.textContent = `${v.toFixed(unitSuffix === ' m' ? 1 : 2)}${unitSuffix}`;
+      });
+      slider.addEventListener('change', () => {
+        regenerateTree(fitCam);
+      });
+    }
+
+    bindSlider('param-height', 'val-height', 'height', ' m', true);
+    bindSlider('param-spread', 'val-spread', 'spread', '', false);
+    bindSlider('param-trunk', 'val-trunk', 'trunkThickness', '', false);
+    bindSlider('param-density', 'val-density', 'density', '', false);
+
+    // 季節カラー切替
+    document.querySelectorAll('.season-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.season = btn.dataset.season;
+        document.querySelectorAll('.season-btn').forEach((b) => {
+          b.className = 'season-btn py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition';
+        });
+        btn.className = 'season-btn py-1.5 px-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold transition';
+        regenerateTree(false);
+      });
+    });
+
+    // パラメータ初期化
+    document.getElementById('btn-reset-params').addEventListener('click', () => {
+      state.height = 12.0;
+      state.spread = 1.15;
+      state.trunkThickness = 1.05;
+      state.density = 1.0;
+      state.season = 'summer';
+
+      document.getElementById('param-height').value = 12.0;
+      document.getElementById('val-height').textContent = '12.0 m';
+      document.getElementById('param-spread').value = 1.15;
+      document.getElementById('val-spread').textContent = '1.15';
+      document.getElementById('param-trunk').value = 1.05;
+      document.getElementById('val-trunk').textContent = '1.05';
+      document.getElementById('param-density').value = 1.0;
+      document.getElementById('val-density').textContent = '1.00';
+
+      document.querySelectorAll('.season-btn').forEach((b) => {
+        b.className = b.dataset.season === 'summer'
+          ? 'season-btn py-1.5 px-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold transition'
+          : 'season-btn py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition';
+      });
+
+      regenerateTree(true);
+      showToast('パラメータを初期状態に戻しました', 'info');
+    });
+
+    // 背景・ワイヤー・カメラリセットボタン
+    document.getElementById('btn-toggle-bg').addEventListener('click', () => {
+      state.outdoorBg = !state.outdoorBg;
+      applyEnvironmentTheme();
+    });
+
+    document.getElementById('btn-toggle-wireframe').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.currentTarget.classList.toggle('bg-emerald-600/30', state.wireframe);
+      e.currentTarget.classList.toggle('text-emerald-200', state.wireframe);
+      if (state.barkMaterial) state.barkMaterial.wireframe = state.wireframe;
+      if (state.leafMaterial) state.leafMaterial.wireframe = state.wireframe;
+    });
+
+    document.getElementById('btn-reset-camera').addEventListener('click', () => {
+      fitCameraToTree();
+    });
+
+    // ==========================================
+    // .GLB / .OBJ エクスポート処理
+    // ==========================================
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    document.getElementById('btn-export-glb').addEventListener('click', () => {
+      if (!state.treeGroup) return;
+      const baseName = (document.getElementById('export-filename').value || 'broadleaf_tree').trim().replace(/\.glb$/i, '');
+
+      // エクスポート時はワイヤーフレームを一時解除したクローンを出力
+      const exportClone = state.treeGroup.clone(true);
+      exportClone.traverse((child) => {
+        if (child.isMesh && child.material) {
+          child.material = child.material.clone();
+          child.material.wireframe = false;
+        }
+      });
+
+      showToast('テクスチャ内蔵 .GLB ファイルを生成中...', 'info');
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        exportClone,
+        (result) => {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          triggerDownload(blob, `${baseName}.glb`);
+          showToast(`「${baseName}.glb」を保存しました！`, 'success');
+        },
+        (err) => {
+          console.error(err);
+          showToast('GLBの出力中にエラーが発生しました。', 'error');
+        },
+        { binary: true }
+      );
+    });
+
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      if (!state.treeGroup) return;
+      const baseName = (document.getElementById('export-filename').value || 'broadleaf_tree').trim().replace(/\.obj$/i, '');
+
+      showToast('.OBJ ファイルを生成中...', 'info');
+      try {
+        const exporter = new OBJExporter();
+        const objData = exporter.parse(state.treeGroup);
+        const blob = new Blob([objData], { type: 'text/plain;charset=utf-8' });
+        triggerDownload(blob, `${baseName}.obj`);
+        showToast(`「${baseName}.obj」を保存しました！`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('OBJの出力中にエラーが発生しました。', 'error');
+      }
+    });
+
+    let dracoIoPromise = null;
+    async function getDracoWebIO() {
+      if (!dracoIoPromise) {
+        dracoIoPromise = (async () => {
+          if (typeof window.DracoEncoderModule !== 'function') {
+            throw new Error('DracoEncoderModule が読み込まれていません');
+          }
+          const [{ WebIO }, { KHRDracoMeshCompression }, encoderModule] = await Promise.all([
+            import('https://esm.run/@gltf-transform/core'),
+            import('https://esm.run/@gltf-transform/extensions'),
+            Promise.resolve(window.DracoEncoderModule())
+          ]);
+          const io = new WebIO()
+            .registerExtensions([KHRDracoMeshCompression])
+            .registerDependencies({ 'draco3d.encoder': encoderModule });
+          return { io, KHRDracoMeshCompression };
+        })();
+      }
+      return dracoIoPromise;
+    }
+
+    document.getElementById('btn-export-draco').addEventListener('click', () => {
+      if (!state.treeGroup) return;
+      const baseName = (document.getElementById('export-filename').value || 'broadleaf_tree').trim().replace(/\.(glb|gltf)$/i, '');
+
+      const exportClone = state.treeGroup.clone(true);
+      exportClone.traverse((child) => {
+        if (child.isMesh && child.material) {
+          child.material = child.material.clone();
+          child.material.wireframe = false;
+        }
+      });
+
+      showToast('Draco圧縮 .GLB を生成中...', 'info');
+      new GLTFExporter().parse(
+        exportClone,
+        async (result) => {
+          try {
+            const { io, KHRDracoMeshCompression } = await getDracoWebIO();
+            const doc = await io.readBinary(new Uint8Array(result));
+            doc.createExtension(KHRDracoMeshCompression)
+              .setRequired(true)
+              .setEncoderOptions({
+                method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER,
+                encodeSpeed: 5,
+                decodeSpeed: 5
+              });
+            const dracoGlb = await io.writeBinary(doc);
+            const origKb = (result.byteLength / 1024).toFixed(0);
+            const compKb = (dracoGlb.byteLength / 1024).toFixed(0);
+            triggerDownload(new Blob([dracoGlb], { type: 'model/gltf-binary' }), `${baseName}_draco.glb`);
+            showToast(`「${baseName}_draco.glb」を保存しました！（${origKb}KB → ${compKb}KB）`, 'success');
+          } catch (err) {
+            console.error(err);
+            dracoIoPromise = null;
+            showToast('Draco圧縮の生成中にエラーが発生しました。', 'error');
+          }
+        },
+        (err) => {
+          console.error(err);
+          showToast('GLBの出力中にエラーが発生しました。', 'error');
+        },
+        { binary: true }
+      );
+    });
+
+    // ==========================================
+    // リサイズ＆アニメーションループ
+    // ==========================================
+    window.addEventListener('resize', () => {
+      const w = viewportContainer.clientWidth;
+      const h = viewportContainer.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      regenerateTree(true);
+      animate();
+    });
+  </script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
+</body>
+</html>
