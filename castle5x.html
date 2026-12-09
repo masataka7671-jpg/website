@@ -2,7 +2,7 @@
 <html lang="ja" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=1280">
   <title>30種類 リアル風お城 3Dジェネレーター（広さ5倍・兵士の部屋5室含む全24部屋）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -259,6 +259,11 @@
             <span>.OBJ で保存</span>
           </button>
         </div>
+
+        <button id="btn-export-draco" class="w-full py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white font-semibold text-sm shadow-lg shadow-amber-950/50 transition flex items-center justify-center gap-2">
+          <svg width="16" height="16" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          <span>.GLB (Draco圧縮) で保存</span>
+        </button>
       </section>
 
 
@@ -274,17 +279,19 @@
 
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold text-slate-300">城内の小物・絨毯・タンスを消す</span>
+            <span class="text-[11px] font-semibold text-slate-300">城内の絨毯・タンス・兵士・置物・小物を消す</span>
             <button id="btn-restore-interior" type="button" class="text-[11px] text-amber-400 hover:text-amber-300 underline">↩️ すべて戻す</button>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
             <button id="btn-toggle-cat-rug" type="button" class="py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">🧶 絨毯: 表示</button>
             <button id="btn-toggle-cat-wardrobe" type="button" class="py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">🗄️ タンス: 表示</button>
-            <button id="btn-toggle-cat-prop" type="button" class="py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">🏺 全小物: 表示</button>
+            <button id="btn-toggle-cat-soldier" type="button" class="py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">🛡️ 兵士: 表示</button>
+            <button id="btn-toggle-cat-ornament" type="button" class="py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">🗿 置物: 表示</button>
+            <button id="btn-toggle-cat-prop" type="button" class="col-span-2 py-1.5 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">🏺 その他小物: 表示</button>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button id="btn-delete-interior-mode" type="button" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-rose-200 transition">🗑️ クリック個別削除: OFF</button>
-            <button id="btn-clear-all-interior" type="button" class="py-1.5 px-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-[11px] font-semibold text-rose-200 transition">🧹 絨毯/タンス/小物 全削除</button>
+            <button id="btn-clear-all-interior" type="button" class="py-1.5 px-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-[11px] font-semibold text-rose-200 transition">🧹 城内オブジェクト全削除</button>
           </div>
         </div>
 
@@ -377,6 +384,7 @@
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
     // ==========================================
@@ -449,7 +457,7 @@
       showCharacter: true,
       worldWalkLimit: 24,
       entryDoorPos: new THREE.Vector3(0, 0, 3.2),
-      hiddenInteriorCats: { rug: false, wardrobe: false, prop: false },
+      hiddenInteriorCats: { rug: false, wardrobe: false, soldier: false, ornament: false, prop: false },
       deletedInteriorIds: new Set(),
       deleteInteriorMode: false,
       buildingGroup: null,
@@ -1339,7 +1347,7 @@
         }
       });
 
-      const addPainting = (x, y, z, rotY, w, h, artCol) => withTag('prop', '絵画', () => {
+      const addPainting = (x, y, z, rotY, w, h, artCol) => withTag('ornament', '絵画', () => {
         const pg = new THREE.Group();
         pg.position.set(x, y, z); pg.rotation.y = rotY;
         RBG(pg, w, h, 0.09, 0, 0, 0, accentMetal, 0.06);
@@ -1356,7 +1364,7 @@
         g.add(tagObj(pg));
       });
 
-      const addArmorStand = (x, y, z, rotY = 0) => withTag('prop', '甲冑像', () => {
+      const addArmorStand = (x, y, z, rotY = 0) => withTag('soldier', '兵士（甲冑像）', () => {
         const ag = new THREE.Group();
         ag.position.set(x, y, z); ag.rotation.y = rotY;
         const armorMat = (castleIdx % 3 === 1) ? accentMetal : silver;
@@ -1486,7 +1494,7 @@
         rooms.push(name);
         const L = new THREE.PointLight(0xffdfb0, state.lighting === 'night' ? 78 : 44, 34, 1.4);
         L.position.set(r.cx, y + (tall ? 8.5 : 4.3), r.cz); g.add(L);
-        if (!['玄関ホール', '中央回廊ギャラリー'].includes(name)) label(name, r.cx, y, r.cz); finishRoom(r, name, tall); fn(r);
+        finishRoom(r, name, tall); fn(r);
       };
 
       const bed = (x, y, z, w, d, m, isCanopy = false, bedLabel = '王室のベッド', yaw = 0) => {
@@ -1598,7 +1606,7 @@
         }
         for (const sx of [-1, 1]) {
           addArmorStand(cx + sx * (layoutMode === 2 ? 4.3 : 4.9), y, z0 + (layoutMode === 1 ? 5.6 : 4.4), sx > 0 ? -0.3 : 0.3);
-          withTag('prop', 'タペストリー', () => {
+          withTag('ornament', 'タペストリー', () => {
             RB(cx + sx * 5.0, y + 7.2, z0 + 0.14, 1.9, 5.6, 0.09, bannerM, 0.04);
             RB(cx + sx * 5.0, y + 7.2, z0 + 0.18, 1.1, 3.2, 0.09, accentMetal, 0.04);
           });
@@ -1609,7 +1617,7 @@
           addPainting(cx + 3.6, y + 5.2, z0 + 0.14, 0, 2.0, 2.4, hslCol(baseHue + 0.65, 0.55, 0.35));
         }
         if (isFantasyCastle || castleIdx % 4 === 3) {
-          const orb = withTag('prop', '浮遊オーブ', () => Sp(0.45, cx, y + 5.8, z0 + 2.4, castleGem));
+          const orb = withTag('ornament', '浮遊オーブ', () => Sp(0.45, cx, y + 5.8, z0 + 2.4, castleGem));
           state.animatedParts.push({ mesh: orb, type: 'float', baseY: y + 5.8, phase: 0.5 });
         }
         chand(cx, TH - 3.2, r.cz - 1.0, 2); chand(cx, TH - 3.2, r.cz + 3.2, 2);
@@ -1678,7 +1686,7 @@
           RB(sofaX + flipX * 0.52, r.y + 0.95, r.cz, 0.26, 1.1, 3.2, accentMetal, 0.1);
           RB(r.cx - flipX * 0.4, r.y + 0.72, r.cz, 1.4, 0.16, 2.2, woodWarm, 0.09);
           for (const sz of [-0.9, 0.9]) RB(r.cx - flipX * 0.4, r.y + 0.35, r.cz + sz, 1.1, 0.7, 0.18, woodDark, 0.07);
-          withTag('prop', '装飾花瓶', () => { RC(0.22, 0.18, 0.28, 12, r.cx - flipX * 0.4, r.y + 0.94, r.cz, accentMetal); Sp(0.18, r.cx - flipX * 0.4, r.y + 1.18, r.cz, castleGem); });
+          withTag('ornament', '装飾花瓶', () => { RC(0.22, 0.18, 0.28, 12, r.cx - flipX * 0.4, r.y + 0.94, r.cz, accentMetal); Sp(0.18, r.cx - flipX * 0.4, r.y + 1.18, r.cz, castleGem); });
         } else if (vStyle === 1) {
           // L字ソファ＋丸テーブル＋茶器
           RB(r.cx + flipX * 1.5, r.y + 0.42, r.cz, 1.2, 0.72, 2.8, queenSilk, 0.14);
@@ -1700,7 +1708,7 @@
           RB(r.cx, r.y + 0.44, r.cz - 0.8, 2.8, 0.7, 1.35, queenSilk, 0.15);
           RB(r.cx - 1.25, r.y + 0.85, r.cz - 0.8, 0.36, 0.9, 1.35, accentMetal, 0.12);
           RB(r.cx, r.y + 0.68, r.cz + 1.0, 1.6, 0.14, 0.9, woodWarm, 0.08);
-          withTag('prop', '宝石箱', () => RB(r.cx, r.y + 0.84, r.cz + 1.0, 0.46, 0.22, 0.34, accentMetal, 0.07));
+          withTag('ornament', '宝石箱', () => RB(r.cx, r.y + 0.84, r.cz + 1.0, 0.46, 0.22, 0.34, accentMetal, 0.07));
         }
         withTag('wardrobe', 'タンス・チェスト', () => RB(r.x0 + 0.55, r.y + 0.45, r.cz + 1.4, 0.95, 0.9, 1.4, woodDark, 0.11));
         addPainting(r.x0 + 0.15, r.y + 2.7, r.cz, Math.PI / 2, 2.0, 1.4, hslCol(baseHue + 0.35, 0.55, 0.42));
@@ -1758,9 +1766,11 @@
             standZ: (r.cz + bzOff) * CASTLE_SCALE,
             label: `兵士の部屋${variant}のベッド`
           });
-          RB(bx, r.y + 0.28, r.cz + bzOff, 1.65, 0.56, 1.05, woodDark, 0.11);
-          RB(bx, r.y + 0.62, r.cz + bzOff, 1.5, 0.18, 0.9, fab, 0.1);
-          RB(bx + bedSide * 0.2, r.y + 0.72, r.cz + bzOff, 1.05, 0.16, 0.86, variant % 2 === 0 ? kingSilk : chapelCloth, 0.09);
+          withTag('soldier', `兵士のベッド(${variant})`, () => {
+            RB(bx, r.y + 0.28, r.cz + bzOff, 1.65, 0.56, 1.05, woodDark, 0.11);
+            RB(bx, r.y + 0.62, r.cz + bzOff, 1.5, 0.18, 0.9, fab, 0.1);
+            RB(bx + bedSide * 0.2, r.y + 0.72, r.cz + bzOff, 1.05, 0.16, 0.86, variant % 2 === 0 ? kingSilk : chapelCloth, 0.09);
+          });
         }
         const chestX = r.cx - bedSide * Math.max(0.9, r.w * 0.25);
         withTag('wardrobe', '兵士用タンス・木箱', () => {
@@ -1768,33 +1778,30 @@
           RB(chestX, r.y + 1.55, r.cz + 1.1, 0.85, 3.1, 1.25, woodDark, 0.1);
         });
         if (sMode === 0) {
-          RB(r.cx, r.y + 0.78, r.cz, 1.15, 0.14, 1.15, woodWarm, 0.08);
-          RB(r.cx, r.y + 0.38, r.cz, 0.22, 0.76, 0.22, woodDark, 0.06);
-          withTag('prop', '兵士の小道具', () => {
+          withTag('soldier', '兵士のテーブル・小道具', () => {
+            RB(r.cx, r.y + 0.78, r.cz, 1.15, 0.14, 1.15, woodWarm, 0.08);
+            RB(r.cx, r.y + 0.38, r.cz, 0.22, 0.76, 0.22, woodDark, 0.06);
             RB(r.cx - 0.15, r.y + 0.89, r.cz, 0.55, 0.06, 0.4, parchM, 0.03);
             RC(0.08, 0.06, 0.2, 10, r.cx + 0.3, r.y + 0.95, r.cz + 0.2, accentMetal);
             C(0.58, 0.58, 0.1, 16, r.cx, r.y + 3.0, r.z1 - 0.18, variant % 2 === 0 ? carpetMain : carpetAlt).rotation.x = Math.PI / 2;
           });
         } else if (sMode === 1) {
-          // 丸テーブル＋サイコロ/ジョッキ＋盾飾り
-          C(0.65, 0.65, 0.12, 16, r.cx, r.y + 0.78, r.cz, woodWarm);
-          C(0.18, 0.24, 0.74, 10, r.cx, r.y + 0.38, r.cz, woodDark);
-          withTag('prop', 'ジョッキ・地図', () => {
+          withTag('soldier', '兵士の卓・ジョッキ', () => {
+            C(0.65, 0.65, 0.12, 16, r.cx, r.y + 0.78, r.cz, woodWarm);
+            C(0.18, 0.24, 0.74, 10, r.cx, r.y + 0.38, r.cz, woodDark);
             RC(0.08, 0.07, 0.2, 10, r.cx - 0.2, r.y + 0.92, r.cz, copper);
             RC(0.08, 0.07, 0.2, 10, r.cx + 0.2, r.y + 0.92, r.cz + 0.15, copper);
             RB(r.cx, r.y + 2.8, r.z1 - 0.18, 0.85, 0.95, 0.1, accentMetal, 0.08);
           });
         } else if (sMode === 2) {
-          // 訓練人形・小武器台
-          withTag('prop', '訓練木人・小道具', () => {
+          withTag('soldier', '訓練木人・小道具', () => {
             C(0.14, 0.18, 1.3, 10, r.cx, r.y + 0.65, r.cz, woodWarm);
             RB(r.cx, r.y + 1.15, r.cz, 0.95, 0.22, 0.22, woodDark, 0.08);
             Sp(0.22, r.cx, r.y + 1.48, r.cz, fab);
           });
         } else {
-          // 軍楽太鼓＋ベンチ
-          RB(r.cx, r.y + 0.42, r.cz + 0.3, 1.2, 0.3, 0.65, woodWarm, 0.09);
-          withTag('prop', '軍楽太鼓', () => {
+          withTag('soldier', '軍楽太鼓・ベンチ', () => {
+            RB(r.cx, r.y + 0.42, r.cz + 0.3, 1.2, 0.3, 0.65, woodWarm, 0.09);
             RC(0.36, 0.36, 0.55, 14, r.cx, r.y + 0.85, r.cz - 0.5, kingSilk);
             C(0.38, 0.38, 0.08, 14, r.cx, r.y + 1.12, r.cz - 0.5, parchM);
           });
@@ -1844,7 +1851,7 @@
             RB(x, r.y + 0.98, z, 1.5, 0.22, 0.9, accentMetal, 0.1);
           });
           if (dd >= 0.75) {
-            withTag('prop', '宝石', () => {
+            withTag('ornament', '宝石', () => {
               Sp(0.16, x - 0.3, r.y + 1.15, z, gemPalette[(i + castleIdx) % 3]);
               Sp(0.15, x + 0.25, r.y + 1.15, z + 0.08, gemPalette[(i + castleIdx + 1) % 3]);
             });
@@ -1852,7 +1859,7 @@
         }
         if (tStyle === 1) {
           // 黄金の山
-          withTag('prop', '金貨の山', () => {
+          withTag('ornament', '金貨の山', () => {
             Sp(0.85, r.cx - 2.2, r.y + 0.35, r.cz + 1.5, accentMetal, 0.45);
             Sp(0.75, r.cx + 2.2, r.y + 0.35, r.cz + 1.5, accentMetal, 0.45);
           });
@@ -1860,12 +1867,12 @@
           // 宝石展示柱
           for (const sx of [-1.8, 1.8]) {
             C(0.32, 0.38, 1.1, 12, r.cx + sx, r.y + 0.55, r.cz, stone);
-            withTag('prop', '展示宝石', () => Sp(0.24, r.cx + sx, r.y + 1.35, r.cz, gemPalette[(castleIdx + (sx > 0 ? 1 : 2)) % 3]));
+            withTag('ornament', '展示宝石', () => Sp(0.24, r.cx + sx, r.y + 1.35, r.cz, gemPalette[(castleIdx + (sx > 0 ? 1 : 2)) % 3]));
           }
         }
         C(0.62, 0.82, 1.15, 14, r.cx, r.y + 0.58, r.cz, stone);
         RB(r.cx, r.y + 1.2, r.cz, 1.15, 0.16, 1.15, kingSilk, 0.1);
-        withTag('prop', '秘宝ジェム', () => Sp(0.26, r.cx, r.y + 1.65, r.cz, castleGem));
+        withTag('ornament', '秘宝ジェム', () => Sp(0.26, r.cx, r.y + 1.65, r.cz, castleGem));
         addWallTorch(r.x1 - 0.15, r.y + 3.2, r.cz, -1, 0);
       });
 
@@ -1886,7 +1893,7 @@
           // 室内噴水盤＋円形椅子
           C(1.25, 1.35, 0.45, 18, r.cx, r.y + 0.22, r.cz, stone);
           C(1.0, 1.0, 0.1, 18, r.cx, r.y + 0.42, r.cz, saphM);
-          withTag('prop', '室内水盤オブジェ', () => Sp(0.28, r.cx, r.y + 0.82, r.cz, castleGem, 1.5));
+          withTag('ornament', '室内水盤オブジェ', () => Sp(0.28, r.cx, r.y + 0.82, r.cz, castleGem, 1.5));
           for (const sx of [-2.3, 2.3]) RB(r.cx + sx, r.y + 0.42, r.cz, 0.95, 0.7, 1.1, queenSilk, 0.14);
         } else {
           // 二卓サロン
@@ -1921,7 +1928,7 @@
           for (let i = 0; i < 2; i++) addArmorStand(r.cx - 1.5 + i * 2.6, r.y, r.cz - 1.4, 0);
           RB(r.cx, r.y + 0.9, r.cz + 1.2, 2.8, 0.2, 1.2, woodDark, 0.1);
           for (const lx of [-1.2, 1.2]) for (const lz of [-0.45, 0.45]) RB(r.cx + lx, r.y + 0.45, r.cz + 1.2 + lz, 0.16, 0.9, 0.16, woodDark, 0.06);
-          withTag('prop', '長剣・盾', () => {
+          withTag('ornament', '長剣・盾', () => {
             RB(r.cx - 0.3, r.y + 1.08, r.cz + 1.2, 1.6, 0.09, 0.22, silver, 0.04);
             if (aStyle === 2) RB(r.cx + 0.8, r.y + 1.08, r.cz + 1.2, 0.65, 0.1, 0.65, accentMetal, 0.15);
           });
@@ -1929,10 +1936,10 @@
           // 盾ディスプレイ＋中央鍛冶/整備台
           addArmorStand(r.cx, r.y, r.cz - 1.3, 0);
           for (let s = -1; s <= 1; s++) {
-            withTag('prop', '装飾盾', () => RB(r.x0 + 0.2, r.y + 2.4, r.cz + s * 1.4, 0.12, 1.1, 0.8, s === 0 ? accentMetal : bannerM, 0.12));
+            withTag('ornament', '装飾盾', () => RB(r.x0 + 0.2, r.y + 2.4, r.cz + s * 1.4, 0.12, 1.1, 0.8, s === 0 ? accentMetal : bannerM, 0.12));
           }
           RB(r.cx, r.y + 0.85, r.cz + 1.0, 2.0, 0.22, 1.4, stone, 0.12);
-          withTag('prop', '宝剣', () => RB(r.cx, r.y + 1.05, r.cz + 1.0, 1.5, 0.09, 0.22, accentMetal, 0.04));
+          withTag('ornament', '宝剣', () => RB(r.cx, r.y + 1.05, r.cz + 1.0, 1.5, 0.09, 0.22, accentMetal, 0.04));
         }
         addWallTorch(r.x1 - 0.15, r.y + 3.2, r.cz, -1, 0);
       });
@@ -1952,7 +1959,7 @@
         }
         for (const z of [r.z1 - 3.6, r.z1 - 8.2]) addArmorStand(r.x1 - 1.1, r.y, z, -Math.PI * 0.5);
         for (const z of [r.cz + 1.5, r.cz + 5.0]) {
-          withTag('prop', 'タペストリー', () => { RB(r.x1 - 0.2, r.y + 5.6, z, 0.08, 5.2, 1.7, bannerM, 0.04); RB(r.x1 - 0.24, r.y + 5.6, z, 0.08, 3.0, 0.9, accentMetal, 0.04); });
+          withTag('ornament', 'タペストリー', () => { RB(r.x1 - 0.2, r.y + 5.6, z, 0.08, 5.2, 1.7, bannerM, 0.04); RB(r.x1 - 0.24, r.y + 5.6, z, 0.08, 3.0, 0.9, accentMetal, 0.04); });
         }
         chand(0, TH - 3.4, r.cz + 1.0, 2);
         const n = 34, rise = (UF - GF) / n, zb = zF - 2.8, zt = zM + 4, tr = (zb - zt) / n, sx = -cw * 0.24, sw = 3.2;
@@ -1981,7 +1988,7 @@
         if (qStyle === 0 || qStyle === 2) {
           C(0.85, 0.85, 0.1, 18, teaX, r.y + 0.85, r.cz + 0.6, woodWarm);
           C(0.14, 0.2, 0.85, 12, teaX, r.y + 0.42, r.cz + 0.6, woodDark);
-          if (qStyle === 0) withTag('prop', '水晶オーナメント', () => Sp(0.2, teaX, r.y + 1.15, r.cz + 0.6, castleGem));
+          if (qStyle === 0) withTag('ornament', '水晶オーナメント', () => Sp(0.2, teaX, r.y + 1.15, r.cz + 0.6, castleGem));
           else addTeaSet(teaX, r.y + 0.91, r.cz + 0.6);
         } else if (qStyle === 1) {
           RB(teaX, r.y + 0.42, r.cz + 0.6, 1.2, 0.65, 1.6, queenSilk, 0.14);
@@ -1990,7 +1997,7 @@
           // ハープ風楽器＋ローテーブル
           C(0.75, 0.75, 0.09, 16, teaX, r.y + 0.65, r.cz + 0.8, woodWarm);
           C(0.14, 0.18, 0.64, 10, teaX, r.y + 0.32, r.cz + 0.8, woodDark);
-          withTag('prop', '竪琴・花器', () => {
+          withTag('ornament', '竪琴・花器', () => {
             RB(teaX, r.y + 1.0, r.cz - 1.0, 0.24, 1.6, 0.85, accentMetal, 0.09);
             Sp(0.18, teaX, r.y + 0.86, r.cz + 0.8, castleGem);
           });
@@ -2012,14 +2019,14 @@
         const wardX = flipX > 0 ? (r.x1 - 0.85) : (r.x0 + 0.85);
         withTag('wardrobe', '衣装タンス', () => RB(wardX, r.y + 2.1, r.cz, 1.1, 4.2, 2.8, woodDark, 0.12));
         if (drStyle === 1) {
-          withTag('prop', 'ドレスマネキン', () => {
+          withTag('ornament', 'ドレスマネキン', () => {
             C(0.35, 0.15, 1.1, 14, r.cx, r.y + 0.75, r.cz - 1.1, queenSilk);
             C(0.06, 0.06, 0.5, 8, r.cx, r.y + 0.25, r.cz - 1.1, woodDark);
             Sp(0.16, r.cx, r.y + 1.45, r.cz - 1.1, fab);
           });
         } else if (drStyle === 2) {
           RB(r.cx, r.y + 0.55, r.cz + 0.8, 1.2, 1.1, 0.9, woodWarm, 0.1);
-          withTag('prop', 'ジュエリーケース', () => {
+          withTag('ornament', 'ジュエリーケース', () => {
             RB(r.cx, r.y + 1.2, r.cz + 0.8, 0.75, 0.24, 0.55, accentMetal, 0.07);
             Sp(0.14, r.cx, r.y + 1.4, r.cz + 0.8, castleGem);
           });
@@ -2046,7 +2053,7 @@
         } else {
           C(1.1, 1.1, 0.12, 20, r.cx, r.y + 0.92, r.cz, woodDark);
           C(0.24, 0.34, 0.88, 12, r.cx, r.y + 0.44, r.cz, woodDark);
-          withTag('prop', '地球儀・古文書', () => {
+          withTag('ornament', '地球儀・古文書', () => {
             Sp(0.26, r.cx + 0.25, r.y + 1.32, r.cz, saphM);
             C(0.06, 0.14, 0.2, 8, r.cx + 0.25, r.y + 1.05, r.cz, accentMetal);
             RB(r.cx - 0.35, r.y + 1.02, r.cz + 0.2, 0.65, 0.08, 0.48, parchM, 0.04);
@@ -2065,13 +2072,13 @@
         const glX = r.cx + 1.05;
         if (alStyle === 2) {
           // 望遠鏡
-          withTag('prop', '天体望遠鏡', () => {
+          withTag('ornament', '天体望遠鏡', () => {
             const tele = C(0.14, 0.22, 1.5, 14, glX, r.y + 1.45, r.cz - 0.7, accentMetal);
             tele.rotation.x = 0.6;
             C(0.08, 0.32, 1.0, 10, glX, r.y + 0.55, r.cz - 0.7, woodDark);
           });
         } else {
-          withTag('prop', '天球儀', () => { Sp(0.65, glX, r.y + 1.45, r.cz - 0.8, castleGem); C(0.12, 0.36, 0.8, 10, glX, r.y + 0.4, r.cz - 0.8, accentMetal); });
+          withTag('ornament', '天球儀', () => { Sp(0.65, glX, r.y + 1.45, r.cz - 0.8, castleGem); C(0.12, 0.36, 0.8, 10, glX, r.y + 0.4, r.cz - 0.8, accentMetal); });
         }
         RB(r.cx - 0.4, r.y + 0.94, r.cz + 0.4, 1.9, 0.18, 1.1, woodDark, 0.09);
         if (alStyle === 1) {
@@ -2081,7 +2088,7 @@
           });
         } else {
           for (let i = 0; i < 3; i++) {
-            const orb = withTag('prop', '錬金オーブ', () => Sp(0.17, r.cx - 0.4 + (i - 1) * 0.55, r.y + 1.24, r.cz + 0.4, gemPalette[(i + castleIdx) % 3]));
+            const orb = withTag('ornament', '錬金オーブ', () => Sp(0.17, r.cx - 0.4 + (i - 1) * 0.55, r.y + 1.24, r.cz + 0.4, gemPalette[(i + castleIdx) % 3]));
             state.animatedParts.push({ mesh: orb, type: 'float', baseY: r.y + 1.24, phase: i * 1.2 });
           }
         }
@@ -2120,7 +2127,7 @@
         if (stStyle === 0 || stStyle === 2) {
           C(1.45, 1.45, 0.9, 18, r.cx, r.y + 0.45, r.cz, woodDark);
           C(1.28, 1.28, 0.05, 18, r.cx, r.y + 0.93, r.cz, parchM);
-          withTag('prop', '戦略駒', () => { for (const px of [-0.4, 0.3]) RC(0.08, 0.12, 0.25, 10, r.cx + px, r.y + 1.08, r.cz, px > 0 ? carpetMain : carpetAlt); });
+          withTag('ornament', '戦略駒', () => { for (const px of [-0.4, 0.3]) RC(0.08, 0.12, 0.25, 10, r.cx + px, r.y + 1.08, r.cz, px > 0 ? carpetMain : carpetAlt); });
           for (let a = 0; a < 4; a++) {
             const ang = (a / 4) * Math.PI * 2 + 0.4;
             RB(r.cx + Math.cos(ang) * 2.0, r.y + 0.5, r.cz + Math.sin(ang) * 2.0, 0.72, 0.9, 0.72, kingSilk, 0.12);
@@ -2155,7 +2162,7 @@
           RB(r.cx, r.y + 2.35, r.z0 + 0.55, 0.24, 1.9, 0.14, accentMetal, 0.06);
           RB(r.cx, r.y + 2.7, r.z0 + 0.55, 1.05, 0.24, 0.14, accentMetal, 0.06);
         } else if (chStyle === 1) {
-          withTag('prop', '聖杯クリスタル', () => {
+          withTag('ornament', '聖杯クリスタル', () => {
             C(0.18, 0.24, 0.35, 12, r.cx, r.y + 1.65, r.z0 + 1.0, accentMetal);
             Sp(0.24, r.cx, r.y + 2.1, r.z0 + 1.0, castleGem);
           });
@@ -2189,7 +2196,7 @@
           });
         }
         const sgCol = hslCol(baseHue + 0.25, 0.85, 0.5);
-        withTag('prop', 'ステンドグラス', () => RB(r.cx, r.y + 3.0, r.z1 - 0.12, 1.5, 2.2, 0.12, mk(sgCol, { emissive: sgCol, emissiveIntensity: 0.6 }), 0.09));
+        withTag('ornament', 'ステンドグラス', () => RB(r.cx, r.y + 3.0, r.z1 - 0.12, 1.5, 2.2, 0.12, mk(sgCol, { emissive: sgCol, emissiveIntensity: 0.6 }), 0.09));
         addCandelabra(r.cx - 0.8, r.y + 0.9, r.cz);
         RB(r.cx - 0.8, r.y + 0.45, r.cz, 0.75, 0.9, 0.75, stone, 0.11);
         chand(r.cx, r.y + 4.3, r.cz, 1);
@@ -2202,11 +2209,11 @@
         for (const sx of [-1, 1]) {
           RB(r.cx + sx * 4.4, r.y + 0.55, r.cz, 0.95, 1.1, 0.95, stone, 0.12);
           if (gStyle === 0) {
-            withTag('prop', '展示宝石', () => Sp(0.28, r.cx + sx * 4.4, r.y + 1.38, r.cz, gemPalette[(castleIdx + (sx > 0 ? 0 : 1)) % 3]));
+            withTag('ornament', '展示宝石', () => Sp(0.28, r.cx + sx * 4.4, r.y + 1.38, r.cz, gemPalette[(castleIdx + (sx > 0 ? 0 : 1)) % 3]));
           } else if (gStyle === 1) {
-            withTag('prop', '黄金の壺', () => RC(0.26, 0.18, 0.55, 14, r.cx + sx * 4.4, r.y + 1.38, r.cz, accentMetal));
+            withTag('ornament', '黄金の壺', () => RC(0.26, 0.18, 0.55, 14, r.cx + sx * 4.4, r.y + 1.38, r.cz, accentMetal));
           } else {
-            withTag('prop', '展示王冠', () => {
+            withTag('ornament', '展示王冠', () => {
               C(0.28, 0.24, 0.22, 12, r.cx + sx * 4.4, r.y + 1.24, r.cz, accentMetal);
               Sp(0.14, r.cx + sx * 4.4, r.y + 1.42, r.cz, castleGem);
             });
@@ -2230,7 +2237,7 @@
           }
         } else {
           for (const sx of [-1, 1]) {
-            withTag('prop', '観葉植物', () => {
+            withTag('ornament', '観葉植物', () => {
               RC(0.32, 0.24, 0.55, 12, r.cx + sx * 4.2, r.y + 0.28, r.cz, potM);
               Sp(0.42, r.cx + sx * 4.2, r.y + 0.85, r.cz, greenVeg, 1.2);
             });
@@ -2582,6 +2589,303 @@
         (err) => { console.error(err); showToast('GLBの出力中にエラーが発生しました。', 'error'); },
         { binary: true }
       );
+    });
+    // ==========================================
+    // 高速Draco圧縮 Web Worker (WASM直接圧縮)
+    // ==========================================
+    let dracoWorker = null;
+    function getOrCreateDracoWorker() {
+      if (dracoWorker) return dracoWorker;
+      const workerCode = `
+        const DRACO_BASE = 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/';
+        let dracoModPromise = null;
+
+        async function getDracoModule() {
+          if (!dracoModPromise) {
+            dracoModPromise = (async () => {
+              try {
+                importScripts(DRACO_BASE + 'draco_wasm_wrapper.js');
+                return await self.DracoEncoderModule({ locateFile: (f) => DRACO_BASE + f });
+              } catch (_) {
+                importScripts(DRACO_BASE + 'draco_encoder.js');
+                return await self.DracoEncoderModule();
+              }
+            })();
+          }
+          return dracoModPromise;
+        }
+
+        function readAccessorArray(gltf, binBytes, accIdx) {
+          const acc = gltf.accessors[accIdx];
+          const bv = gltf.bufferViews[acc.bufferView];
+          const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+          const numComp = acc.type === 'SCALAR' ? 1 : acc.type === 'VEC2' ? 2 : acc.type === 'VEC3' ? 3 : 4;
+          const total = acc.count * numComp;
+          const buf = binBytes.buffer;
+          const base = binBytes.byteOffset + byteOffset;
+          if (acc.componentType === 5126) return { arr: new Float32Array(buf.slice(base, base + total * 4)), numComp, count: acc.count, isFloat: true };
+          if (acc.componentType === 5125) return { arr: new Uint32Array(buf.slice(base, base + total * 4)), numComp, count: acc.count, isFloat: false };
+          if (acc.componentType === 5123) return { arr: new Uint16Array(buf.slice(base, base + total * 2)), numComp, count: acc.count, isFloat: false };
+          if (acc.componentType === 5121) return { arr: new Uint8Array(buf.slice(base, base + total)), numComp, count: acc.count, isFloat: false };
+          return null;
+        }
+
+        function pad4(n) { return (n + 3) & ~3; }
+
+        async function compressGlbDirect(glbBuffer) {
+          const draco = await getDracoModule();
+          const dv = new DataView(glbBuffer);
+          const jsonLen = dv.getUint32(12, true);
+          const jsonStr = new TextDecoder().decode(new Uint8Array(glbBuffer, 20, jsonLen));
+          const gltf = JSON.parse(jsonStr);
+          const binHeaderOffset = 20 + jsonLen;
+          const binLen = dv.getUint32(binHeaderOffset, true);
+          const binBytes = new Uint8Array(glbBuffer, binHeaderOffset + 8, binLen);
+
+          const usedGeomBufferViews = new Set();
+          const newBufferViews = [];
+          const binChunks = [];
+          let binOffset = 0;
+
+          function pushBinChunk(u8) {
+            const alignedLen = pad4(u8.byteLength);
+            const padded = new Uint8Array(alignedLen);
+            padded.set(u8);
+            const bvIdx = newBufferViews.length;
+            newBufferViews.push({ buffer: 0, byteOffset: binOffset, byteLength: u8.byteLength });
+            binChunks.push(padded);
+            binOffset += alignedLen;
+            return bvIdx;
+          }
+
+          // 1. 各三角形プリミティブをDraco WASMで直接圧縮
+          for (const mesh of (gltf.meshes || [])) {
+            for (const prim of (mesh.primitives || [])) {
+              if (prim.mode !== undefined && prim.mode !== 4) continue;
+              if (prim.indices === undefined || prim.attributes?.POSITION === undefined) continue;
+
+              const idxData = readAccessorArray(gltf, binBytes, prim.indices);
+              const posData = readAccessorArray(gltf, binBytes, prim.attributes.POSITION);
+              if (!idxData || !posData) continue;
+
+              const dMesh = new draco.Mesh();
+              const builder = new draco.MeshBuilder();
+              const indicesU32 = idxData.arr instanceof Uint32Array ? idxData.arr : new Uint32Array(idxData.arr);
+              builder.AddFacesToMesh(dMesh, Math.floor(indicesU32.length / 3), indicesU32);
+
+              const dracoAttrs = {};
+              const attrMap = [
+                ['POSITION', draco.POSITION],
+                ['NORMAL', draco.NORMAL],
+                ['TEXCOORD_0', draco.TEX_COORD],
+                ['COLOR_0', draco.COLOR]
+              ];
+
+              const geomAccs = [prim.indices];
+              for (const [name, dType] of attrMap) {
+                const accIdx = prim.attributes[name];
+                if (accIdx === undefined) continue;
+                const d = readAccessorArray(gltf, binBytes, accIdx);
+                if (!d) continue;
+                let floatArr = d.arr;
+                if (!d.isFloat) {
+                  floatArr = new Float32Array(d.arr.length);
+                  const maxV = d.arr instanceof Uint16Array ? 65535 : 255;
+                  for (let i = 0; i < d.arr.length; i++) floatArr[i] = d.arr[i] / maxV;
+                }
+                builder.AddFloatAttributeToMesh(dMesh, dType, d.count, d.numComp, floatArr);
+                dracoAttrs[name] = dMesh.GetNamedAttributeId(dType);
+                geomAccs.push(accIdx);
+              }
+
+              const encoder = new draco.Encoder();
+              encoder.SetSpeedOptions(10, 10);
+              encoder.SetAttributeQuantization(draco.POSITION, 14);
+              encoder.SetAttributeQuantization(draco.NORMAL, 8);
+              encoder.SetAttributeQuantization(draco.TEX_COORD, 10);
+              encoder.SetAttributeQuantization(draco.COLOR, 8);
+              encoder.SetEncodingMethod(draco.MESH_SEQUENTIAL_ENCODING);
+
+              const encodedData = new draco.DracoInt8Array();
+              const encodedLen = encoder.EncodeMeshToDracoBuffer(dMesh, encodedData);
+              const outBytes = new Uint8Array(encodedLen);
+              for (let i = 0; i < encodedLen; i++) outBytes[i] = encodedData.GetValue(i);
+
+              draco.destroy(encodedData);
+              draco.destroy(encoder);
+              draco.destroy(builder);
+              draco.destroy(dMesh);
+
+              if (encodedLen > 0) {
+                for (const aIdx of geomAccs) {
+                  const acc = gltf.accessors[aIdx];
+                  if (acc.bufferView !== undefined) usedGeomBufferViews.add(acc.bufferView);
+                  delete acc.bufferView;
+                  delete acc.byteOffset;
+                }
+                const bvIdx = pushBinChunk(outBytes);
+                prim.extensions = prim.extensions || {};
+                prim.extensions.KHR_draco_mesh_compression = {
+                  bufferView: bvIdx,
+                  attributes: dracoAttrs
+                };
+              }
+            }
+          }
+
+          // 2. 画像など非ジオメトリbufferViewを保持して再配置
+          const bvRemap = new Map();
+          (gltf.bufferViews || []).forEach((bv, oldIdx) => {
+            if (usedGeomBufferViews.has(oldIdx)) return;
+            const slice = binBytes.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
+            const newIdx = pushBinChunk(slice);
+            if (bv.target !== undefined) newBufferViews[newIdx].target = bv.target;
+            bvRemap.set(oldIdx, newIdx);
+          });
+
+          (gltf.images || []).forEach((img) => {
+            if (img.bufferView !== undefined && bvRemap.has(img.bufferView)) {
+              img.bufferView = bvRemap.get(img.bufferView);
+            }
+          });
+          (gltf.accessors || []).forEach((acc) => {
+            if (acc.bufferView !== undefined && bvRemap.has(acc.bufferView)) {
+              acc.bufferView = bvRemap.get(acc.bufferView);
+            }
+          });
+
+          gltf.bufferViews = newBufferViews;
+          gltf.buffers = [{ byteLength: binOffset }];
+          gltf.extensionsUsed = Array.from(new Set([...(gltf.extensionsUsed || []), 'KHR_draco_mesh_compression']));
+          gltf.extensionsRequired = Array.from(new Set([...(gltf.extensionsRequired || []), 'KHR_draco_mesh_compression']));
+
+          // 3. 最終GLBを組み立て
+          const newJsonBytes = new TextEncoder().encode(JSON.stringify(gltf));
+          const jsonPaddedLen = pad4(newJsonBytes.byteLength);
+          const totalLen = 12 + 8 + jsonPaddedLen + 8 + binOffset;
+          const outBuf = new ArrayBuffer(totalLen);
+          const outView = new DataView(outBuf);
+          const outU8 = new Uint8Array(outBuf);
+
+          outView.setUint32(0, 0x46546C67, true);
+          outView.setUint32(4, 2, true);
+          outView.setUint32(8, totalLen, true);
+          outView.setUint32(12, jsonPaddedLen, true);
+          outView.setUint32(16, 0x4E4F534A, true);
+          outU8.set(newJsonBytes, 20);
+          for (let i = newJsonBytes.byteLength; i < jsonPaddedLen; i++) outU8[20 + i] = 0x20;
+
+          const newBinStart = 20 + jsonPaddedLen;
+          outView.setUint32(newBinStart, binOffset, true);
+          outView.setUint32(newBinStart + 4, 0x004E4942, true);
+          let writePos = newBinStart + 8;
+          for (const chunk of binChunks) {
+            outU8.set(chunk, writePos);
+            writePos += chunk.byteLength;
+          }
+          return outBuf;
+        }
+
+        self.onmessage = async (e) => {
+          const { id, type, buffer } = e.data;
+          if (type === 'warmup') {
+            getDracoModule().catch(() => { dracoModPromise = null; });
+            return;
+          }
+          try {
+            const outBuf = await compressGlbDirect(buffer);
+            self.postMessage({ id, ok: true, buffer: outBuf }, [outBuf]);
+          } catch (err) {
+            self.postMessage({ id, ok: false, error: err && err.message ? err.message : String(err) });
+          }
+        };
+      `;
+      const blobUrl = URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' }));
+      dracoWorker = new Worker(blobUrl);
+      return dracoWorker;
+    }
+
+    function compressGlbWithDracoWorker(glbBuffer) {
+      return new Promise((resolve, reject) => {
+        if (typeof Worker === 'undefined') {
+          reject(new Error('Worker unsupported'));
+          return;
+        }
+        const worker = getOrCreateDracoWorker();
+        const jobId = Math.random().toString(36).slice(2);
+        const onMsg = (ev) => {
+          if (!ev.data || ev.data.id !== jobId) return;
+          worker.removeEventListener('message', onMsg);
+          worker.removeEventListener('error', onErr);
+          if (ev.data.ok) resolve(new Uint8Array(ev.data.buffer));
+          else reject(new Error(ev.data.error || 'Draco worker failed'));
+        };
+        const onErr = (err) => {
+          worker.removeEventListener('message', onMsg);
+          worker.removeEventListener('error', onErr);
+          dracoWorker = null;
+          reject(err);
+        };
+        worker.addEventListener('message', onMsg);
+        worker.addEventListener('error', onErr);
+        const copy = glbBuffer.slice(0);
+        worker.postMessage({ id: jobId, buffer: copy }, [copy]);
+      });
+    }
+
+    document.getElementById('btn-export-draco').addEventListener('click', (e) => {
+      if (!state.buildingGroup) return;
+      const btn = e.currentTarget;
+      const labelSpan = btn.querySelector('span');
+      const origLabel = labelSpan ? labelSpan.textContent : '';
+      const baseName = (document.getElementById('export-filename').value || 'castle_model').trim().replace(/\.(glb|gltf)$/i, '');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-wait');
+      if (labelSpan) labelSpan.textContent = 'Draco圧縮中...';
+      showToast('Draco圧縮 .GLB を高速生成中...', 'info');
+
+      setTimeout(() => {
+        const exportClone = state.buildingGroup.clone(true);
+        const toRemove = [];
+        exportClone.traverse((child) => {
+          if (child.userData && child.userData.interiorCategory && !child.visible) { toRemove.push(child); return; }
+          if (child.userData && child.userData.isRoofPart) child.visible = true;
+          if (child.isMesh && child.material) {
+            child.material = child.material.clone();
+            child.material.wireframe = false;
+          }
+        });
+        toRemove.forEach((c) => { if (c.parent) c.parent.remove(c); });
+
+        new GLTFExporter().parse(
+          exportClone,
+          async (result) => {
+            try {
+              const dracoGlb = await compressGlbWithDracoWorker(result);
+              const origKb = (result.byteLength / 1024).toFixed(0);
+              const compKb = (dracoGlb.byteLength / 1024).toFixed(0);
+              triggerDownload(new Blob([dracoGlb], { type: 'model/gltf-binary' }), `${baseName}_draco.glb`);
+              showToast(`「${baseName}_draco.glb」を保存しました！（${origKb}KB → ${compKb}KB）`, 'success');
+            } catch (err) {
+              console.error(err);
+              showToast(`Draco圧縮中にエラー: ${err.message || err}`, 'error');
+            } finally {
+              btn.disabled = false;
+              btn.classList.remove('opacity-60', 'cursor-wait');
+              if (labelSpan) labelSpan.textContent = origLabel;
+            }
+          },
+          (err) => {
+            console.error(err);
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'cursor-wait');
+            if (labelSpan) labelSpan.textContent = origLabel;
+            showToast('GLBの出力中にエラーが発生しました。', 'error');
+          },
+          { binary: true }
+        );
+      }, 25);
     });
 
     document.getElementById('btn-export-obj').addEventListener('click', () => {
@@ -3245,7 +3549,10 @@
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
     const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
     const objLoader = new OBJLoader();
 
     function arrayBufferToBase64(buffer) {
@@ -3500,7 +3807,7 @@
         placedState.selectedId = null;
 
         if (saved.hiddenInteriorCats) {
-          state.hiddenInteriorCats = { rug: false, wardrobe: false, prop: false, ...saved.hiddenInteriorCats };
+          state.hiddenInteriorCats = { rug: false, wardrobe: false, soldier: false, ornament: false, prop: false, ...saved.hiddenInteriorCats };
         }
         if (Array.isArray(saved.deletedInteriorIds)) {
           state.deletedInteriorIds = new Set(saved.deletedInteriorIds);
@@ -3590,7 +3897,9 @@
       const catBtns = [
         ['btn-toggle-cat-rug', 'rug', '🧶 絨毯'],
         ['btn-toggle-cat-wardrobe', 'wardrobe', '🗄️ タンス'],
-        ['btn-toggle-cat-prop', 'prop', '🏺 全小物']
+        ['btn-toggle-cat-soldier', 'soldier', '🛡️ 兵士'],
+        ['btn-toggle-cat-ornament', 'ornament', '🗿 置物'],
+        ['btn-toggle-cat-prop', 'prop', '🏺 その他小物']
       ];
       for (const [id, cat, label] of catBtns) {
         const btn = document.getElementById(id);
@@ -3625,28 +3934,28 @@
       updateInteriorButtonsUI();
     }
 
-    ['rug', 'wardrobe', 'prop'].forEach((cat) => {
+    ['rug', 'wardrobe', 'soldier', 'ornament', 'prop'].forEach((cat) => {
       const btn = document.getElementById(`btn-toggle-cat-${cat}`);
       if (!btn) return;
       btn.addEventListener('click', () => {
         state.hiddenInteriorCats[cat] = !state.hiddenInteriorCats[cat];
         applyInteriorVisibility();
-        const names = { rug: '絨毯', wardrobe: 'タンス・棚', prop: 'すべての小物' };
+        const names = { rug: '絨毯', wardrobe: 'タンス・棚', soldier: '兵士・兵舎備品', ornament: '置物・装飾品', prop: 'その他の小物' };
         showToast(`${names[cat]}を${state.hiddenInteriorCats[cat] ? '削除（非表示）' : '復元（表示）'}しました`, 'info');
       });
     });
 
     document.getElementById('btn-clear-all-interior').addEventListener('click', () => {
-      state.hiddenInteriorCats = { rug: true, wardrobe: true, prop: true };
+      state.hiddenInteriorCats = { rug: true, wardrobe: true, soldier: true, ornament: true, prop: true };
       applyInteriorVisibility();
-      showToast('城内の絨毯・タンス・すべての小物を削除しました（自分のOBJ/GLBを配置できます）', 'info');
+      showToast('城内の絨毯・タンス・兵士・置物・小物をすべて削除しました', 'info');
     });
 
     document.getElementById('btn-restore-interior').addEventListener('click', () => {
-      state.hiddenInteriorCats = { rug: false, wardrobe: false, prop: false };
+      state.hiddenInteriorCats = { rug: false, wardrobe: false, soldier: false, ornament: false, prop: false };
       state.deletedInteriorIds.clear();
       applyInteriorVisibility();
-      showToast('城内の小物・絨毯・タンスをすべて元に戻しました', 'success');
+      showToast('城内のオブジェクト（絨毯・タンス・兵士・置物・小物）をすべて元に戻しました', 'success');
     });
 
     document.getElementById('btn-delete-interior-mode').addEventListener('click', () => {
@@ -3740,6 +4049,7 @@
     window.addEventListener('pointerup', () => { placedState.draggingObject = false; });
 
     window.addEventListener('DOMContentLoaded', async () => {
+      try { getOrCreateDracoWorker().postMessage({ type: 'warmup' }); } catch (_) {}
       renderDesignGrid();
       renderPlacedList();
       const restored = await restoreSceneStateFromStorage(true);
@@ -3747,5 +4057,74 @@
       animate();
     });
   </script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
 </body>
 </html>
