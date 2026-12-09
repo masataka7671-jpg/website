@@ -19,8 +19,7 @@
       }
     };
   </script>
-  <!-- Draco Encoder for Draco-compressed GLB export -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/draco_encoder.js" defer></script>
+  <!-- Draco Encoder は高速化のため Web Worker 内で読み込む（メインスレッドでは読み込まない） -->
   <!-- Three.js Import Map (r164) -->
   <script type="importmap">
     {
@@ -144,7 +143,7 @@
             <span class="text-slate-300 font-medium">樹高 (Height)</span>
             <span id="val-height" class="font-mono font-semibold text-emerald-400">12.0 m</span>
           </div>
-          <input id="param-height" type="range" min="4" max="24" step="0.5" value="12.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          <input id="param-height" type="range" min="4" max="100" step="0.5" value="12.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
         </div>
 
         <!-- 樹冠の広がり -->
@@ -162,7 +161,7 @@
             <span class="text-slate-300 font-medium">幹の太さ・根張り (Trunk Thickness)</span>
             <span id="val-trunk" class="font-mono font-semibold text-emerald-400">1.05</span>
           </div>
-          <input id="param-trunk" type="range" min="0.6" max="1.7" step="0.05" value="1.05" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          <input id="param-trunk" type="range" min="0.6" max="6.0" step="0.05" value="1.05" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
         </div>
 
         <!-- 葉の密度 -->
@@ -171,7 +170,7 @@
             <span class="text-slate-300 font-medium">葉の茂り密度 (Foliage Density)</span>
             <span id="val-density" class="font-mono font-semibold text-emerald-400">1.00</span>
           </div>
-          <input id="param-density" type="range" min="0.4" max="1.6" step="0.1" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          <input id="param-density" type="range" min="0.4" max="100.0" step="0.1" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
         </div>
 
         <!-- 葉の色合い・季節 -->
@@ -651,7 +650,7 @@
     }
 
     // 立体的に交差した3枚のカードで構成される葉クラスター（どの角度からもスカスカに見えない）
-    function createLeafSprigGeometry(size, vertexColor) {
+    function createLeafSprigGeometry(size, vertexColor, segs = 2) {
       const planes = [];
       const angles = [
         new THREE.Euler(0.25, 0, 0),
@@ -660,22 +659,24 @@
       ];
 
       for (const euler of angles) {
-        const p = new THREE.PlaneGeometry(size, size, 2, 2);
+        const p = new THREE.PlaneGeometry(size, size, segs, segs);
         // 葉の房に自然な丸み（ドーム状の反り）をつける
-        const pos = p.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const px = pos.getX(i);
-          const py = pos.getY(i);
-          const distSq = (px * px + py * py) / (size * size * 0.5);
-          pos.setZ(i, -distSq * size * 0.18);
+        if (segs > 1) {
+          const pos = p.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const px = pos.getX(i);
+            const py = pos.getY(i);
+            const distSq = (px * px + py * py) / (size * size * 0.5);
+            pos.setZ(i, -distSq * size * 0.18);
+          }
+          p.computeVertexNormals();
         }
-        p.computeVertexNormals();
         p.rotateX(euler.x);
         p.rotateY(euler.y);
         p.rotateZ(euler.z);
 
         // 頂点カラーを設定（外側は明るく、内側はAOで深く）
-        const count = pos.count;
+        const count = p.attributes.position.count;
         const colArr = new Float32Array(count * 3);
         for (let i = 0; i < count; i++) {
           colArr[i * 3] = vertexColor.r;
@@ -703,10 +704,11 @@
       const branchGeometries = [];
       const foliageAnchors = []; // 葉クラスターを配置する座標と法線方向
 
-      // 1. 主幹 (Main Trunk): y = 0 から全体の約 34% の高さで大きな主枝に分岐
-      const trunkTopY = H * 0.34;
-      const baseRadius = H * 0.052 * trunkMul;
-      const topTrunkRadius = baseRadius * 0.58;
+      // 1. 主幹 (Main Trunk): 樹高が高いほど幹がスラッと高く伸びて巨木感が出る
+      const tallRatio = THREE.MathUtils.clamp((H - 12) / 88, 0, 1);
+      const trunkTopY = H * (0.34 + tallRatio * 0.11);
+      const baseRadius = (12 * 0.052) * Math.pow(H / 12, 0.86) * trunkMul;
+      const topTrunkRadius = baseRadius * 0.56;
 
       const trunkPoints = [
         new THREE.Vector3(0, -0.05, 0),
@@ -809,14 +811,15 @@
       const primaryCount = 6;
       for (let p = 0; p < primaryCount; p++) {
         const azimuth = (p / primaryCount) * Math.PI * 2 + (rng() - 0.5) * 0.3;
-        // 下段の枝ほど水平に近く大きく広がり、上段は斜め上へ伸びる
+        // 下段の枝ほど水平に近く広がり、巨木になるほど上向きにそびえ立つ
         const isLowerLimb = p % 2 === 0;
-        const elevation = isLowerLimb ? (0.36 + rng() * 0.14) : (0.62 + rng() * 0.18);
+        const elevation = (isLowerLimb ? (0.36 + rng() * 0.14) : (0.62 + rng() * 0.18)) + tallRatio * 0.16;
+        const spreadEff = spread * (1 - tallRatio * 0.22);
 
         const dir = new THREE.Vector3(
-          Math.cos(azimuth) * Math.cos(elevation) * spread,
+          Math.cos(azimuth) * Math.cos(elevation) * spreadEff,
           Math.sin(elevation),
-          Math.sin(azimuth) * Math.cos(elevation) * spread
+          Math.sin(azimuth) * Math.cos(elevation) * spreadEff
         ).normalize();
 
         const startY = trunkTopY * (isLowerLimb ? (0.78 + rng() * 0.14) : 0.96);
@@ -842,8 +845,10 @@
       const canopyRadiusY = H * 0.34;
 
       const leafGeometries = [];
-      const subClustersPerAnchor = Math.max(2, Math.round(4 * densityMul));
-      const baseSprigSize = H * 0.135;
+      const effDensity = densityMul <= 2.0 ? densityMul : 2.0 + Math.pow(densityMul - 2.0, 0.62) * 1.15;
+      const subClustersPerAnchor = Math.max(2, Math.round((4 + tallRatio * 2) * effDensity));
+      const leafSegs = subClustersPerAnchor > 14 ? 1 : 2;
+      const baseSprigSize = (12 * 0.135) * Math.pow(H / 12, 0.72);
 
       const cShadow = new THREE.Color(...palette.shadow);
       const cBase = new THREE.Color(...palette.base);
@@ -878,7 +883,7 @@
           }
 
           const sprigSize = baseSprigSize * (0.82 + rng() * 0.42);
-          const sprigGeo = createLeafSprigGeometry(sprigSize, leafColor);
+          const sprigGeo = createLeafSprigGeometry(sprigSize, leafColor, leafSegs);
 
           // ランダム回転して自然な茂みにする
           sprigGeo.rotateX((rng() - 0.5) * Math.PI * 0.8);
@@ -951,7 +956,7 @@
       40,
       viewportContainer.clientWidth / viewportContainer.clientHeight,
       0.1,
-      500
+      1200
     );
     camera.position.set(0, 7.2, 22.5);
 
@@ -1013,11 +1018,11 @@
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(24, 24);
+      tex.repeat.set(160, 160);
       tex.colorSpace = THREE.SRGBColorSpace;
 
       const ground = new THREE.Mesh(
-        new THREE.CircleGeometry(90, 48),
+        new THREE.CircleGeometry(650, 48),
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0.0 })
       );
       ground.rotation.x = -Math.PI / 2;
@@ -1028,14 +1033,15 @@
     const meadowGround = createMeadowGround();
     scene.add(meadowGround);
 
-    const studioGrid = new THREE.GridHelper(30, 30, 0x475569, 0x1e293b);
+    const studioGrid = new THREE.GridHelper(60, 60, 0x475569, 0x1e293b);
     studioGrid.visible = false;
     scene.add(studioGrid);
+
 
     function applyEnvironmentTheme() {
       if (state.outdoorBg) {
         scene.background = new THREE.Color(0xc8dff2);
-        scene.fog = new THREE.FogExp2(0xd5e6f5, 0.011);
+        scene.fog = new THREE.Fog(0xd5e6f5, 400, 900);
         meadowGround.visible = true;
         studioGrid.visible = false;
       } else {
@@ -1086,6 +1092,15 @@
           document.getElementById('hud-polycount').textContent =
             `三角形: ${Math.round(triCount).toLocaleString()}`;
 
+          const maxShadowDim = Math.max(size.x, size.y, size.z, 18);
+          const sd = maxShadowDim * 0.78;
+          sunLight.shadow.camera.left = -sd;
+          sunLight.shadow.camera.right = sd;
+          sunLight.shadow.camera.top = sd;
+          sunLight.shadow.camera.bottom = -sd;
+          sunLight.shadow.camera.far = Math.max(75, maxShadowDim * 4);
+          sunLight.shadow.camera.updateProjectionMatrix();
+
           if (fitCam) {
             fitCameraToTree(box);
           }
@@ -1105,12 +1120,19 @@
       box.getCenter(center);
       box.getSize(size);
 
-      const maxDim = Math.max(size.x, size.y);
-      const fov = camera.fov * (Math.PI / 180);
-      const dist = (maxDim / 2 / Math.tan(fov / 2)) * 1.42;
+      const vFov = camera.fov * (Math.PI / 180);
+      const aspect = Math.max(0.4, camera.aspect || 1);
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+      const distV = (size.y / 2) / Math.tan(vFov / 2);
+      const distH = (Math.max(size.x, size.z) / 2) / Math.tan(hFov / 2);
+      const dist = Math.max(distV, distH) * 1.32 + Math.max(size.x, size.z) * 0.25;
+
+      const dir = camera.position.clone().sub(controls.target);
+      if (dir.lengthSq() < 0.001) dir.set(0, 0.08, 1);
+      dir.normalize();
 
       controls.target.set(0, center.y * 0.96, 0);
-      camera.position.set(0, center.y * 0.98, dist);
+      camera.position.copy(controls.target).addScaledVector(dir, dist);
       controls.update();
     }
 
@@ -1267,25 +1289,394 @@
       }
     });
 
-    let dracoIoPromise = null;
-    async function getDracoWebIO() {
-      if (!dracoIoPromise) {
-        dracoIoPromise = (async () => {
-          if (typeof window.DracoEncoderModule !== 'function') {
-            throw new Error('DracoEncoderModule が読み込まれていません');
-          }
-          const [{ WebIO }, { KHRDracoMeshCompression }, encoderModule] = await Promise.all([
-            import('https://esm.run/@gltf-transform/core'),
-            import('https://esm.run/@gltf-transform/extensions'),
-            Promise.resolve(window.DracoEncoderModule())
-          ]);
-          const io = new WebIO()
-            .registerExtensions([KHRDracoMeshCompression])
-            .registerDependencies({ 'draco3d.encoder': encoderModule });
-          return { io, KHRDracoMeshCompression };
-        })();
+    // ==========================================
+    // Draco高速圧縮（Web Worker + WASMエンコーダ + GLB直接解析）
+    // 処理手順:
+    //  1. ページ読み込み時にワーカーを起動し、WASMエンコーダを
+    //     先読みして初期化しておく（事前ウォームアップ）
+    //  2. GLTFExporterで生成した非圧縮GLBを、Transferable Objectsで
+    //     ゼロコピー転送してワーカーへ渡す
+    //  3. ワーカー内 compressGlbDirect がGLBを直接解析し、
+    //     シーン再構築や頂点重複チェックを行わずに圧縮する
+    //  4. Draco WASMで速度優先エンコード
+    //     (SEQUENTIAL / Speed 10,10 / 量子化 Pos14・Nor8・UV10・Col8)
+    //  5. 非ジオメトリデータ（テクスチャ等）を残して再パックし、
+    //     KHR_draco_mesh_compression付きGLBを返却する
+    // ==========================================
+    function dracoCompressWorkerMain() {
+      var draco = null;
+      var engineName = null;
+
+      var COMP_TYPE_SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+      var TYPE_NUM = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+
+      function accessorInfo(gltf, bin, accessorIndex) {
+        var acc = gltf.accessors[accessorIndex];
+        var bv = gltf.bufferViews[acc.bufferView];
+        var compSize = COMP_TYPE_SIZE[acc.componentType];
+        var numComp = TYPE_NUM[acc.type];
+        var packedSize = compSize * numComp;
+        return {
+          acc: acc,
+          count: acc.count,
+          numComp: numComp,
+          compSize: compSize,
+          stride: bv.byteStride ? bv.byteStride : packedSize,
+          base: (bv.byteOffset || 0) + (acc.byteOffset || 0)
+        };
       }
-      return dracoIoPromise;
+
+      function toFloat32Array(gltf, bin, accessorIndex) {
+        var info = accessorInfo(gltf, bin, accessorIndex);
+        var out = new Float32Array(info.count * info.numComp);
+        var dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+        for (var i = 0; i < info.count; i++) {
+          var off = info.base + i * info.stride;
+          for (var c = 0; c < info.numComp; c++) {
+            var o = off + c * info.compSize;
+            var v = 0;
+            switch (info.acc.componentType) {
+              case 5126: v = dv.getFloat32(o, true); break;
+              case 5121: v = info.acc.normalized ? dv.getUint8(o) / 255 : dv.getUint8(o); break;
+              case 5120: v = info.acc.normalized ? Math.max(dv.getInt8(o) / 127, -1) : dv.getInt8(o); break;
+              case 5123: v = info.acc.normalized ? dv.getUint16(o, true) / 65535 : dv.getUint16(o, true); break;
+              case 5122: v = info.acc.normalized ? Math.max(dv.getInt16(o, true) / 32767, -1) : dv.getInt16(o, true); break;
+              case 5125: v = info.acc.normalized ? dv.getUint32(o, true) / 4294967295 : dv.getUint32(o, true); break;
+            }
+            out[i * info.numComp + c] = v;
+          }
+        }
+        return { data: out, count: info.count, numComp: info.numComp };
+      }
+
+      function toIndexArray(gltf, bin, accessorIndex) {
+        var info = accessorInfo(gltf, bin, accessorIndex);
+        var out = new Uint32Array(info.count);
+        var dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+        for (var i = 0; i < info.count; i++) {
+          var off = info.base + i * info.stride;
+          if (info.acc.componentType === 5125) out[i] = dv.getUint32(off, true);
+          else if (info.acc.componentType === 5123) out[i] = dv.getUint16(off, true);
+          else if (info.acc.componentType === 5121) out[i] = dv.getUint8(off);
+        }
+        return out;
+      }
+
+      function encodePrimitive(gltf, bin, prim) {
+        var builder = new draco.MeshBuilder();
+        var mesh = new draco.Mesh();
+        var encoder = new draco.Encoder();
+        var outArr = new draco.DracoInt8Array();
+        try {
+          var attrIds = {};
+          var pos = toFloat32Array(gltf, bin, prim.attributes.POSITION);
+          attrIds.POSITION = builder.AddFloatAttributeToMesh(mesh, draco.POSITION, pos.count, 3, pos.data);
+          if (prim.attributes.NORMAL !== undefined) {
+            var nor = toFloat32Array(gltf, bin, prim.attributes.NORMAL);
+            attrIds.NORMAL = builder.AddFloatAttributeToMesh(mesh, draco.NORMAL, nor.count, 3, nor.data);
+          }
+          if (prim.attributes.TEXCOORD_0 !== undefined) {
+            var uv = toFloat32Array(gltf, bin, prim.attributes.TEXCOORD_0);
+            attrIds.TEXCOORD_0 = builder.AddFloatAttributeToMesh(mesh, draco.TEX_COORD, uv.count, 2, uv.data);
+          }
+          if (prim.attributes.COLOR_0 !== undefined) {
+            var col = toFloat32Array(gltf, bin, prim.attributes.COLOR_0);
+            attrIds.COLOR_0 = builder.AddFloatAttributeToMesh(mesh, draco.COLOR, col.count, col.numComp, col.data);
+          }
+          var indices = toIndexArray(gltf, bin, prim.indices);
+          builder.AddFacesToMesh(mesh, Math.floor(indices.length / 3), indices);
+
+          encoder.SetSpeedOptions(10, 10);
+          encoder.SetEncodingMethod(draco.MESH_SEQUENTIAL_ENCODING);
+          encoder.SetAttributeQuantization(draco.POSITION, 14);
+          encoder.SetAttributeQuantization(draco.NORMAL, 8);
+          encoder.SetAttributeQuantization(draco.TEX_COORD, 10);
+          encoder.SetAttributeQuantization(draco.COLOR, 8);
+
+          var len = encoder.EncodeMeshToDracoBuffer(mesh, outArr);
+          if (!len || len <= 0) throw new Error('Dracoエンコードに失敗しました');
+          var data = new Uint8Array(len);
+          for (var i = 0; i < len; i++) data[i] = outArr.GetValue(i);
+          return { data: data, attrIds: attrIds };
+        } finally {
+          try { draco.destroy(outArr); } catch (e) {}
+          try { draco.destroy(encoder); } catch (e) {}
+          try { draco.destroy(mesh); } catch (e) {}
+          try { draco.destroy(builder); } catch (e) {}
+        }
+      }
+
+      function compressGlbDirect(glbBuffer) {
+        var bytes = new Uint8Array(glbBuffer);
+        var dv = new DataView(glbBuffer);
+        if (bytes.byteLength < 12 || dv.getUint32(0, true) !== 0x46546C67) {
+          throw new Error('GLBヘッダが不正です');
+        }
+        var gltf = null;
+        var bin = null;
+        var offset = 12;
+        while (offset + 8 <= bytes.byteLength) {
+          var chunkLen = dv.getUint32(offset, true);
+          var chunkType = dv.getUint32(offset + 4, true);
+          var start = offset + 8;
+          if (chunkType === 0x4E4F534A) {
+            gltf = JSON.parse(new TextDecoder('utf-8').decode(bytes.subarray(start, start + chunkLen)));
+          } else if (chunkType === 0x004E4942) {
+            bin = bytes.subarray(start, start + chunkLen);
+          }
+          offset = start + chunkLen;
+        }
+        if (!gltf || !bin) throw new Error('GLBのJSON/BINチャンクが見つかりません');
+
+        var SUPPORTED = { POSITION: true, NORMAL: true, TEXCOORD_0: true, COLOR_0: true };
+        var compressedAccessors = {};
+        var primResults = [];
+
+        (gltf.meshes || []).forEach(function (meshDef) {
+          (meshDef.primitives || []).forEach(function (prim) {
+            var mode = prim.mode === undefined ? 4 : prim.mode;
+            if (mode !== 4 || prim.indices === undefined || !prim.attributes) return;
+            if (prim.attributes.POSITION === undefined) return;
+            var names = Object.keys(prim.attributes);
+            for (var i = 0; i < names.length; i++) {
+              if (!SUPPORTED[names[i]]) return;
+            }
+            var res = encodePrimitive(gltf, bin, prim);
+            primResults.push({ prim: prim, data: res.data, attrIds: res.attrIds });
+            names.forEach(function (n) { compressedAccessors[prim.attributes[n]] = true; });
+            compressedAccessors[prim.indices] = true;
+          });
+        });
+        if (primResults.length === 0) throw new Error('圧縮対象のプリミティブがありません');
+
+        // ---- 再パック: 旧ジオメトリ用bufferViewを除外し、残りとDracoデータを4バイト境界で再配置 ----
+        var keepBv = {};
+        (gltf.images || []).forEach(function (img) {
+          if (img.bufferView !== undefined) keepBv[img.bufferView] = true;
+        });
+        (gltf.accessors || []).forEach(function (acc, idx) {
+          if (!compressedAccessors[idx] && acc.bufferView !== undefined) keepBv[acc.bufferView] = true;
+        });
+
+        var segments = [];
+        var newBufferViews = [];
+        var bvRemap = {};
+        var cur = 0;
+        function pushSegment(data) {
+          var pad = (4 - (cur % 4)) % 4;
+          cur += pad;
+          var off = cur;
+          segments.push({ data: data, offset: off });
+          cur += data.byteLength;
+          return off;
+        }
+        Object.keys(keepBv).map(Number).sort(function (a, b) { return a - b; }).forEach(function (oldIdx) {
+          var bv = gltf.bufferViews[oldIdx];
+          var start = bv.byteOffset || 0;
+          var off = pushSegment(bin.subarray(start, start + bv.byteLength));
+          var nbv = { buffer: 0, byteOffset: off, byteLength: bv.byteLength };
+          if (bv.byteStride) nbv.byteStride = bv.byteStride;
+          if (bv.target) nbv.target = bv.target;
+          if (bv.name) nbv.name = bv.name;
+          bvRemap[oldIdx] = newBufferViews.length;
+          newBufferViews.push(nbv);
+        });
+        var dracoBvIndex = primResults.map(function (r) {
+          var off = pushSegment(r.data);
+          var idx = newBufferViews.length;
+          newBufferViews.push({ buffer: 0, byteOffset: off, byteLength: r.data.byteLength });
+          return idx;
+        });
+        var totalBin = cur;
+        var newBin = new Uint8Array(totalBin);
+        segments.forEach(function (s) { newBin.set(s.data, s.offset); });
+
+        (gltf.accessors || []).forEach(function (acc, idx) {
+          if (!compressedAccessors[idx] && acc.bufferView !== undefined) acc.bufferView = bvRemap[acc.bufferView];
+        });
+        (gltf.images || []).forEach(function (img) {
+          if (img.bufferView !== undefined) img.bufferView = bvRemap[img.bufferView];
+        });
+        gltf.bufferViews = newBufferViews;
+        if (gltf.buffers && gltf.buffers[0]) gltf.buffers[0].byteLength = totalBin;
+
+        primResults.forEach(function (r, i) {
+          Object.keys(r.prim.attributes).forEach(function (name) {
+            var acc = gltf.accessors[r.prim.attributes[name]];
+            delete acc.bufferView;
+            delete acc.byteOffset;
+          });
+          var iacc = gltf.accessors[r.prim.indices];
+          delete iacc.bufferView;
+          delete iacc.byteOffset;
+          if (!r.prim.extensions) r.prim.extensions = {};
+          r.prim.extensions.KHR_draco_mesh_compression = {
+            bufferView: dracoBvIndex[i],
+            attributes: r.attrIds
+          };
+        });
+
+        gltf.extensionsUsed = gltf.extensionsUsed || [];
+        if (gltf.extensionsUsed.indexOf('KHR_draco_mesh_compression') < 0) {
+          gltf.extensionsUsed.push('KHR_draco_mesh_compression');
+        }
+        gltf.extensionsRequired = gltf.extensionsRequired || [];
+        if (gltf.extensionsRequired.indexOf('KHR_draco_mesh_compression') < 0) {
+          gltf.extensionsRequired.push('KHR_draco_mesh_compression');
+        }
+
+        // ---- GLB再組み立て ----
+        var jsonBytes = new TextEncoder().encode(JSON.stringify(gltf));
+        var jsonPad = (4 - (jsonBytes.byteLength % 4)) % 4;
+        var binPad = (4 - (totalBin % 4)) % 4;
+        var totalLen = 12 + 8 + jsonBytes.byteLength + jsonPad + 8 + totalBin + binPad;
+        var outBuf = new ArrayBuffer(totalLen);
+        var odv = new DataView(outBuf);
+        var obytes = new Uint8Array(outBuf);
+        odv.setUint32(0, 0x46546C67, true);
+        odv.setUint32(4, 2, true);
+        odv.setUint32(8, totalLen, true);
+        var p = 12;
+        odv.setUint32(p, jsonBytes.byteLength + jsonPad, true);
+        odv.setUint32(p + 4, 0x4E4F534A, true);
+        obytes.set(jsonBytes, p + 8);
+        for (var j = 0; j < jsonPad; j++) obytes[p + 8 + jsonBytes.byteLength + j] = 0x20;
+        p += 8 + jsonBytes.byteLength + jsonPad;
+        odv.setUint32(p, totalBin + binPad, true);
+        odv.setUint32(p + 4, 0x004E4942, true);
+        obytes.set(newBin, p + 8);
+        return outBuf;
+      }
+
+      function dummyEncode() {
+        var builder = new draco.MeshBuilder();
+        var mesh = new draco.Mesh();
+        var encoder = new draco.Encoder();
+        var outArr = new draco.DracoInt8Array();
+        try {
+          builder.AddFloatAttributeToMesh(mesh, draco.POSITION, 3, 3,
+            new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]));
+          builder.AddFacesToMesh(mesh, 1, new Uint32Array([0, 1, 2]));
+          encoder.SetSpeedOptions(10, 10);
+          encoder.SetEncodingMethod(draco.MESH_SEQUENTIAL_ENCODING);
+          encoder.SetAttributeQuantization(draco.POSITION, 14);
+          encoder.EncodeMeshToDracoBuffer(mesh, outArr);
+        } finally {
+          try { draco.destroy(outArr); } catch (e) {}
+          try { draco.destroy(encoder); } catch (e) {}
+          try { draco.destroy(mesh); } catch (e) {}
+          try { draco.destroy(builder); } catch (e) {}
+        }
+      }
+
+      self.onmessage = function (e) {
+        var msg = e.data || {};
+        if (msg.type === 'init') {
+          (async function () {
+            try {
+              try {
+                importScripts(msg.wasmJs);
+                var mod = self.DracoEncoderModule({
+                  locateFile: function (f) { return msg.wasmBase + f; }
+                });
+                if (mod && typeof mod.then === 'function') mod = await mod;
+                draco = mod;
+                engineName = 'wasm';
+              } catch (wasmErr) {
+                importScripts(msg.fallbackJs);
+                var mod2 = self.DracoEncoderModule({});
+                if (mod2 && typeof mod2.then === 'function') mod2 = await mod2;
+                draco = mod2;
+                engineName = 'asmjs';
+              }
+              dummyEncode();
+              self.postMessage({ type: 'ready', engine: engineName });
+            } catch (err) {
+              self.postMessage({ type: 'init-error', message: String((err && err.message) || err) });
+            }
+          })();
+        } else if (msg.type === 'compress') {
+          try {
+            var out = compressGlbDirect(msg.glb);
+            self.postMessage({ type: 'result', id: msg.id, glb: out }, [out]);
+          } catch (err) {
+            self.postMessage({ type: 'error', id: msg.id, message: String((err && err.message) || err) });
+          }
+        }
+      };
+    }
+
+    const DRACO_WASM_JS_URL = 'https://cdn.jsdelivr.net/npm/draco3d@1.5.7/draco_encoder_nodejs.js';
+    const DRACO_WASM_BASE_URL = 'https://cdn.jsdelivr.net/npm/draco3d@1.5.7/';
+    const DRACO_FALLBACK_JS_URL = 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/draco_encoder.js';
+
+    const dracoFastState = { ready: false, error: null, engine: null };
+    window.__dracoWarmup = dracoFastState;
+
+    let dracoWorker = null;
+    let dracoWorkerReadyPromise = null;
+    let dracoRequestSeq = 0;
+    const dracoPendingRequests = new Map();
+
+    function ensureDracoWorker() {
+      if (!dracoWorkerReadyPromise) {
+        dracoWorkerReadyPromise = new Promise((resolve) => {
+          try {
+            const workerSource = '(' + dracoCompressWorkerMain.toString() + ')();';
+            dracoWorker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+            dracoWorker.onmessage = (e) => {
+              const msg = e.data || {};
+              if (msg.type === 'ready') {
+                dracoFastState.ready = true;
+                dracoFastState.engine = msg.engine;
+                resolve(true);
+              } else if (msg.type === 'init-error') {
+                dracoFastState.error = msg.message;
+                resolve(false);
+              } else if (msg.type === 'result') {
+                const pending = dracoPendingRequests.get(msg.id);
+                if (pending) {
+                  dracoPendingRequests.delete(msg.id);
+                  pending.resolve(msg.glb);
+                }
+              } else if (msg.type === 'error') {
+                const pending = dracoPendingRequests.get(msg.id);
+                if (pending) {
+                  dracoPendingRequests.delete(msg.id);
+                  pending.reject(new Error(msg.message));
+                }
+              }
+            };
+            dracoWorker.onerror = (err) => {
+              dracoFastState.error = String((err && err.message) || 'worker error');
+              resolve(false);
+            };
+            dracoWorker.postMessage({
+              type: 'init',
+              wasmJs: DRACO_WASM_JS_URL,
+              wasmBase: DRACO_WASM_BASE_URL,
+              fallbackJs: DRACO_FALLBACK_JS_URL
+            });
+          } catch (err) {
+            dracoFastState.error = String((err && err.message) || err);
+            resolve(false);
+          }
+        });
+      }
+      return dracoWorkerReadyPromise;
+    }
+
+    function compressGlbWithWorker(glbArrayBuffer) {
+      return ensureDracoWorker().then((ready) => {
+        if (!ready || !dracoWorker) {
+          throw new Error('Draco圧縮ワーカーを初期化できませんでした');
+        }
+        return new Promise((resolve, reject) => {
+          const id = ++dracoRequestSeq;
+          dracoPendingRequests.set(id, { resolve, reject });
+          dracoWorker.postMessage({ type: 'compress', id: id, glb: glbArrayBuffer }, [glbArrayBuffer]);
+        });
+      });
     }
 
     document.getElementById('btn-export-draco').addEventListener('click', () => {
@@ -1305,23 +1696,16 @@
         exportClone,
         async (result) => {
           try {
-            const { io, KHRDracoMeshCompression } = await getDracoWebIO();
-            const doc = await io.readBinary(new Uint8Array(result));
-            doc.createExtension(KHRDracoMeshCompression)
-              .setRequired(true)
-              .setEncoderOptions({
-                method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER,
-                encodeSpeed: 5,
-                decodeSpeed: 5
-              });
-            const dracoGlb = await io.writeBinary(doc);
-            const origKb = (result.byteLength / 1024).toFixed(0);
+            const glbBuffer = result instanceof ArrayBuffer
+              ? result
+              : await new Blob([result]).arrayBuffer();
+            const origKb = (glbBuffer.byteLength / 1024).toFixed(0);
+            const dracoGlb = await compressGlbWithWorker(glbBuffer);
             const compKb = (dracoGlb.byteLength / 1024).toFixed(0);
             triggerDownload(new Blob([dracoGlb], { type: 'model/gltf-binary' }), `${baseName}_draco.glb`);
             showToast(`「${baseName}_draco.glb」を保存しました！（${origKb}KB → ${compKb}KB）`, 'success');
           } catch (err) {
             console.error(err);
-            dracoIoPromise = null;
             showToast('Draco圧縮の生成中にエラーが発生しました。', 'error');
           }
         },
@@ -1353,6 +1737,12 @@
     window.addEventListener('DOMContentLoaded', () => {
       regenerateTree(true);
       animate();
+      // Draco圧縮ワーカーの事前ウォームアップ（表示を妨げないようアイドル時に起動）
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(() => { ensureDracoWorker(); }, { timeout: 5000 });
+      } else {
+        setTimeout(() => { ensureDracoWorker(); }, 1500);
+      }
     });
   </script>
 <!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
