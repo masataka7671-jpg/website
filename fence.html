@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>40種類 柵・壁 3Dジェネレーター（横置き20種・縦置き20種／丁寧な角丸）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    canvas { display: block; outline: none; }
+    input[type="range"] { accent-color: #f59e0b; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
+  <div class="flex flex-col lg:flex-row min-h-screen lg:h-screen w-full lg:overflow-hidden">
+    <!-- 左コントロールパネル -->
+    <aside class="w-full lg:w-[400px] xl:w-[430px] shrink-0 bg-slate-900/95 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:h-full z-20 shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-bold text-lg shrink-0">
+            🧱
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold tracking-tight text-white truncate">柵・壁 3Dジェネレーター</h1>
+            <p class="text-[11px] text-slate-400 truncate">横置き20種 ＋ 縦置き20種 ＝ 合計40種（丁寧な角丸）</p>
+          </div>
+        </div>
+        <button id="btn-toggle-orient" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition shrink-0" title="同じデザインの横置き・縦置きを切り替え">
+          ↔ 横/縦切替
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- 1. カタログ選択 (20種類) -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              1. 柵・壁カタログ（全40種類）
+            </h2>
+            <span id="current-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">
+              横 #01
+            </span>
+          </div>
+
+          <!-- 向きフィルター -->
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
+            <button data-filter="all" class="filter-btn py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition">
+              すべて (40)
+            </button>
+            <button data-filter="horizontal" class="filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              ↔ 横置き (20)
+            </button>
+            <button data-filter="vertical" class="filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              ↕ 縦置き (20)
+            </button>
+          </div>
+
+          <!-- 20種リスト -->
+          <div id="catalog-grid" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- 2. サイズ・角丸・連結設定 -->
+        <section class="space-y-3 pt-2 border-t border-slate-800/80">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              2. 大きさ・角丸・連結調整
+            </h2>
+            <button id="btn-reset-size" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              ↺ サイズ初期化
+            </button>
+          </div>
+
+          <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">全体の大きさ（全体スケール）</span>
+                <span id="val-overall" class="font-mono text-amber-400">1.00x</span>
+              </div>
+              <input id="slider-overall" type="range" min="0.3" max="3.0" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">連結スパン数</span>
+                <span id="val-spans" class="font-mono text-amber-400">2 連結</span>
+              </div>
+              <input id="slider-spans" type="range" min="1" max="5" step="1" value="2" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">高さスケール</span>
+                <span id="val-height" class="font-mono text-amber-400">1.00x</span>
+              </div>
+              <input id="slider-height" type="range" min="0.4" max="2.5" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">長さ・厚みスケール</span>
+                <span id="val-width" class="font-mono text-amber-400">1.00x</span>
+              </div>
+              <input id="slider-width" type="range" min="0.5" max="2.2" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">角丸の丁寧さ（丸み強度）</span>
+                <span id="val-round" class="font-mono text-emerald-400">1.20x</span>
+              </div>
+              <input id="slider-round" type="range" min="0.4" max="2.0" step="0.1" value="1.2" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2.5 色・カラーカスタマイズ -->
+        <section class="space-y-3 pt-2 border-t border-slate-800/80">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              3. カラー変更（色カスタマイズ）
+            </h2>
+            <button id="btn-reset-color" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+              ↺ 標準色に戻す
+            </button>
+          </div>
+
+          <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+            <div class="grid grid-cols-3 gap-2">
+              <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+                <span class="text-[10px] text-slate-300 font-medium">メイン色</span>
+                <input id="color-primary" type="color" value="#f8fafc" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+              </label>
+              <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+                <span class="text-[10px] text-slate-300 font-medium">サブ・縁色</span>
+                <input id="color-secondary" type="color" value="#cbd5e1" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+              </label>
+              <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+                <span class="text-[10px] text-slate-300 font-medium">アクセント色</span>
+                <input id="color-accent" type="color" value="#f59e0b" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+              </label>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-pal="#f8fafc,#e2e8f0,#d97706" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">白樺</button>
+              <button data-pal="#94a3b8,#475569,#f97316" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">城壁石</button>
+              <button data-pal="#8a5a36,#5c3a21,#eab308" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition">濃茶木</button>
+              <button data-pal="#9a3412,#e7e5e4,#fbbf24" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-orange-200 border border-slate-700 transition">赤煉瓦</button>
+              <button data-pal="#15803d,#78350f,#f472b6" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-slate-700 transition">深緑</button>
+              <button data-pal="#1e293b,#64748b,#38bdf8" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 transition">黒鉄</button>
+              <button data-pal="#fef3c7,#d97706,#f59e0b" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-yellow-200 border border-slate-700 transition">黄金</button>
+              <button data-pal="#bae6fd,#0284c7,#f8fafc" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 transition">蒼氷</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 表示・ライティング -->
+        <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            4. 表示・環境設定
+          </h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-lighting" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+              ☀️ 昼間モード
+            </button>
+            <button id="btn-wireframe" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              🕸️ ワイヤーOFF
+            </button>
+            <button id="btn-grid" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+              📐 グリッドON
+            </button>
+            <button id="btn-reset-cam" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              🎥 視点リセット
+            </button>
+            <button id="btn-collision" class="px-3 py-2 rounded-xl text-xs font-medium bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 transition">
+              🛡️ 当たり判定ON
+            </button>
+            <button id="btn-walk-mode" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+              🚶 歩行テスト
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. 3Dモデル書き出し -->
+        <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+            5. 3Dモデル書き出し (他ツール連携)
+          </h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-glb" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition">
+              📦 GLB 保存
+            </button>
+            <button id="btn-export-obj" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+              📄 OBJ 保存
+            </button>
+          </div>
+          <div class="pt-2 border-t border-slate-800/70 space-y-2">
+            <div class="text-[11px] font-semibold text-slate-300">外部 3Dモデル読込 (Draco圧縮 GLB / GLTF 対応)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="input-import-glb" type="file" accept=".glb,.gltf" class="hidden" />
+              <button id="btn-import-glb" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition">
+                📂 GLB/GLTF 読込
+              </button>
+              <button id="btn-clear-imported-glb" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                🗑️ 読込クリア
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 右3Dビューポート -->
+    <main class="relative flex-1 h-[58vh] lg:h-full bg-slate-950 overflow-hidden">
+      <div id="viewport-container" class="w-full h-full"></div>
+
+      <!-- 上部オーバーレイ情報 -->
+      <div class="pointer-events-none absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-2">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-4 py-2.5 shadow-xl max-w-md">
+          <div class="flex items-center gap-2">
+            <span id="hud-icon" class="text-lg">🪵</span>
+            <span id="hud-title" class="text-sm font-bold text-white">白樺のピケット柵</span>
+            <span id="hud-orient" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              横置き (X軸)
+            </span>
+          </div>
+          <p id="hud-desc" class="text-xs text-slate-400 mt-1">丸みのある笠木と角丸ピケット板のクラシカルな木製柵</p>
+        </div>
+
+        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-[11px] text-slate-300 shadow-lg flex items-center gap-3">
+          <span><span class="inline-block w-2.5 h-0.5 bg-rose-400 mr-1 align-middle"></span>X軸（横置き）</span>
+          <span><span class="inline-block w-2.5 h-0.5 bg-sky-400 mr-1 align-middle"></span>Z軸（縦置き）</span>
+          <span class="text-slate-500">|</span>
+          <span id="hud-dims" class="font-mono text-amber-300">幅 8.0m × 高 1.3m</span>
+        </div>
+      </div>
+
+      <!-- 下部操作ヒント -->
+      <div class="pointer-events-none absolute bottom-4 left-4 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 text-[11px] text-slate-400">
+        左ドラッグ: 回転 ｜ 右ドラッグ: 平行移動 ｜ ホイール: ズーム
+      </div>
+
+      <!-- トースト通知 -->
+      <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+    // ==========================================
+    // 10デザイン × (横置き + 縦置き) = 合計20種類のカタログ
+    // ==========================================
+    const BASE_DESIGNS = [
+      { id: 'picket', icon: '🪵', name: '白樺のピケット柵', desc: '丸みのある笠木と角丸ピケット板のクラシカルな木製柵' },
+      { id: 'stone-battlement', icon: '🏰', name: '中世の石積み城壁', desc: '面取り石ブロックと胸壁・松明がついた重厚な城壁' },
+      { id: 'gothic-iron', icon: '⚜️', name: '鍛鉄のゴシック柵', desc: '丸みのある石柱と装飾リング・槍先アイアンの柵' },
+      { id: 'red-brick', icon: '🧱', name: '赤レンガの洋館塀', desc: '角丸レンガを積み上げ石灰岩の笠木を載せた邸宅の塀' },
+      { id: 'bamboo-yotsume', icon: '🎋', name: '和風・四ツ目竹垣', desc: '節のある丸竹とシュロ縄結びの伝統的な和風竹垣' },
+      { id: 'namako-kabe', icon: '🏯', name: '和風・漆喰の海鼠壁', desc: '白漆喰と丸みのある目地・瓦屋根を備えた伝統蔵壁' },
+      { id: 'ranch-log', icon: '🐎', name: '牧場・丸太の横木柵', desc: '面取り角柱と3段の丸太レールで組んだカントリー柵' },
+      { id: 'hedge-trellis', icon: '🌿', name: '生垣＆木製トレリス垣', desc: '角丸プランターに丸い生垣と格子枠を組み合わせた緑の垣根' },
+      { id: 'modern-louver', icon: '✨', name: 'モダン木目ルーバー壁', desc: '面取りコンクリート基礎と角丸木製ルーバー・間接照明の壁' },
+      { id: 'church-balustrade', icon: '⛪', name: 'ゴシック石造欄干', desc: '挽き物バラスターと角丸手すりの荘厳な聖堂回廊手すり' },
+      { id: 'kenninji', icon: '🎍', name: '和風・建仁寺垣', desc: '隙間なく並べた割竹に押縁とシュロ縄を結んだ格式ある竹垣' },
+      { id: 'koetsuji', icon: '🌙', name: '和風・光悦寺垣', desc: '優美な弧を描く玉縁と斜め菱組の京都伝統の曲線竹垣' },
+      { id: 'yakisugi', icon: '🪵', name: '焼杉の黒板塀', desc: '炭化杉板を縦張りし石基礎と笠木を載せた和モダン板塀' },
+      { id: 'gabion', icon: '🪨', name: 'ガビオン蛇籠石壁', desc: 'スチール格子枠に丸みのある川原石を詰めた重厚な石壁' },
+      { id: 'corten', icon: '🟧', name: 'コールテン鋼アート塀', desc: '味わい深い赤錆風スチールに幾何学透かしを入れた建築塀' },
+      { id: 'glass-steel', icon: '🪟', name: 'すりガラス＆鉄骨塀', desc: 'ブラッシュド鉄骨と半透明ガラス・足元間接光の都会的塀' },
+      { id: 'fieldstone', icon: '⛰️', name: '野面積み自然石垣', desc: '大小の丸い自然石を噛み合わせて積んだ素朴で力強い石垣' },
+      { id: 'tsuijibei', icon: '⛩️', name: '寺院・築地塀（土塀）', desc: '定規筋入りの土壁に丸瓦屋根を載せた格調高い寺院の塀' },
+      { id: 'chain-bollard', icon: '⛓️', name: 'ボラード＆鎖柵', desc: '丸頭ボラード柱を垂れ下がる鎖リンクで繋いだ広場・港湾柵' },
+      { id: 'crystal-arcane', icon: '💎', name: '水晶＆魔法結界柵', desc: '石造台座に輝く水晶柱と光の結界リングが浮かぶ幻想柵' }
+    ];
+
+    const FENCE_CATALOG = [];
+    BASE_DESIGNS.forEach((d, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
+      FENCE_CATALOG.push({
+        uid: `${d.id}-h`,
+        designId: d.id,
+        orient: 'horizontal',
+        num: `横${num}`,
+        icon: d.icon,
+        name: d.name,
+        shortLabel: `横置き：${d.name}`,
+        desc: d.desc
+      });
+    });
+    BASE_DESIGNS.forEach((d, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
+      FENCE_CATALOG.push({
+        uid: `${d.id}-v`,
+        designId: d.id,
+        orient: 'vertical',
+        num: `縦${num}`,
+        icon: d.icon,
+        name: d.name,
+        shortLabel: `縦置き：${d.name}`,
+        desc: d.desc
+      });
+    });
+
+    const DEFAULT_COLORS = {
+      'picket': ['#f8fafc', '#e2e8f0', '#d97706'],
+      'stone-battlement': ['#94a3b8', '#64748b', '#fb923c'],
+      'gothic-iron': ['#d6d3d1', '#1e293b', '#f59e0b'],
+      'red-brick': ['#9a3412', '#e7e5e4', '#b45309'],
+      'bamboo-yotsume': ['#65a30d', '#78716c', '#1c1917'],
+      'namako-kabe': ['#f8fafc', '#334155', '#1e293b'],
+      'ranch-log': ['#8a5a36', '#5c3a21', '#78716c'],
+      'hedge-trellis': ['#15803d', '#78350f', '#f472b6'],
+      'modern-louver': ['#c2783a', '#94a3b8', '#f59e0b'],
+      'church-balustrade': ['#f1f5f9', '#cbd5e1', '#eab308'],
+      'kenninji': ['#84a93c', '#5c7c24', '#1c1917'],
+      'koetsuji': ['#a3b18a', '#588157', '#1c1917'],
+      'yakisugi': ['#27272a', '#78716c', '#b45309'],
+      'gabion': ['#94a3b8', '#334155', '#64748b'],
+      'corten': ['#b45309', '#94a3b8', '#7c2d12'],
+      'glass-steel': ['#bae6fd', '#1e293b', '#fde68a'],
+      'fieldstone': ['#78716c', '#57534e', '#4d7c0f'],
+      'tsuijibei': ['#e7d3b0', '#334155', '#f8fafc'],
+      'chain-bollard': ['#334155', '#64748b', '#eab308'],
+      'crystal-arcane': ['#38bdf8', '#334155', '#a855f7']
+    };
+
+    const state = {
+      selectedUid: FENCE_CATALOG[0].uid,
+      filter: 'all',
+      overallScale: 1.0,
+      spans: 2,
+      heightScale: 1.0,
+      widthScale: 1.0,
+      roundScale: 1.2,
+      colorCustom: false,
+      primaryColor: '#f8fafc',
+      secondaryColor: '#e2e8f0',
+      accentColor: '#d97706',
+      lighting: 'day',
+      wireframe: false,
+      showGrid: true,
+      currentGroup: null,
+      importedGroup: null,
+      collisionEnabled: true,
+      walkMode: false,
+      colliders: [],
+      animatedLights: []
+    };
+
+    // ==========================================
+    // トースト通知
+    // ==========================================
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900/95 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-600/60 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-600/60 text-rose-200'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    // ==========================================
+    // Three.js シーン構築
+    // ==========================================
+    const viewport = document.getElementById('viewport-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.1, 500);
+    camera.position.set(6.5, 4.5, 9.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewport.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 1.0, 0);
+    controls.maxPolarAngle = Math.PI * 0.495;
+
+    // ライティング
+    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.15);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    sunLight.position.set(12, 18, 10);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 60;
+    const sc = 16;
+    sunLight.shadow.camera.left = -sc;
+    sunLight.shadow.camera.right = sc;
+    sunLight.shadow.camera.top = sc;
+    sunLight.shadow.camera.bottom = -sc;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.65);
+    fillLight.position.set(-10, 8, -10);
+    scene.add(fillLight);
+
+    // 地面・グリッド・方位軸インジケーター
+    const groundGroup = new THREE.Group();
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
+    const groundMesh = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 0.2, 64), groundMat);
+    groundMesh.position.y = -0.1;
+    groundMesh.receiveShadow = true;
+    groundGroup.add(groundMesh);
+
+    const gridHelper = new THREE.GridHelper(32, 32, 0x475569, 0x334155);
+    gridHelper.position.y = 0.004;
+    groundGroup.add(gridHelper);
+
+    // X軸（横置き）と Z軸（縦置き）のガイドライン
+    const xLineGeo = new THREE.BoxGeometry(24, 0.015, 0.04);
+    const xLineMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.65 });
+    const xLine = new THREE.Mesh(xLineGeo, xLineMat);
+    xLine.position.y = 0.01;
+    groundGroup.add(xLine);
+
+    const zLineGeo = new THREE.BoxGeometry(0.04, 0.015, 24);
+    const zLineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+    const zLine = new THREE.Mesh(zLineGeo, zLineMat);
+    zLine.position.y = 0.01;
+    groundGroup.add(zLine);
+
+    scene.add(groundGroup);
+
+    // ==========================================
+    // 丁寧な角丸ジオメトリビルダー（キャッシュ付き）
+    // ==========================================
+    const roundedGeoCache = new Map();
+    function getRoundedBoxGeo(w, h, d, r = 0.06) {
+      const rEff = r * state.roundScale;
+      const rad = Math.min(rEff, w * 0.45, h * 0.45, d * 0.45);
+      if (rad <= 0.003) return new THREE.BoxGeometry(w, h, d);
+      const key = `${w.toFixed(3)}_${h.toFixed(3)}_${d.toFixed(3)}_${rad.toFixed(3)}`;
+      if (roundedGeoCache.has(key)) return roundedGeoCache.get(key);
+      const wi = Math.max(0.002, w - rad * 2);
+      const hi = Math.max(0.002, h - rad * 2);
+      const di = Math.max(0.002, d - rad * 2);
+      const hw = wi / 2, hh = hi / 2;
+      const sh = new THREE.Shape();
+      sh.moveTo(-hw, -hh);
+      sh.lineTo(hw, -hh);
+      sh.lineTo(hw, hh);
+      sh.lineTo(-hw, hh);
+      sh.closePath();
+      const geo = new THREE.ExtrudeGeometry(sh, {
+        depth: di,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: rad,
+        bevelThickness: rad,
+        curveSegments: 6
+      });
+      geo.center();
+      geo.computeVertexNormals();
+      roundedGeoCache.set(key, geo);
+      return geo;
+    }
+
+    function addRB(parent, w, h, d, x, y, z, mat, r = 0.05, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(getRoundedBoxGeo(w, h, d, r), mat);
+      m.position.set(x, y, z);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addCyl(parent, rT, rB, h, segs, x, y, z, mat, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, segs), mat);
+      m.position.set(x, y, z);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addSph(parent, r, x, y, z, mat, sx = 1, sy = 1, sz = 1) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addTurnedBaluster(parent, x, baseY, h, mat) {
+      const pts = [
+        new THREE.Vector2(0.001, 0),
+        new THREE.Vector2(0.11, 0),
+        new THREE.Vector2(0.11, h * 0.14),
+        new THREE.Vector2(0.06, h * 0.22),
+        new THREE.Vector2(0.095, h * 0.44),
+        new THREE.Vector2(0.05, h * 0.72),
+        new THREE.Vector2(0.10, h * 0.86),
+        new THREE.Vector2(0.10, h),
+        new THREE.Vector2(0.001, h)
+      ];
+      const geo = new THREE.LatheGeometry(pts, 18);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, baseY, 0);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    // ==========================================
+    // 10種類のデザイン生成（基準はX軸＝横置き、縦置き時は90度回転）
+    // ==========================================
+    function buildFenceModel(item) {
+      const root = new THREE.Group();
+      const spanRoot = new THREE.Group();
+      state.animatedLights = [];
+
+      const wf = state.wireframe;
+      const tintColor = (hex, dl = 0) => {
+        const c = new THREE.Color(hex);
+        if (dl !== 0) c.offsetHSL(0, 0, dl);
+        return c;
+      };
+      const resolveColor = (defColor, role, dl = 0) => {
+        if (!state.colorCustom || !role) return defColor;
+        const base = role === 'p' ? state.primaryColor : (role === 's' ? state.secondaryColor : state.accentColor);
+        return tintColor(base, dl);
+      };
+      const mk = (color, opts = {}, role = null, dl = 0) => new THREE.MeshStandardMaterial({
+        color: resolveColor(color, role, dl),
+        roughness: opts.roughness ?? 0.65,
+        metalness: opts.metalness ?? 0.08,
+        wireframe: wf,
+        ...opts
+      });
+
+      const spans = state.spans;
+      const spanW = 4.0 * state.widthScale;
+      const H = state.heightScale;
+      const T = state.widthScale;
+      const totalLen = spans * spanW;
+      const startX = -totalLen / 2;
+
+      let approxH = 1.4 * H;
+
+      if (item.designId === 'picket') {
+        // 01. 白樺のピケット柵
+        const whiteWood = mk(0xf8fafc, { roughness: 0.55 }, 'p');
+        const birchTrim = mk(0xe2e8f0, { roughness: 0.6 }, 's');
+        const capMat = mk(0xd97706, { roughness: 0.45, metalness: 0.2 }, 'a');
+        const postH = 1.48 * H;
+        approxH = postH + 0.14;
+
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.22 * T, postH, 0.22 * T, px, postH / 2, 0, whiteWood, 0.045);
+          addRB(spanRoot, 0.28 * T, 0.08 * H, 0.28 * T, px, postH + 0.02, 0, birchTrim, 0.03);
+          addSph(spanRoot, 0.1 * T, px, postH + 0.11 * H, 0, capMat);
+        }
+
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          addRB(spanRoot, spanW, 0.1 * H, 0.09 * T, cx, 0.34 * H, -0.04 * T, birchTrim, 0.025);
+          addRB(spanRoot, spanW, 0.1 * H, 0.09 * T, cx, 1.02 * H, -0.04 * T, birchTrim, 0.025);
+          const count = Math.max(6, Math.round(9 * state.widthScale));
+          const step = (spanW - 0.32 * T) / count;
+          for (let k = 0; k < count; k++) {
+            const kx = startX + s * spanW + 0.16 * T + (k + 0.5) * step;
+            const ph = (1.28 + 0.06 * Math.sin((k / (count - 1)) * Math.PI)) * H;
+            addRB(spanRoot, 0.18 * T, ph, 0.055 * T, kx, ph / 2 + 0.08 * H, 0.04 * T, whiteWood, 0.025);
+            addCyl(spanRoot, 0.09 * T, 0.09 * T, 0.055 * T, 16, kx, ph + 0.08 * H, 0.04 * T, whiteWood, Math.PI / 2, 0, 0);
+          }
+        }
+      } else if (item.designId === 'stone-battlement') {
+        // 02. 中世の石積み城壁
+        const stoneA = mk(0x94a3b8, { roughness: 0.88 }, 'p');
+        const stoneB = mk(0x64748b, { roughness: 0.9 }, 's');
+        const stoneCap = mk(0xcbd5e1, { roughness: 0.78 }, 'p', 0.12);
+        const iron = mk(0x334155, { metalness: 0.75, roughness: 0.35 }, 's', -0.1);
+        const flameMat = mk(0xfb923c, { emissive: state.colorCustom ? state.accentColor : 0xf97316, emissiveIntensity: state.lighting === 'night' ? 2.4 : 1.3, roughness: 0.2 }, 'a');
+
+        const wallH = 2.4 * H;
+        const wallD = 0.78 * T;
+        approxH = wallH + 0.65 * H;
+
+        // 基壇
+        addRB(spanRoot, totalLen + 0.3 * T, 0.32 * H, wallD + 0.22 * T, 0, 0.16 * H, 0, stoneB, 0.06);
+
+        // 個別面取り石ブロック積み（4段）
+        const rows = 4;
+        const rowH = (wallH - 0.32 * H) / rows;
+        for (let r = 0; r < rows; r++) {
+          const cols = spans * 4 + (r % 2);
+          const bw = (totalLen + 0.1 * T) / cols;
+          for (let c = 0; c < cols; c++) {
+            const bx = -totalLen / 2 - 0.05 * T + (c + 0.5) * bw;
+            const by = 0.32 * H + (r + 0.5) * rowH;
+            const mat = (r + c) % 3 === 0 ? stoneB : stoneA;
+            addRB(spanRoot, bw - 0.03, rowH - 0.03, wallD - ((r + c) % 2) * 0.03, bx, by, 0, mat, 0.045);
+          }
+        }
+
+        // コーニス（突出帯）
+        addRB(spanRoot, totalLen + 0.36 * T, 0.18 * H, wallD + 0.18 * T, 0, wallH + 0.09 * H, 0, stoneCap, 0.05);
+
+        // 胸壁（丸みのある凸型凹凸）
+        const merlonCount = spans * 2 + 1;
+        for (let m = 0; m < merlonCount; m++) {
+          const mx = startX + m * (totalLen / (merlonCount - 1));
+          addRB(spanRoot, 0.92 * T, 0.55 * H, wallD + 0.04 * T, mx, wallH + 0.45 * H, 0, stoneA, 0.06);
+          addRB(spanRoot, 1.02 * T, 0.12 * H, wallD + 0.12 * T, mx, wallH + 0.76 * H, 0, stoneCap, 0.04);
+        }
+
+        // 鉄製松明
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.1 * T, 0.45 * H, 0.22 * T, px, wallH * 0.65, wallD / 2 + 0.1, iron, 0.02);
+          addCyl(spanRoot, 0.09 * T, 0.05 * T, 0.22 * H, 12, px, wallH * 0.65 + 0.25 * H, wallD / 2 + 0.18 * T, iron);
+          addSph(spanRoot, 0.09 * T, px, wallH * 0.65 + 0.42 * H, wallD / 2 + 0.18 * T, flameMat, 0.8, 1.4, 0.8);
+          const pt = new THREE.PointLight(0xff9933, state.lighting === 'night' ? 3.0 : 0.8, 7);
+          pt.position.set(px, wallH * 0.65 + 0.5 * H, wallD / 2 + 0.25 * T);
+          spanRoot.add(pt);
+          state.animatedLights.push({ light: pt, base: state.lighting === 'night' ? 3.0 : 0.8, phase: i * 1.3 });
+        }
+      } else if (item.designId === 'gothic-iron') {
+        // 03. 鍛鉄のゴシック柵
+        const stone = mk(0xd6d3d1, { roughness: 0.8 }, 'p');
+        const stoneDark = mk(0x78716c, { roughness: 0.85 }, 'p', -0.18);
+        const iron = mk(0x1e293b, { metalness: 0.82, roughness: 0.3 }, 's');
+        const gold = mk(0xf59e0b, { metalness: 0.85, roughness: 0.25 }, 'a');
+
+        const pillarH = 2.0 * H;
+        approxH = pillarH + 0.26;
+        // 低い石積み基壇
+        addRB(spanRoot, totalLen + 0.2 * T, 0.36 * H, 0.42 * T, 0, 0.18 * H, 0, stoneDark, 0.06);
+        addRB(spanRoot, totalLen + 0.28 * T, 0.1 * H, 0.48 * T, 0, 0.4 * H, 0, stone, 0.04);
+
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.48 * T, pillarH, 0.48 * T, px, pillarH / 2, 0, stone, 0.06);
+          addRB(spanRoot, 0.58 * T, 0.14 * H, 0.58 * T, px, pillarH + 0.05 * H, 0, stoneDark, 0.05);
+          addSph(spanRoot, 0.18 * T, px, pillarH + 0.22 * H, 0, stone);
+        }
+
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          addRB(spanRoot, spanW - 0.3 * T, 0.07 * H, 0.08 * T, cx, 0.62 * H, 0, iron, 0.025);
+          addRB(spanRoot, spanW - 0.3 * T, 0.07 * H, 0.08 * T, cx, 1.56 * H, 0, iron, 0.025);
+          addRB(spanRoot, spanW - 0.3 * T, 0.05 * H, 0.06 * T, cx, 1.72 * H, 0, iron, 0.02);
+
+          const bars = Math.max(7, Math.round(10 * state.widthScale));
+          const step = (spanW - 0.52 * T) / bars;
+          for (let b = 0; b < bars; b++) {
+            const bx = startX + s * spanW + 0.26 * T + (b + 0.5) * step;
+            addCyl(spanRoot, 0.028 * T, 0.028 * T, 1.38 * H, 10, bx, 1.12 * H, 0, iron);
+            addCyl(spanRoot, 0.005 * T, 0.05 * T, 0.18 * H, 8, bx, 1.88 * H, 0, gold);
+            if (b % 2 === 0) {
+              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09 * T, 0.018 * T, 10, 20), iron);
+              ring.position.set(bx, 1.64 * H, 0);
+              ring.castShadow = true;
+              spanRoot.add(ring);
+            }
+          }
+        }
+      } else if (item.designId === 'red-brick') {
+        // 04. 赤レンガの洋館塀
+        const brickA = mk(0x9a3412, { roughness: 0.85 }, 'p');
+        const brickB = mk(0xb45309, { roughness: 0.85 }, 'a');
+        const brickC = mk(0x7c2d12, { roughness: 0.88 }, 'p', -0.08);
+        const lime = mk(0xe7e5e4, { roughness: 0.72 }, 's');
+
+        const wallH = 1.9 * H;
+        const wallD = 0.42 * T;
+        approxH = wallH + 0.38;
+
+        addRB(spanRoot, totalLen + 0.4 * T, 0.28 * H, wallD + 0.16 * T, 0, 0.14 * H, 0, lime, 0.05);
+
+        // 柱
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.56 * T, wallH + 0.24 * H, 0.56 * T, px, (wallH + 0.24 * H) / 2, 0, brickA, 0.05);
+          addRB(spanRoot, 0.66 * T, 0.14 * H, 0.66 * T, px, wallH + 0.28 * H, 0, lime, 0.05);
+          addSph(spanRoot, 0.16 * T, px, wallH + 0.45 * H, 0, lime);
+        }
+
+        // レンガ積み壁
+        const rows = 7;
+        const rowH = (wallH - 0.3 * H) / rows;
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          const innerW = spanW - 0.5 * T;
+          for (let r = 0; r < rows; r++) {
+            const cols = 6 + (r % 2);
+            const bw = innerW / cols;
+            for (let c = 0; c < cols; c++) {
+              const bx = cx - innerW / 2 + (c + 0.5) * bw;
+              const by = 0.28 * H + (r + 0.5) * rowH;
+              const bm = [brickA, brickB, brickC][(r + c) % 3];
+              addRB(spanRoot, bw - 0.025, rowH - 0.025, wallD, bx, by, 0, bm, 0.032);
+            }
+          }
+          addRB(spanRoot, innerW + 0.08 * T, 0.13 * H, wallD + 0.14 * T, cx, wallH + 0.04 * H, 0, lime, 0.045);
+        }
+      } else if (item.designId === 'bamboo-yotsume') {
+        // 05. 和風・四ツ目竹垣
+        const bamboo = mk(0x65a30d, { roughness: 0.45, metalness: 0.05 }, 'p');
+        const bambooNode = mk(0x4d7c0f, { roughness: 0.5 }, 'p', -0.08);
+        const rope = mk(0x1c1917, { roughness: 0.95 }, 'a');
+        const curb = mk(0x78716c, { roughness: 0.85 }, 's');
+
+        const wallH = 1.55 * H;
+        approxH = wallH + 0.12;
+        addRB(spanRoot, totalLen + 0.25 * T, 0.2 * H, 0.3 * T, 0, 0.1 * H, 0, curb, 0.06);
+
+        const addBamboo = (x, y, z, len, rad, rx, ry, rz) => {
+          addCyl(spanRoot, rad, rad, len, 14, x, y, z, bamboo, rx, ry, rz);
+          for (const f of [-0.28, 0.28]) {
+            const dx = Math.sin(rz) * (-f * len), dy = Math.cos(rx) * Math.cos(rz) * (f * len), dz = Math.sin(rx) * (f * len);
+            addCyl(spanRoot, rad * 1.14, rad * 1.14, 0.04, 14, x + dx, y + dy, z + dz, bambooNode, rx, ry, rz);
+          }
+        };
+
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addBamboo(px, wallH / 2 + 0.1 * H, 0, wallH, 0.085 * T, 0, 0, 0);
+          addCyl(spanRoot, 0.095 * T, 0.095 * T, 0.06, 14, px, wallH + 0.08 * H, 0, bambooNode);
+        }
+
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          // 横竹 3段
+          for (const ry of [0.45, 0.92, 1.38]) {
+            addBamboo(cx, ry * H, 0.045 * T, spanW - 0.08 * T, 0.045 * T, 0, 0, Math.PI / 2);
+          }
+          // 立子（縦竹）
+          const vCount = Math.max(5, Math.round(7 * state.widthScale));
+          const step = (spanW - 0.3 * T) / vCount;
+          for (let v = 0; v < vCount; v++) {
+            const vx = startX + s * spanW + 0.15 * T + (v + 0.5) * step;
+            addBamboo(vx, wallH / 2 + 0.08 * H, -0.03 * T, wallH - 0.08 * H, 0.036 * T, 0, 0, 0);
+            for (const ry of [0.45, 0.92, 1.38]) {
+              addSph(spanRoot, 0.055 * T, vx, ry * H, 0.01 * T, rope, 1.1, 1.1, 1.3);
+            }
+          }
+        }
+      } else if (item.designId === 'namako-kabe') {
+        // 06. 和風・漆喰の海鼠壁（屋根瓦付き）
+        const stone = mk(0x64748b, { roughness: 0.85 }, 's');
+        const plaster = mk(0xf8fafc, { roughness: 0.72 }, 'p');
+        const slate = mk(0x334155, { roughness: 0.65 }, 's', -0.1);
+        const kawara = mk(0x1e293b, { roughness: 0.45, metalness: 0.25 }, 'a');
+
+        const wallH = 2.15 * H;
+        const wallD = 0.42 * T;
+        approxH = wallH + 0.55 * H;
+
+        addRB(spanRoot, totalLen + 0.35 * T, 0.34 * H, wallD + 0.14 * T, 0, 0.17 * H, 0, stone, 0.06);
+        addRB(spanRoot, totalLen + 0.2 * T, wallH - 0.34 * H, wallD, 0, 0.34 * H + (wallH - 0.34 * H) / 2, 0, plaster, 0.04);
+
+        // 下部海鼠壁の黒タイル＋丸い白目地
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          const cols = 4;
+          const tw = (spanW - 0.2 * T) / cols;
+          for (let c = 0; c < cols; c++) {
+            const tx = cx - (spanW - 0.2 * T) / 2 + (c + 0.5) * tw;
+            addRB(spanRoot, tw * 0.62, tw * 0.62, wallD + 0.04, tx, 0.82 * H, 0, slate, 0.03, 0, 0, Math.PI / 4);
+            addRB(spanRoot, tw * 0.72, 0.06 * T, wallD + 0.08, tx, 0.82 * H, 0, plaster, 0.025, 0, 0, Math.PI / 4);
+            addRB(spanRoot, 0.06 * T, tw * 0.72, wallD + 0.08, tx, 0.82 * H, 0, plaster, 0.025, 0, 0, Math.PI / 4);
+          }
+        }
+
+        // 瓦屋根キャップ
+        addRB(spanRoot, totalLen + 0.5 * T, 0.12 * H, wallD + 0.36 * T, 0, wallH + 0.06 * H, 0, mk(0x78350f), 0.03);
+        for (const sz of [-1, 1]) {
+          addRB(spanRoot, totalLen + 0.6 * T, 0.1 * H, 0.52 * T, 0, wallH + 0.2 * H, sz * 0.2 * T, kawara, 0.03, sz * 0.36, 0, 0);
+        }
+        addRB(spanRoot, totalLen + 0.64 * T, 0.18 * H, 0.22 * T, 0, wallH + 0.34 * H, 0, kawara, 0.06);
+      } else if (item.designId === 'ranch-log') {
+        // 07. 牧場・丸太の横木柵
+        const timberDark = mk(0x5c3a21, { roughness: 0.82 }, 's');
+        const timberWarm = mk(0x8a5a36, { roughness: 0.78 }, 'p');
+        const stone = mk(0x78716c, { roughness: 0.88 }, 'a');
+
+        const postH = 1.52 * H;
+        approxH = postH;
+
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addCyl(spanRoot, 0.2 * T, 0.24 * T, 0.18 * H, 14, px, 0.09 * H, 0, stone);
+          addRB(spanRoot, 0.22 * T, postH, 0.22 * T, px, postH / 2, 0, timberDark, 0.06);
+          addSph(spanRoot, 0.11 * T, px, postH, 0, timberDark, 1, 0.45, 1);
+        }
+
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          for (const ry of [0.42, 0.84, 1.26]) {
+            addCyl(spanRoot, 0.068 * T, 0.068 * T, spanW, 14, cx, ry * H, 0, timberWarm, 0, 0, Math.PI / 2);
+          }
+        }
+      } else if (item.designId === 'hedge-trellis') {
+        // 08. 生垣＆木製トレリス垣
+        const planter = mk(0x78350f, { roughness: 0.75 }, 's');
+        const trim = mk(0xb45309, { roughness: 0.7 }, 's', 0.12);
+        const leafA = mk(0x15803d, { roughness: 0.88 }, 'p');
+        const leafB = mk(0x16a34a, { roughness: 0.85 }, 'p', 0.08);
+        const blossom = mk(0xf472b6, { roughness: 0.6 }, 'a');
+
+        const totalH = 1.95 * H;
+        approxH = totalH;
+
+        addRB(spanRoot, totalLen + 0.2 * T, 0.42 * H, 0.62 * T, 0, 0.21 * H, 0, planter, 0.07);
+        addRB(spanRoot, totalLen + 0.28 * T, 0.08 * H, 0.7 * T, 0, 0.45 * H, 0, trim, 0.035);
+
+        // 丸い生垣クラスター
+        const bushCount = spans * 5;
+        for (let b = 0; b < bushCount; b++) {
+          const bx = startX + (b + 0.5) * (totalLen / bushCount);
+          const r1 = (0.36 + 0.05 * Math.sin(b * 1.7)) * T;
+          addSph(spanRoot, r1, bx, 0.75 * H, 0, b % 2 === 0 ? leafA : leafB, 1.15, 1.05 * H, 0.82);
+          addSph(spanRoot, r1 * 0.8, bx + 0.06 * T, 1.05 * H, (b % 2 === 0 ? 1 : -1) * 0.06 * T, b % 2 === 0 ? leafB : leafA, 1.1, 0.9 * H, 0.8);
+          if (b % 3 === 0) {
+            addSph(spanRoot, 0.055 * T, bx, 0.95 * H, 0.26 * T, blossom);
+          }
+        }
+
+        // 上部木製トレリス格子
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.14 * T, totalH, 0.14 * T, px, totalH / 2, 0, planter, 0.04);
+        }
+        addRB(spanRoot, totalLen, 0.1 * H, 0.12 * T, 0, totalH - 0.05 * H, 0, trim, 0.035);
+        addRB(spanRoot, totalLen, 0.08 * H, 0.1 * T, 0, 1.32 * H, 0, trim, 0.03);
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          const latticeN = 5;
+          const lw = (spanW - 0.25 * T) / latticeN;
+          for (let l = 0; l < latticeN; l++) {
+            const lx = cx - (spanW - 0.25 * T) / 2 + (l + 0.5) * lw;
+            addRB(spanRoot, 0.045 * T, 0.56 * H, 0.045 * T, lx, 1.62 * H, 0, trim, 0.015);
+          }
+        }
+      } else if (item.designId === 'modern-louver') {
+        // 09. モダン木目ルーバー壁
+        const concrete = mk(0x94a3b8, { roughness: 0.72 }, 's');
+        const cedar = mk(0xc2783a, { roughness: 0.62 }, 'p');
+        const metal = mk(0x1e293b, { metalness: 0.78, roughness: 0.32 }, 's', -0.2);
+        const led = mk(0xfde68a, { emissive: state.colorCustom ? state.accentColor : 0xf59e0b, emissiveIntensity: state.lighting === 'night' ? 2.2 : 0.7, roughness: 0.2 }, 'a');
+
+        const wallH = 2.0 * H;
+        approxH = wallH;
+        addRB(spanRoot, totalLen + 0.24 * T, 0.52 * H, 0.38 * T, 0, 0.26 * H, 0, concrete, 0.06);
+        addRB(spanRoot, totalLen + 0.16 * T, 0.05 * H, 0.4 * T, 0, 0.54 * H, 0, led, 0.02);
+
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.16 * T, wallH, 0.24 * T, px, wallH / 2, 0, metal, 0.04);
+        }
+        addRB(spanRoot, totalLen + 0.16 * T, 0.1 * H, 0.26 * T, 0, wallH - 0.05 * H, 0, metal, 0.04);
+
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          const slats = 7;
+          const sh = (wallH - 0.72 * H) / slats;
+          for (let k = 0; k < slats; k++) {
+            const sy = 0.64 * H + (k + 0.5) * sh;
+            addRB(spanRoot, spanW - 0.2 * T, sh * 0.68, 0.14 * T, cx, sy, 0, cedar, 0.032, 0.16, 0, 0);
+          }
+        }
+      } else if (item.designId === 'church-balustrade') {
+        // 10. ゴシック石造欄干（バラストレード）
+        const marble = mk(0xf1f5f9, { roughness: 0.45, metalness: 0.08 }, 'p');
+        const marbleTrim = mk(0xcbd5e1, { roughness: 0.55 }, 's');
+        const gold = mk(0xeab308, { metalness: 0.85, roughness: 0.28 }, 'a');
+
+        const wallH = 1.42 * H;
+        approxH = wallH + 0.18;
+        addRB(spanRoot, totalLen + 0.24 * T, 0.26 * H, 0.44 * T, 0, 0.13 * H, 0, marbleTrim, 0.06);
+        addRB(spanRoot, totalLen + 0.28 * T, 0.15 * H, 0.48 * T, 0, wallH - 0.075 * H, 0, marble, 0.06);
+
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.44 * T, wallH + 0.04 * H, 0.48 * T, px, (wallH + 0.04 * H) / 2, 0, marble, 0.06);
+          addRB(spanRoot, 0.5 * T, 0.1 * H, 0.54 * T, px, wallH + 0.06 * H, 0, marbleTrim, 0.04);
+          addSph(spanRoot, 0.13 * T, px, wallH + 0.18 * H, 0, gold);
+        }
+
+        const balH = wallH - 0.41 * H;
+        for (let s = 0; s < spans; s++) {
+          const bCount = Math.max(5, Math.round(7 * state.widthScale));
+          const step = (spanW - 0.46 * T) / bCount;
+          for (let b = 0; b < bCount; b++) {
+            const bx = startX + s * spanW + 0.23 * T + (b + 0.5) * step;
+            addTurnedBaluster(spanRoot, bx, 0.26 * H, balH, marble);
+          }
+        }
+      } else if (item.designId === 'kenninji') {
+        // 11. 和風・建仁寺垣（密閉割竹＋押縁＋玉縁＋シュロ縄）
+        const bam = mk(0x84a93c, { roughness: 0.48 }, 'p');
+        const bamDark = mk(0x5c7c24, { roughness: 0.52 }, 's');
+        const rope = mk(0x1c1917, { roughness: 0.95 }, 'a');
+        const curb = mk(0x78716c, { roughness: 0.85 }, 's', -0.05);
+        const wallH = 1.78 * H;
+        approxH = wallH + 0.12;
+        addRB(spanRoot, totalLen + 0.2 * T, 0.22 * H, 0.32 * T, 0, 0.11 * H, 0, curb, 0.06);
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addCyl(spanRoot, 0.09 * T, 0.09 * T, wallH, 14, px, wallH / 2 + 0.1 * H, 0, bamDark);
+        }
+        // 玉縁（上部丸竹キャップ）
+        addCyl(spanRoot, 0.075 * T, 0.075 * T, totalLen + 0.12 * T, 14, 0, wallH + 0.08 * H, 0, bamDark, 0, 0, Math.PI / 2);
+        // 密閉割竹パネル
+        const strips = Math.max(12, Math.round(16 * state.widthScale)) * spans;
+        const sw = (totalLen - 0.1 * T) / strips;
+        for (let k = 0; k < strips; k++) {
+          const kx = -totalLen / 2 + 0.05 * T + (k + 0.5) * sw;
+          addCyl(spanRoot, sw * 0.48, sw * 0.48, wallH - 0.12 * H, 10, kx, wallH / 2 + 0.08 * H, 0, k % 2 === 0 ? bam : bamDark);
+        }
+        // 押縁（3段）＆シュロ縄結び
+        for (const ry of [0.46, 1.0, 1.54]) {
+          addCyl(spanRoot, 0.045 * T, 0.045 * T, totalLen, 12, 0, ry * H, 0.08 * T, bamDark, 0, 0, Math.PI / 2);
+          for (let i = 0; i <= spans * 2; i++) {
+            const rx = startX + i * (spanW / 2);
+            addSph(spanRoot, 0.065 * T, rx, ry * H, 0.06 * T, rope, 1.1, 1.0, 1.4);
+          }
+        }
+      } else if (item.designId === 'koetsuji') {
+        // 12. 和風・光悦寺垣（曲線アーチ竹垣）
+        const bam = mk(0xa3b18a, { roughness: 0.5 }, 'p');
+        const bamEdge = mk(0x588157, { roughness: 0.52 }, 's');
+        const rope = mk(0x1c1917, { roughness: 0.95 }, 'a');
+        const curb = mk(0x78716c, { roughness: 0.85 }, 's', -0.1);
+        const maxH = 1.45 * H;
+        approxH = maxH + 0.1;
+        addRB(spanRoot, totalLen + 0.2 * T, 0.2 * H, 0.3 * T, 0, 0.1 * H, 0, curb, 0.06);
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          const x0 = startX + s * spanW;
+          const segs = 16;
+          for (let k = 0; k < segs; k++) {
+            const t0 = k / segs, t1 = (k + 1) / segs;
+            const y0 = 0.25 * H + Math.sin(t0 * Math.PI) * (maxH - 0.3 * H);
+            const y1 = 0.25 * H + Math.sin(t1 * Math.PI) * (maxH - 0.3 * H);
+            const mx = x0 + ((t0 + t1) / 2) * spanW;
+            const my = (y0 + y1) / 2;
+            const ang = Math.atan2(y1 - y0, spanW / segs);
+            const segL = Math.hypot(spanW / segs, y1 - y0) + 0.04;
+            addCyl(spanRoot, 0.065 * T, 0.065 * T, segL, 12, mx, my, 0, bamEdge, 0, 0, ang - Math.PI / 2);
+            // 縦格子（アーチ下に収まる高さ）
+            if (k % 2 === 1) {
+              const colH = Math.max(0.15, my - 0.2 * H);
+              addCyl(spanRoot, 0.028 * T, 0.028 * T, colH, 10, mx, 0.2 * H + colH / 2, 0, bam);
+              addSph(spanRoot, 0.045 * T, mx, my - 0.04, 0, rope);
+            }
+          }
+          addCyl(spanRoot, 0.04 * T, 0.04 * T, spanW - 0.1 * T, 10, cx, 0.55 * H, 0.03 * T, bamEdge, 0, 0, Math.PI / 2);
+        }
+      } else if (item.designId === 'yakisugi') {
+        // 13. 焼杉の黒板塀
+        const charred = mk(0x27272a, { roughness: 0.78 }, 'p');
+        const charredAlt = mk(0x18181b, { roughness: 0.82 }, 'p', -0.05);
+        const stone = mk(0x78716c, { roughness: 0.85 }, 's');
+        const copper = mk(0xb45309, { metalness: 0.72, roughness: 0.35 }, 'a');
+        const wallH = 2.0 * H;
+        approxH = wallH + 0.18;
+        addRB(spanRoot, totalLen + 0.24 * T, 0.34 * H, 0.36 * T, 0, 0.17 * H, 0, stone, 0.06);
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.22 * T, wallH, 0.24 * T, px, wallH / 2 + 0.12 * H, 0, charredAlt, 0.04);
+        }
+        const planks = Math.max(10, Math.round(14 * state.widthScale)) * spans;
+        const pw = (totalLen - 0.2 * T) / planks;
+        for (let k = 0; k < planks; k++) {
+          const kx = -totalLen / 2 + 0.1 * T + (k + 0.5) * pw;
+          addRB(spanRoot, pw - 0.02, wallH - 0.28 * H, 0.12 * T, kx, 0.32 * H + (wallH - 0.28 * H) / 2, 0, k % 2 === 0 ? charred : charredAlt, 0.025);
+        }
+        addRB(spanRoot, totalLen + 0.36 * T, 0.1 * H, 0.34 * T, 0, wallH + 0.12 * H, 0, copper, 0.04);
+      } else if (item.designId === 'gabion') {
+        // 14. ガビオン蛇籠石壁
+        const rockA = mk(0x94a3b8, { roughness: 0.88 }, 'p');
+        const rockB = mk(0x64748b, { roughness: 0.9 }, 'a');
+        const rockC = mk(0xcbd5e1, { roughness: 0.82 }, 'p', 0.1);
+        const cage = mk(0x334155, { metalness: 0.82, roughness: 0.3 }, 's');
+        const wallH = 1.65 * H, wallD = 0.72 * T;
+        approxH = wallH;
+        // スチール枠フレーム
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          for (const sz of [-1, 1]) addCyl(spanRoot, 0.03 * T, 0.03 * T, wallH, 10, px, wallH / 2, sz * wallD / 2, cage);
+        }
+        for (let ry = 0.05; ry <= 1.65; ry += 0.4) {
+          for (const sz of [-1, 1]) addCyl(spanRoot, 0.022 * T, 0.022 * T, totalLen, 10, 0, ry * H, sz * wallD / 2, cage, 0, 0, Math.PI / 2);
+        }
+        // 丸い川原石を充填
+        const rows = 5, cols = spans * 8;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const rx = -totalLen / 2 + 0.22 * T + (c + 0.5) * ((totalLen - 0.44 * T) / cols);
+            const ry = 0.18 * H + (r + 0.35) * ((wallH - 0.24 * H) / rows);
+            const rz = ((r + c) % 3 - 1) * 0.14 * T;
+            const rad = (0.16 + ((r * 7 + c * 13) % 5) * 0.02) * T;
+            addSph(spanRoot, rad, rx, ry, rz, [rockA, rockB, rockC][(r + c) % 3], 1.25, 0.88, 1.15);
+          }
+        }
+      } else if (item.designId === 'corten') {
+        // 15. コールテン鋼アート塀
+        const corten = mk(0xb45309, { roughness: 0.72, metalness: 0.35 }, 'p');
+        const cortenDark = mk(0x7c2d12, { roughness: 0.78, metalness: 0.3 }, 'a');
+        const conc = mk(0x94a3b8, { roughness: 0.75 }, 's');
+        const wallH = 2.05 * H;
+        approxH = wallH;
+        addRB(spanRoot, totalLen + 0.25 * T, 0.34 * H, 0.4 * T, 0, 0.17 * H, 0, conc, 0.06);
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.16 * T, wallH, 0.2 * T, px, wallH / 2 + 0.12 * H, 0, cortenDark, 0.04);
+        }
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          const pw = spanW - 0.22 * T;
+          addRB(spanRoot, pw, 0.12 * H, 0.1 * T, cx, wallH + 0.04 * H, 0, corten, 0.035);
+          addRB(spanRoot, pw, 0.12 * H, 0.1 * T, cx, 0.4 * H, 0, corten, 0.035);
+          const blades = 6;
+          for (let b = 0; b < blades; b++) {
+            const bx = cx - pw / 2 + (b + 0.5) * (pw / blades);
+            addRB(spanRoot, 0.16 * T, wallH - 0.55 * H, 0.08 * T, bx, 1.2 * H, 0, b % 2 === 0 ? corten : cortenDark, 0.03, 0, 0.35, 0);
+          }
+        }
+      } else if (item.designId === 'glass-steel') {
+        // 16. すりガラス＆鉄骨塀
+        const steel = mk(0x1e293b, { metalness: 0.8, roughness: 0.28 }, 's');
+        const glass = mk(0xbae6fd, { roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.55 }, 'p');
+        const led = mk(0xfde68a, { emissive: state.colorCustom ? state.accentColor : 0xf59e0b, emissiveIntensity: state.lighting === 'night' ? 2.2 : 0.7, roughness: 0.2 }, 'a');
+        const wallH = 1.95 * H;
+        approxH = wallH;
+        addRB(spanRoot, totalLen + 0.22 * T, 0.3 * H, 0.36 * T, 0, 0.15 * H, 0, steel, 0.05);
+        addRB(spanRoot, totalLen + 0.14 * T, 0.05 * H, 0.38 * T, 0, 0.32 * H, 0, led, 0.02);
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.16 * T, wallH, 0.22 * T, px, wallH / 2 + 0.05 * H, 0, steel, 0.04);
+        }
+        addRB(spanRoot, totalLen + 0.16 * T, 0.08 * H, 0.22 * T, 0, wallH, 0, steel, 0.035);
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          addRB(spanRoot, spanW - 0.22 * T, wallH - 0.44 * H, 0.06 * T, cx, 0.36 * H + (wallH - 0.44 * H) / 2, 0, glass, 0.02);
+        }
+      } else if (item.designId === 'fieldstone') {
+        // 17. 野面積み自然石垣
+        const stA = mk(0x78716c, { roughness: 0.92 }, 'p');
+        const stB = mk(0x57534e, { roughness: 0.95 }, 's');
+        const moss = mk(0x4d7c0f, { roughness: 0.9 }, 'a');
+        const wallH = 1.85 * H;
+        approxH = wallH + 0.15;
+        addRB(spanRoot, totalLen, wallH - 0.15 * H, 0.52 * T, 0, (wallH - 0.15 * H) / 2, 0, stB, 0.06);
+        const rows = 4, cols = spans * 6;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const bx = -totalLen / 2 + 0.2 * T + (c + 0.5) * ((totalLen - 0.4 * T) / cols);
+            const by = 0.24 * H + r * ((wallH - 0.35 * H) / rows);
+            const rad = (0.24 + ((r * 5 + c * 11) % 4) * 0.035) * T;
+            for (const sz of [-1, 1]) {
+              addSph(spanRoot, rad, bx, by, sz * 0.22 * T, (r + c) % 3 === 0 ? stB : stA, 1.35, 0.85, 0.75);
+            }
+            if ((r + c) % 7 === 0) addSph(spanRoot, 0.12 * T, bx, by + 0.12 * H, 0.28 * T, moss, 1.4, 0.5, 0.6);
+          }
+        }
+        addRB(spanRoot, totalLen + 0.3 * T, 0.16 * H, 0.82 * T, 0, wallH - 0.04 * H, 0, stA, 0.06);
+      } else if (item.designId === 'tsuijibei') {
+        // 18. 寺院・築地塀（定規筋＋丸瓦屋根）
+        const clay = mk(0xe7d3b0, { roughness: 0.82 }, 'p');
+        const stripe = mk(0xf8fafc, { roughness: 0.7 }, 'a');
+        const tile = mk(0x334155, { roughness: 0.48, metalness: 0.22 }, 's');
+        const wallH = 2.25 * H, wallD = 0.48 * T;
+        approxH = wallH + 0.55 * H;
+        addRB(spanRoot, totalLen + 0.36 * T, 0.36 * H, wallD + 0.18 * T, 0, 0.18 * H, 0, tile, 0.06);
+        addRB(spanRoot, totalLen + 0.2 * T, wallH - 0.36 * H, wallD, 0, 0.36 * H + (wallH - 0.36 * H) / 2, 0, clay, 0.04);
+        // 5本の白い定規筋
+        for (let k = 0; k < 5; k++) {
+          const sy = 0.72 * H + k * 0.28 * H;
+          addRB(spanRoot, totalLen + 0.22 * T, 0.045 * H, wallD + 0.03 * T, 0, sy, 0, stripe, 0.015);
+        }
+        for (const sz of [-1, 1]) {
+          addRB(spanRoot, totalLen + 0.6 * T, 0.1 * H, 0.58 * T, 0, wallH + 0.16 * H, sz * 0.22 * T, tile, 0.035, sz * 0.35, 0, 0);
+        }
+        addRB(spanRoot, totalLen + 0.64 * T, 0.2 * H, 0.24 * T, 0, wallH + 0.32 * H, 0, tile, 0.07);
+      } else if (item.designId === 'chain-bollard') {
+        // 19. ボラード＆鎖柵
+        const postM = mk(0x334155, { metalness: 0.65, roughness: 0.38 }, 'p');
+        const ringM = mk(0x64748b, { metalness: 0.78, roughness: 0.32 }, 's');
+        const goldCap = mk(0xeab308, { metalness: 0.85, roughness: 0.25 }, 'a');
+        const postH = 1.15 * H;
+        approxH = postH + 0.16;
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addCyl(spanRoot, 0.17 * T, 0.21 * T, 0.16 * H, 16, px, 0.08 * H, 0, ringM);
+          addCyl(spanRoot, 0.11 * T, 0.13 * T, postH, 16, px, postH / 2 + 0.1 * H, 0, postM);
+          addSph(spanRoot, 0.13 * T, px, postH + 0.12 * H, 0, goldCap);
+        }
+        for (let s = 0; s < spans; s++) {
+          const x0 = startX + s * spanW;
+          const links = Math.max(10, Math.round(14 * state.widthScale));
+          for (let l = 0; l < links; l++) {
+            const u = (l + 0.5) / links;
+            const lx = x0 + u * spanW;
+            const ly = (0.98 - 0.32 * Math.sin(u * Math.PI)) * H;
+            const link = new THREE.Mesh(new THREE.TorusGeometry(0.085 * T, 0.022 * T, 8, 16), ringM);
+            link.position.set(lx, ly, 0);
+            if (l % 2 === 1) link.rotation.x = Math.PI / 2;
+            link.castShadow = true;
+            spanRoot.add(link);
+          }
+        }
+      } else if (item.designId === 'crystal-arcane') {
+        // 20. 水晶＆魔法結界柵
+        const crys = mk(0x38bdf8, { emissive: state.colorCustom ? state.primaryColor : 0x0284c7, emissiveIntensity: state.lighting === 'night' ? 1.8 : 0.75, roughness: 0.15, metalness: 0.2 }, 'p');
+        const ped = mk(0x334155, { roughness: 0.72 }, 's');
+        const rune = mk(0xa855f7, { emissive: state.colorCustom ? state.accentColor : 0x9333ea, emissiveIntensity: state.lighting === 'night' ? 2.2 : 0.9, roughness: 0.2 }, 'a');
+        const postH = 1.85 * H;
+        approxH = postH + 0.6 * H;
+        addRB(spanRoot, totalLen + 0.24 * T, 0.24 * H, 0.42 * T, 0, 0.12 * H, 0, ped, 0.06);
+        for (let i = 0; i <= spans; i++) {
+          const px = startX + i * spanW;
+          addRB(spanRoot, 0.44 * T, 0.95 * H, 0.44 * T, px, 0.58 * H, 0, ped, 0.06);
+          addCyl(spanRoot, 0.01 * T, 0.16 * T, 0.95 * H, 6, px, 1.52 * H, 0, crys);
+          addCyl(spanRoot, 0.16 * T, 0.01 * T, 0.35 * H, 6, px, 0.95 * H, 0, crys);
+          const pt = new THREE.PointLight(state.colorCustom ? state.accentColor : 0x38bdf8, state.lighting === 'night' ? 2.8 : 0.9, 7);
+          pt.position.set(px, 1.6 * H, 0);
+          spanRoot.add(pt);
+          state.animatedLights.push({ light: pt, base: state.lighting === 'night' ? 2.8 : 0.9, phase: i * 1.1 });
+        }
+        for (let s = 0; s < spans; s++) {
+          const cx = startX + (s + 0.5) * spanW;
+          addCyl(spanRoot, 0.025 * T, 0.025 * T, spanW - 0.3 * T, 10, cx, 0.78 * H, 0, rune, 0, 0, Math.PI / 2);
+          addCyl(spanRoot, 0.025 * T, 0.025 * T, spanW - 0.3 * T, 10, cx, 1.32 * H, 0, rune, 0, 0, Math.PI / 2);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24 * T, 0.025 * T, 10, 24), rune);
+          ring.position.set(cx, 1.05 * H, 0);
+          spanRoot.add(ring);
+        }
+      }
+
+      if (item.orient === 'vertical') {
+        spanRoot.rotation.y = Math.PI / 2;
+      }
+      root.add(spanRoot);
+      root.scale.setScalar(state.overallScale);
+
+      const realLen = totalLen * state.overallScale;
+      const realH = approxH * state.overallScale;
+      const spanDims = item.orient === 'horizontal'
+        ? `横幅 ${realLen.toFixed(1)}m × 高 ${realH.toFixed(1)}m`
+        : `奥行 ${realLen.toFixed(1)}m × 高 ${realH.toFixed(1)}m`;
+
+      return { root, totalLen: realLen, approxH: realH, spanDims };
+    }
+
+    function rebuildSceneModel() {
+      if (state.currentGroup) {
+        scene.remove(state.currentGroup);
+      }
+      const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+      const built = buildFenceModel(item);
+      state.currentGroup = built.root;
+      state.currentGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.userData.solid = true;
+          obj.userData.collider = true;
+        }
+      });
+      scene.add(state.currentGroup);
+      updateColliders();
+
+      // HUD更新
+      document.getElementById('hud-icon').textContent = item.icon;
+      document.getElementById('hud-title').textContent = item.name;
+      const orientEl = document.getElementById('hud-orient');
+      if (item.orient === 'horizontal') {
+        orientEl.textContent = '横置き (X軸)';
+        orientEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+      } else {
+        orientEl.textContent = '縦置き (Z軸)';
+        orientEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+      }
+      document.getElementById('hud-desc').textContent = item.desc;
+      document.getElementById('hud-dims').textContent = built.spanDims;
+      document.getElementById('current-badge').textContent = item.num;
+      if (!state.colorCustom) {
+        const defs = DEFAULT_COLORS[item.designId] || ['#f8fafc', '#e2e8f0', '#d97706'];
+        state.primaryColor = defs[0];
+        state.secondaryColor = defs[1];
+        state.accentColor = defs[2];
+        document.getElementById('color-primary').value = defs[0];
+        document.getElementById('color-secondary').value = defs[1];
+        document.getElementById('color-accent').value = defs[2];
+      }
+    }
+
+    // ==========================================
+    // カタログUI描画
+    // ==========================================
+    function renderCatalog() {
+      const grid = document.getElementById('catalog-grid');
+      grid.innerHTML = '';
+      const filtered = FENCE_CATALOG.filter(item => state.filter === 'all' || item.orient === state.filter);
+      filtered.forEach(item => {
+        const active = item.uid === state.selectedUid;
+        const btn = document.createElement('button');
+        btn.className = `text-left p-2.5 rounded-xl border transition flex flex-col gap-1 ${
+          active
+            ? 'bg-amber-500/20 border-amber-400 text-white shadow-lg shadow-amber-500/10'
+            : 'bg-slate-950/70 border-slate-800 hover:border-slate-600 text-slate-300'
+        }`;
+        const tagClass = item.orient === 'horizontal'
+          ? 'bg-rose-500/20 text-rose-300'
+          : 'bg-sky-500/20 text-sky-300';
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-sm">${item.icon}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${tagClass}">${item.num}</span>
+          </div>
+          <div class="text-xs font-semibold leading-snug line-clamp-1">${item.name}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedUid = item.uid;
+          renderCatalog();
+          rebuildSceneModel();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // ==========================================
+    // イベントリスナー
+    // ==========================================
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = b === btn
+            ? 'filter-btn py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition'
+            : 'filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        });
+        renderCatalog();
+      });
+    });
+
+    document.getElementById('btn-toggle-orient').addEventListener('click', () => {
+      const cur = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+      const nextOrient = cur.orient === 'horizontal' ? 'vertical' : 'horizontal';
+      const target = FENCE_CATALOG.find(f => f.designId === cur.designId && f.orient === nextOrient);
+      if (target) {
+        state.selectedUid = target.uid;
+        renderCatalog();
+        rebuildSceneModel();
+        showToast(`${target.shortLabel} に切り替えました`, 'info');
+      }
+    });
+
+    document.getElementById('slider-overall').addEventListener('input', (e) => {
+      state.overallScale = parseFloat(e.target.value);
+      document.getElementById('val-overall').textContent = `${state.overallScale.toFixed(2)}x`;
+      rebuildSceneModel();
+    });
+
+    document.getElementById('btn-reset-size').addEventListener('click', () => {
+      state.overallScale = 1.0;
+      state.spans = 2;
+      state.heightScale = 1.0;
+      state.widthScale = 1.0;
+      state.roundScale = 1.2;
+      document.getElementById('slider-overall').value = '1.0';
+      document.getElementById('val-overall').textContent = '1.00x';
+      document.getElementById('slider-spans').value = '2';
+      document.getElementById('val-spans').textContent = '2 連結';
+      document.getElementById('slider-height').value = '1.0';
+      document.getElementById('val-height').textContent = '1.00x';
+      document.getElementById('slider-width').value = '1.0';
+      document.getElementById('val-width').textContent = '1.00x';
+      document.getElementById('slider-round').value = '1.2';
+      document.getElementById('val-round').textContent = '1.20x';
+      rebuildSceneModel();
+      showToast('大きさと角丸を標準サイズに戻しました', 'info');
+    });
+
+    const onColorPick = () => {
+      state.colorCustom = true;
+      state.primaryColor = document.getElementById('color-primary').value;
+      state.secondaryColor = document.getElementById('color-secondary').value;
+      state.accentColor = document.getElementById('color-accent').value;
+      rebuildSceneModel();
+    };
+    document.getElementById('color-primary').addEventListener('input', onColorPick);
+    document.getElementById('color-secondary').addEventListener('input', onColorPick);
+    document.getElementById('color-accent').addEventListener('input', onColorPick);
+
+    document.querySelectorAll('.pal-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [p, s, a] = btn.dataset.pal.split(',');
+        state.colorCustom = true;
+        state.primaryColor = p;
+        state.secondaryColor = s;
+        state.accentColor = a;
+        document.getElementById('color-primary').value = p;
+        document.getElementById('color-secondary').value = s;
+        document.getElementById('color-accent').value = a;
+        rebuildSceneModel();
+      });
+    });
+
+    document.getElementById('btn-reset-color').addEventListener('click', () => {
+      state.colorCustom = false;
+      rebuildSceneModel();
+      showToast('標準カラーに戻しました', 'info');
+    });
+
+    document.getElementById('slider-spans').addEventListener('input', (e) => {
+      state.spans = parseInt(e.target.value, 10);
+      document.getElementById('val-spans').textContent = `${state.spans} 連結`;
+      rebuildSceneModel();
+    });
+    document.getElementById('slider-height').addEventListener('input', (e) => {
+      state.heightScale = parseFloat(e.target.value);
+      document.getElementById('val-height').textContent = `${state.heightScale.toFixed(2)}x`;
+      rebuildSceneModel();
+    });
+    document.getElementById('slider-width').addEventListener('input', (e) => {
+      state.widthScale = parseFloat(e.target.value);
+      document.getElementById('val-width').textContent = `${state.widthScale.toFixed(2)}x`;
+      rebuildSceneModel();
+    });
+    document.getElementById('slider-round').addEventListener('input', (e) => {
+      state.roundScale = parseFloat(e.target.value);
+      document.getElementById('val-round').textContent = `${state.roundScale.toFixed(2)}x`;
+      rebuildSceneModel();
+    });
+
+    document.getElementById('btn-lighting').addEventListener('click', (e) => {
+      state.lighting = state.lighting === 'day' ? 'night' : 'day';
+      if (state.lighting === 'night') {
+        scene.background = new THREE.Color(0x020617);
+        hemiLight.intensity = 0.35;
+        sunLight.intensity = 0.45;
+        fillLight.intensity = 0.25;
+        e.currentTarget.textContent = '🌙 夜間モード';
+      } else {
+        scene.background = new THREE.Color(0x0f172a);
+        hemiLight.intensity = 1.15;
+        sunLight.intensity = 2.2;
+        fillLight.intensity = 0.65;
+        e.currentTarget.textContent = '☀️ 昼間モード';
+      }
+      rebuildSceneModel();
+    });
+
+    document.getElementById('btn-wireframe').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.currentTarget.textContent = state.wireframe ? '🕸️ ワイヤーON' : '🕸️ ワイヤーOFF';
+      rebuildSceneModel();
+    });
+
+    document.getElementById('btn-grid').addEventListener('click', (e) => {
+      state.showGrid = !state.showGrid;
+      gridHelper.visible = state.showGrid;
+      xLine.visible = state.showGrid;
+      zLine.visible = state.showGrid;
+      e.currentTarget.textContent = state.showGrid ? '📐 グリッドON' : '📐 グリッドOFF';
+    });
+
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      camera.position.set(6.5, 4.5, 9.5);
+      controls.target.set(0, 1.0, 0);
+      controls.update();
+    });
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    document.getElementById('btn-export-glb').addEventListener('click', () => {
+      if (!state.currentGroup) return;
+      const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+      new GLTFExporter().parse(
+        state.currentGroup,
+        (res) => {
+          triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), `fence_${item.uid}.glb`);
+          showToast(`fence_${item.uid}.glb を保存しました`, 'success');
+        },
+        (err) => {
+          console.error(err);
+          showToast('GLB出力に失敗しました', 'error');
+        },
+        { binary: true }
+      );
+    });
+
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      if (!state.currentGroup) return;
+      const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+      try {
+        const objData = new OBJExporter().parse(state.currentGroup);
+        triggerDownload(new Blob([objData], { type: 'text/plain;charset=utf-8' }), `fence_${item.uid}.obj`);
+        showToast(`fence_${item.uid}.obj を保存しました`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('OBJ出力に失敗しました', 'error');
+      }
+    });
+
+    // ==========================================
+    // Draco対応 GLB / GLTF 読み込み処理
+    // ==========================================
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function clearImportedModel() {
+      if (!state.importedGroup) return;
+      scene.remove(state.importedGroup);
+      state.importedGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry) obj.geometry.dispose();
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
+        }
+      });
+      state.importedGroup = null;
+      updateColliders();
+    }
+
+    const inputImportGlb = document.getElementById('input-import-glb');
+    document.getElementById('btn-import-glb').addEventListener('click', () => {
+      inputImportGlb.value = '';
+      inputImportGlb.click();
+    });
+    document.getElementById('btn-clear-imported-glb').addEventListener('click', () => {
+      if (!state.importedGroup) {
+        showToast('読み込まれた外部モデルはありません', 'info');
+        return;
+      }
+      clearImportedModel();
+      showToast('読み込んだ外部モデルを削除しました', 'info');
+    });
+    inputImportGlb.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      showToast(`「${file.name}」を読み込み中 (Draco対応)...`, 'info');
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          URL.revokeObjectURL(url);
+          clearImportedModel();
+          const imported = gltf.scene || gltf.scenes[0];
+          imported.name = 'ImportedGLTF';
+          imported.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+          imported.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.userData.solid = true;
+              obj.userData.collider = true;
+            }
+          });
+          state.importedGroup = imported;
+          scene.add(imported);
+          updateColliders();
+          const box = new THREE.Box3().setFromObject(imported);
+          const center = new THREE.Vector3();
+          const size = new THREE.Vector3();
+          box.getCenter(center);
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z, 2);
+          const dist = (maxDim / 2 / Math.tan((camera.fov * Math.PI) / 360)) * 1.7;
+          controls.target.copy(center);
+          camera.position.copy(center).add(new THREE.Vector3(0.65, 0.45, 0.85).normalize().multiplyScalar(dist));
+          controls.update();
+          showToast(`「${file.name}」を読み込みました`, 'success');
+        },
+        undefined,
+        (err) => {
+          URL.revokeObjectURL(url);
+          console.error(err);
+          showToast('GLB/GLTFの読み込みに失敗しました', 'error');
+        }
+      );
+    });
+
+    // ==========================================
+    // リサイズ & アニメーションループ
+    // ==========================================
+    window.addEventListener('resize', () => {
+      const w = viewport.clientWidth, h = viewport.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // ==========================================
+    // 当たり判定（通り抜け防止）＆歩行テスト
+    // ==========================================
+    function updateColliders() {
+      state.colliders = [];
+      const collectFrom = (group) => {
+        if (!group) return;
+        group.updateMatrixWorld(true);
+        group.traverse((obj) => {
+          if (obj.isMesh && obj.geometry) {
+            const box = new THREE.Box3().setFromObject(obj);
+            if (!box.isEmpty()) {
+              state.colliders.push(box);
+            }
+          }
+        });
+      };
+      collectFrom(state.currentGroup);
+      collectFrom(state.importedGroup);
+    }
+
+    function isBlockedXZ(x, z, radius = 0.45, minY = 0.15, maxY = 1.8) {
+      if (!state.collisionEnabled) return false;
+      for (const box of state.colliders) {
+        if (box.max.y <= minY || box.min.y >= maxY) continue;
+        if (
+          x + radius > box.min.x &&
+          x - radius < box.max.x &&
+          z + radius > box.min.z &&
+          z - radius < box.max.z
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function pushCameraOutOfColliders(radius = 0.35) {
+      if (!state.collisionEnabled) return;
+      for (const box of state.colliders) {
+        const minX = box.min.x - radius, maxX = box.max.x + radius;
+        const minY = box.min.y - 0.25, maxY = box.max.y + 0.25;
+        const minZ = box.min.z - radius, maxZ = box.max.z + radius;
+        const p = camera.position;
+        if (p.x > minX && p.x < maxX && p.y > minY && p.y < maxY && p.z > minZ && p.z < maxZ) {
+          const dx1 = p.x - minX, dx2 = maxX - p.x;
+          const dy1 = p.y - minY, dy2 = maxY - p.y;
+          const dz1 = p.z - minZ, dz2 = maxZ - p.z;
+          const minPen = Math.min(dx1, dx2, dy1, dy2, dz1, dz2);
+          if (minPen === dx1) p.x = minX;
+          else if (minPen === dx2) p.x = maxX;
+          else if (minPen === dz1) p.z = minZ;
+          else if (minPen === dz2) p.z = maxZ;
+          else if (minPen === dy2) p.y = maxY;
+          else p.y = minY;
+        }
+      }
+    }
+
+    const walkKeys = {};
+    let walkYaw = 0;
+    let walkPitch = -0.05;
+    let walkDragging = false;
+    let walkLast = { x: 0, y: 0 };
+
+    window.addEventListener('keydown', (e) => { walkKeys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { walkKeys[e.code] = false; });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!state.walkMode) return;
+      walkDragging = true;
+      walkLast = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!state.walkMode || !walkDragging) return;
+      walkYaw -= (e.clientX - walkLast.x) * 0.005;
+      walkPitch = Math.max(-0.85, Math.min(0.85, walkPitch - (e.clientY - walkLast.y) * 0.004));
+      walkLast = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointerup', () => { walkDragging = false; });
+
+    function setWalkMode(on) {
+      state.walkMode = on;
+      controls.enabled = !on;
+      const btn = document.getElementById('btn-walk-mode');
+      if (btn) {
+        btn.textContent = on ? '🔄 視点操作に戻る' : '🚶 歩行テスト';
+        btn.className = on
+          ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 shadow transition'
+          : 'px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition';
+      }
+      if (on) {
+        const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+        if (item.orient === 'vertical') {
+          camera.position.set(4.5, 1.6, 0);
+          walkYaw = Math.PI / 2;
+        } else {
+          camera.position.set(0, 1.6, 4.5);
+          walkYaw = 0;
+        }
+        walkPitch = -0.05;
+        showToast('歩行テスト開始：WASD / 矢印キーで移動（柵・壁は通り抜けできません）', 'info');
+      } else {
+        camera.position.set(6.5, 4.5, 9.5);
+        controls.target.set(0, 1.0, 0);
+        controls.update();
+      }
+    }
+
+    document.getElementById('btn-collision').addEventListener('click', (e) => {
+      state.collisionEnabled = !state.collisionEnabled;
+      e.currentTarget.textContent = state.collisionEnabled ? '🛡️ 当たり判定ON' : '🛡️ 当たり判定OFF';
+      e.currentTarget.className = state.collisionEnabled
+        ? 'px-3 py-2 rounded-xl text-xs font-medium bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 transition'
+        : 'px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 transition';
+      showToast(state.collisionEnabled ? '当たり判定を有効にしました（通り抜け不可）' : '当たり判定を無効にしました', 'info');
+    });
+
+    document.getElementById('btn-walk-mode').addEventListener('click', () => {
+      setWalkMode(!state.walkMode);
+    });
+
+    const clock = new THREE.Clock();
+    let prevTime = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      const dt = Math.min(0.05, Math.max(0.001, t - prevTime));
+      prevTime = t;
+
+      for (const item of state.animatedLights) {
+        item.light.intensity = item.base * (0.85 + 0.18 * Math.sin(t * 9.5 + item.phase) + 0.08 * Math.cos(t * 17.3 + item.phase));
+      }
+
+      if (state.walkMode) {
+        if (walkKeys['KeyQ']) walkYaw += 1.8 * dt;
+        if (walkKeys['KeyE']) walkYaw -= 1.8 * dt;
+        let mz = 0, mx = 0;
+        if (walkKeys['KeyW'] || walkKeys['ArrowUp']) mz -= 1;
+        if (walkKeys['KeyS'] || walkKeys['ArrowDown']) mz += 1;
+        if (walkKeys['KeyA'] || walkKeys['ArrowLeft']) mx -= 1;
+        if (walkKeys['KeyD'] || walkKeys['ArrowRight']) mx += 1;
+        if (mz !== 0 || mx !== 0) {
+          const spd = 5.0 * dt;
+          const sinY = Math.sin(walkYaw), cosY = Math.cos(walkYaw);
+          const stepX = (mx * cosY + mz * sinY) * spd;
+          const stepZ = (-mx * sinY + mz * cosY) * spd;
+          const nx = camera.position.x + stepX;
+          if (!isBlockedXZ(nx, camera.position.z)) camera.position.x = nx;
+          const nz = camera.position.z + stepZ;
+          if (!isBlockedXZ(camera.position.x, nz)) camera.position.z = nz;
+        }
+        const lookDist = 2.0;
+        camera.lookAt(
+          camera.position.x - Math.sin(walkYaw) * Math.cos(walkPitch) * lookDist,
+          camera.position.y + Math.sin(walkPitch) * lookDist,
+          camera.position.z - Math.cos(walkYaw) * Math.cos(walkPitch) * lookDist
+        );
+      } else {
+        controls.update();
+        pushCameraOutOfColliders();
+      }
+      renderer.render(scene, camera);
+    }
+
+    renderCatalog();
+    rebuildSceneModel();
+    animate();
+  </script>
+</body>
+</html>
