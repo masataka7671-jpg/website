@@ -2,25 +2,11 @@
 <html lang="ja" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>40種類 柵・壁 3Dジェネレーター（横置き20種・縦置き20種／丁寧な角丸）</title>
+  <meta name="viewport" content="width=1280">
+  <title>Forma 柵・壁 3Dワークスペース（全40種・4色グラデ・Draco / FBX）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    if (typeof tailwind !== 'undefined') {
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
-              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-            }
-          }
-        }
-      };
-    }
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
   <script type="importmap">
     {
       "imports": {
@@ -30,258 +16,502 @@
     }
   </script>
   <style>
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
-    canvas { display: block; outline: none; }
-    input[type="range"] { accent-color: #f59e0b; }
+    :root{
+      color-scheme: dark;
+      --ink:#eaf0ff; --ink2:#a4b1d4; --ink3:#6b7aa3;
+      --bg:#070b1c; --panel:#0c1230; --card:#141c42; --line:#25305f;
+      --cobalt:#5b73ff; --cobalt-soft:#1b2760; --amber:#ffc247;
+      --g1:#04061a; --g2:#0b1544; --g3:#14236b;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+      color:var(--ink);
+      background:linear-gradient(135deg,var(--g1),var(--g2) 55%,var(--g3));
+      display:grid;
+      grid-template-rows:52px 1fr;
+      overflow:hidden;
+      padding-top:env(safe-area-inset-top,0);
+    }
+    ::-webkit-scrollbar{width:6px;height:6px}
+    ::-webkit-scrollbar-track{background:var(--bg)}
+    ::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+    ::-webkit-scrollbar-thumb:hover{background:var(--cobalt)}
+    canvas{display:block;outline:none}
+    input[type="range"]{accent-color:var(--cobalt)}
+
+    /* Top bar */
+    .forma-header{
+      display:flex;align-items:center;gap:16px;padding:0 16px;
+      background:linear-gradient(90deg,#050924,#0d1747);
+      border-bottom:1px solid var(--line);
+      z-index:30;
+    }
+    .brand{font-weight:700;font-size:17px;letter-spacing:.02em;display:flex;align-items:center;gap:8px;color:var(--ink)}
+    .brand i{width:20px;height:20px;display:inline-block;background:var(--cobalt);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+    .ws-pill{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:500;font-size:13px;color:var(--ink)}
+    .forma-nav{display:flex;gap:4px}
+    .forma-nav button{padding:5px 11px;border-radius:8px;color:var(--ink2);font-size:13px;transition:all .15s}
+    .forma-nav button:hover{background:var(--cobalt-soft);color:var(--ink)}
+    .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--cobalt),#9aa5ff);flex-shrink:0}
+
+    /* Main 4-column layout */
+    .forma-main{
+      display:grid;
+      grid-template-columns:68px 320px minmax(0,1fr) 296px;
+      min-height:0;
+      height:100%;
+    }
+
+    /* Left Rail */
+    .rail{
+      background:linear-gradient(180deg,#060a22,#0a1238);
+      border-right:1px solid var(--line);
+      display:flex;flex-direction:column;padding:8px 0;
+    }
+    .rail button{
+      display:flex;flex-direction:column;align-items:center;gap:2px;
+      padding:10px 4px;font-size:11px;color:var(--ink2);position:relative;transition:color .15s;
+    }
+    .rail button span{font-size:18px;line-height:1.1}
+    .rail button:hover{color:var(--ink)}
+    .rail button.on{color:var(--cobalt);font-weight:700}
+    .rail button.on::before{
+      content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;
+      border-radius:0 3px 3px 0;background:var(--cobalt);
+    }
+    .rail .push{margin-top:auto}
+
+    /* Left Side Panel */
+    .side{
+      background:linear-gradient(180deg,#0a1136,#080d2a 60%,#0b1747);
+      border-right:1px solid var(--line);
+      padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+    }
+    .forma-card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:12px;
+    }
+    .seg{
+      display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
+      background:var(--bg);border-radius:10px;padding:3px;gap:3px;border:1px solid var(--line);
+    }
+    .seg button{padding:6px 4px;border-radius:8px;color:var(--ink2);font-weight:500;font-size:12px;transition:all .15s}
+    .seg button.on{background:var(--cobalt-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--cobalt);font-weight:700}
+
+    .gen-sticky{
+      margin-top:auto;position:sticky;bottom:0;padding-top:8px;
+      background:linear-gradient(transparent,#0a1240 40%);
+    }
+    .btn-forma-primary{
+      width:100%;padding:12px;border-radius:12px;
+      background:linear-gradient(135deg,#4c63ff,#2a8bff);
+      color:#fff;font-weight:700;font-size:14px;
+      box-shadow:0 6px 20px rgba(76,99,255,.35);
+      transition:filter .15s;
+    }
+    .btn-forma-primary:hover:not(:disabled){filter:brightness(1.1)}
+    .btn-forma-primary:disabled{opacity:.6;cursor:wait}
+
+    /* Center Stage */
+    .stage{
+      position:relative;overflow:hidden;
+      background:radial-gradient(ellipse at 50% 38%,#1d3aa8 0%,#0f1d63 38%,#060a24 78%,#030515 100%);
+    }
+    .notice{
+      position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:10;
+      display:flex;align-items:center;gap:10px;padding:7px 14px;
+      background:rgba(20,28,66,.88);backdrop-filter:blur(10px);
+      border:1px solid var(--line);border-radius:999px;font-size:12px;white-space:nowrap;max-width:92%;
+    }
+    .notice em{font-style:normal;font-weight:700;color:var(--cobalt)}
+    .axes{position:absolute;right:18px;top:14px;z-index:10;width:40px;height:40px;pointer-events:none}
+    .axes i{position:absolute;width:9px;height:9px;border-radius:50%}
+
+    /* Right Assets / Catalog Panel */
+    .assets{
+      background:linear-gradient(180deg,#0a1136,#080d2a 60%,#0b1747);
+      border-left:1px solid var(--line);
+      padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+    }
+    .asset-card{
+      background:var(--card);border:1px solid var(--line);color:var(--ink2);
+    }
+    .asset-card:hover{border-color:var(--cobalt);color:var(--ink)}
+    .asset-card.active{
+      background:var(--cobalt-soft);border-color:var(--cobalt);color:var(--ink);
+      box-shadow:0 0 0 1px var(--cobalt);
+    }
+
+    @media (max-width:1100px){
+      .forma-main{grid-template-columns:64px 290px minmax(0,1fr)}
+      .assets{display:none}
+      .forma-nav{display:none}
+    }
+    @media (max-width:760px){
+      body{overflow:auto;display:block;height:auto}
+      .forma-main{display:flex;flex-direction:column;height:auto}
+      .rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:4px 8px}
+      .rail button{padding:6px 10px}
+      .rail button.on::before{display:none}
+      .stage{height:52vh}
+      .assets{display:flex}
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
-  <div class="flex flex-col lg:flex-row min-h-screen lg:h-screen w-full lg:overflow-hidden">
-    <!-- 左コントロールパネル -->
-    <aside class="w-full lg:w-[400px] xl:w-[430px] shrink-0 bg-slate-900/95 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:h-full z-20 shadow-2xl">
-      <div class="px-5 py-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-bold text-lg shrink-0">
-            🧱
-          </div>
-          <div class="min-w-0">
-            <h1 class="text-base font-bold tracking-tight text-white truncate">柵・壁 3Dジェネレーター</h1>
-            <p class="text-[11px] text-slate-400 truncate">横置き20種 ＋ 縦置き20種 ＝ 合計40種（丁寧な角丸）</p>
-          </div>
-        </div>
-        <button id="btn-toggle-orient" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition shrink-0" title="同じデザインの横置き・縦置きを切り替え">
-          ↔ 横/縦切替
-        </button>
-      </div>
+<body>
+  <header class="forma-header">
+    <div class="brand"><i></i>Forma</div>
+    <div class="ws-pill">柵・壁 3Dワークスペース</div>
+    <nav class="forma-nav">
+      <button type="button" onclick="document.querySelector('.rail-tab[data-tab=all]').click()">すべて表示</button>
+      <button type="button" onclick="document.querySelector('.rail-tab[data-tab=size]').click()">サイズ・連結</button>
+      <button type="button" onclick="document.querySelector('.rail-tab[data-tab=color]').click()">カラー・グラデ</button>
+      <button type="button" onclick="document.querySelector('.rail-tab[data-tab=io]').click()">Draco保存・読込</button>
+    </nav>
+    <div class="flex-1"></div>
+    <button id="btn-quick-import" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#141c42] hover:bg-[#1b2760] text-[#7fd0ff] border border-[#5b73ff]/60 transition shrink-0" title="作ったGLB・OBJファイルを読み込んで表示">
+      📂 作った物を開く
+    </button>
+    <button id="btn-quick-clear" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#141c42] hover:bg-rose-950/60 text-rose-300 border border-rose-500/40 transition shrink-0" title="今画面に出ているOBJ・モデルをクリア">
+      🗑️ クリア
+    </button>
+    <button id="btn-toggle-orient" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1b2760] hover:bg-[#25357d] text-[#eaf0ff] border border-[#5b73ff] transition shrink-0">
+      ↔ 横/縦切替
+    </button>
+    <div class="avatar" aria-label="アカウント"></div>
+  </header>
 
-      <div class="flex-1 overflow-y-auto p-5 space-y-5">
-        <!-- 1. カタログ選択 (20種類) -->
-        <section class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              1. 柵・壁カタログ（全40種類）
-            </h2>
-            <span id="current-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">
-              横 #01
-            </span>
-          </div>
-
-          <!-- 向きフィルター -->
-          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
-            <button data-filter="all" class="filter-btn py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition">
-              すべて (40)
-            </button>
-            <button data-filter="horizontal" class="filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
-              ↔ 横置き (20)
-            </button>
-            <button data-filter="vertical" class="filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
-              ↕ 縦置き (20)
-            </button>
-          </div>
-
-          <!-- 20種リスト -->
-          <div id="catalog-grid" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1"></div>
-        </section>
-
-        <!-- 2. サイズ・角丸・連結設定 -->
-        <section class="space-y-3 pt-2 border-t border-slate-800/80">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-              2. 大きさ・角丸・連結調整
-            </h2>
-            <button id="btn-reset-size" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-              ↺ サイズ初期化
-            </button>
-          </div>
-
-          <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-300">全体の大きさ（全体スケール）</span>
-                <span id="val-overall" class="font-mono text-amber-400">1.00x</span>
-              </div>
-              <input id="slider-overall" type="range" min="0.3" max="3.0" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-300">連結スパン数</span>
-                <span id="val-spans" class="font-mono text-amber-400">2 連結</span>
-              </div>
-              <input id="slider-spans" type="range" min="1" max="5" step="1" value="2" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-300">高さスケール</span>
-                <span id="val-height" class="font-mono text-amber-400">1.00x</span>
-              </div>
-              <input id="slider-height" type="range" min="0.4" max="2.5" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-300">長さ・厚みスケール</span>
-                <span id="val-width" class="font-mono text-amber-400">1.00x</span>
-              </div>
-              <input id="slider-width" type="range" min="0.5" max="2.2" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-300">角丸の丁寧さ（丸み強度）</span>
-                <span id="val-round" class="font-mono text-emerald-400">1.20x</span>
-              </div>
-              <input id="slider-round" type="range" min="0.4" max="2.0" step="0.1" value="1.2" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
-            </div>
-          </div>
-        </section>
-
-        <!-- 2.5 色・カラーカスタマイズ -->
-        <section class="space-y-3 pt-2 border-t border-slate-800/80">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
-              3. カラー変更（色カスタマイズ）
-            </h2>
-            <button id="btn-reset-color" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
-              ↺ 標準色に戻す
-            </button>
-          </div>
-
-          <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
-            <div class="grid grid-cols-3 gap-2">
-              <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
-                <span class="text-[10px] text-slate-300 font-medium">メイン色</span>
-                <input id="color-primary" type="color" value="#f8fafc" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
-              </label>
-              <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
-                <span class="text-[10px] text-slate-300 font-medium">サブ・縁色</span>
-                <input id="color-secondary" type="color" value="#cbd5e1" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
-              </label>
-              <label class="flex flex-col items-center gap-1 bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer hover:border-slate-600 transition">
-                <span class="text-[10px] text-slate-300 font-medium">アクセント色</span>
-                <input id="color-accent" type="color" value="#f59e0b" class="w-full h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
-              </label>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button data-pal="#f8fafc,#e2e8f0,#d97706" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">白樺</button>
-              <button data-pal="#94a3b8,#475569,#f97316" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">城壁石</button>
-              <button data-pal="#8a5a36,#5c3a21,#eab308" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition">濃茶木</button>
-              <button data-pal="#9a3412,#e7e5e4,#fbbf24" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-orange-200 border border-slate-700 transition">赤煉瓦</button>
-              <button data-pal="#15803d,#78350f,#f472b6" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-slate-700 transition">深緑</button>
-              <button data-pal="#1e293b,#64748b,#38bdf8" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 transition">黒鉄</button>
-              <button data-pal="#fef3c7,#d97706,#f59e0b" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-yellow-200 border border-slate-700 transition">黄金</button>
-              <button data-pal="#bae6fd,#0284c7,#f8fafc" class="pal-btn px-1.5 py-1.5 rounded-lg text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 transition">蒼氷</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 3. 表示・ライティング -->
-        <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            4. 表示・環境設定
-          </h2>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-lighting" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
-              ☀️ 昼間モード
-            </button>
-            <button id="btn-wireframe" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-              🕸️ ワイヤーOFF
-            </button>
-            <button id="btn-grid" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
-              📐 グリッドON
-            </button>
-            <button id="btn-reset-cam" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-              🎥 視点リセット
-            </button>
-            <button id="btn-collision" class="px-3 py-2 rounded-xl text-xs font-medium bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 transition">
-              🛡️ 当たり判定ON
-            </button>
-            <button id="btn-walk-mode" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
-              🚶 歩行テスト
-            </button>
-          </div>
-        </section>
-
-        <!-- 4. 3Dモデル書き出し -->
-        <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
-            5. 3Dモデル書き出し (他ツール連携)
-          </h2>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-export-glb" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition">
-              📦 GLB 保存
-            </button>
-            <button id="btn-export-obj" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
-              📄 OBJ 保存
-            </button>
-          </div>
-          <div class="pt-2 border-t border-slate-800/70 space-y-2">
-            <div class="text-[11px] font-semibold text-slate-300">外部 3Dモデル読込 (Draco圧縮 GLB / GLTF 対応)</div>
-            <div class="grid grid-cols-2 gap-2">
-              <input id="input-import-glb" type="file" accept=".glb,.gltf" class="hidden" />
-              <button id="btn-import-glb" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow transition">
-                📂 GLB/GLTF 読込
-              </button>
-              <button id="btn-clear-imported-glb" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                🗑️ 読込クリア
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
+  <main class="forma-main">
+    <!-- 左アイコンレール -->
+    <aside class="rail" aria-label="ツール">
+      <button type="button" class="rail-tab on" data-tab="all"><span>✦</span>すべて</button>
+      <button type="button" class="rail-tab" data-tab="size"><span>📐</span>形状</button>
+      <button type="button" class="rail-tab" data-tab="color"><span>◐</span>カラー</button>
+      <button type="button" class="rail-tab" data-tab="view"><span>☼</span>表示</button>
+      <button type="button" class="rail-tab push" data-tab="io"><span>📦</span>入出力</button>
     </aside>
 
-    <!-- 右3Dビューポート -->
-    <main class="relative flex-1 h-[58vh] lg:h-full bg-slate-950 overflow-hidden">
+    <!-- 左パラメータパネル -->
+    <section class="side">
+      <div class="flex items-center justify-between">
+        <h2 class="text-[15px] font-bold text-[#eaf0ff]">柵・壁を生成</h2>
+        <span id="current-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#141c42] text-[#ffc247] border border-[#25305f]">横01</span>
+      </div>
+
+      <!-- 2. サイズ・角丸・連結設定 -->
+      <section class="side-pane space-y-2.5" data-pane="size">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-[#a4b1d4]">大きさ・角丸・連結調整</h3>
+          <button id="btn-reset-size" class="text-[11px] px-2 py-0.5 rounded-md bg-[#141c42] hover:bg-[#1b2760] text-[#a4b1d4] border border-[#25305f] transition">
+            ↺ 初期化
+          </button>
+        </div>
+        <div class="forma-card space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[#eaf0ff]">全体の大きさ</span>
+              <span id="val-overall" class="font-mono text-[#ffc247]">1.00x</span>
+            </div>
+            <input id="slider-overall" type="range" min="0.3" max="10.0" step="0.05" value="1.0" class="w-full h-1.5 bg-[#070b1c] rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="text-[#eaf0ff]">連結スパン数（1〜300）</span>
+              <div class="flex items-center gap-1.5">
+                <input id="num-spans" type="number" min="1" max="300" step="1" value="2" class="w-16 px-1.5 py-0.5 text-right text-xs font-mono bg-[#070b1c] text-[#ffc247] border border-[#25305f] rounded focus:outline-none focus:border-[#5b73ff]" />
+                <span id="val-spans" class="font-mono text-[#ffc247]">2 連結</span>
+              </div>
+            </div>
+            <input id="slider-spans" type="range" min="1" max="300" step="1" value="2" class="w-full h-1.5 bg-[#070b1c] rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[#eaf0ff]">高さスケール</span>
+              <span id="val-height" class="font-mono text-[#ffc247]">1.00x</span>
+            </div>
+            <input id="slider-height" type="range" min="0.4" max="2.5" step="0.05" value="1.0" class="w-full h-1.5 bg-[#070b1c] rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[#eaf0ff]">長さ・厚みスケール</span>
+              <span id="val-width" class="font-mono text-[#ffc247]">1.00x</span>
+            </div>
+            <input id="slider-width" type="range" min="0.5" max="10.0" step="0.05" value="1.0" class="w-full h-1.5 bg-[#070b1c] rounded-lg cursor-pointer" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-[#eaf0ff]">角丸の丁寧さ</span>
+              <span id="val-round" class="font-mono text-[#5b73ff]">1.20x</span>
+            </div>
+            <input id="slider-round" type="range" min="0.4" max="2.0" step="0.1" value="1.2" class="w-full h-1.5 bg-[#070b1c] rounded-lg cursor-pointer" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. カラー変更（全色＋4色グラデ＋お気に入り） -->
+      <section class="side-pane space-y-2.5" data-pane="color">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-[#a4b1d4]">カラー・グラデーション</h3>
+          <button id="btn-reset-color" class="text-[11px] px-2 py-0.5 rounded-md bg-[#141c42] hover:bg-[#1b2760] text-[#ffc247] border border-[#25305f] transition">
+            ↺ 標準色
+          </button>
+        </div>
+
+        <div class="forma-card space-y-2.5">
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex flex-col items-center gap-1 bg-[#070b1c] p-1.5 rounded-lg border border-[#25305f] cursor-pointer hover:border-[#5b73ff] transition">
+              <span class="text-[10px] text-[#a4b1d4]">メイン色</span>
+              <input id="color-primary" type="color" value="#f8fafc" class="w-full h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+            <label class="flex flex-col items-center gap-1 bg-[#070b1c] p-1.5 rounded-lg border border-[#25305f] cursor-pointer hover:border-[#5b73ff] transition">
+              <span class="text-[10px] text-[#a4b1d4]">サブ・縁色</span>
+              <input id="color-secondary" type="color" value="#cbd5e1" class="w-full h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+            <label class="flex flex-col items-center gap-1 bg-[#070b1c] p-1.5 rounded-lg border border-[#25305f] cursor-pointer hover:border-[#5b73ff] transition">
+              <span class="text-[10px] text-[#a4b1d4]">アクセント</span>
+              <input id="color-accent" type="color" value="#f59e0b" class="w-full h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-[#070b1c] p-2 rounded-lg border border-[#25305f]">
+            <span class="text-[11px] text-[#eaf0ff] font-medium">🎨 全色一括カラー</span>
+            <div class="flex items-center gap-2">
+              <input id="color-all" type="color" value="#5b73ff" class="w-9 h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+              <span id="color-all-hex" class="text-[10px] font-mono text-[#a4b1d4]">#5B73FF</span>
+            </div>
+          </div>
+
+          <div id="full-color-swatches" class="grid grid-cols-9 gap-1">
+            <button type="button" data-hex="#ef4444" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#ef4444" title="赤"></button>
+            <button type="button" data-hex="#f97316" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#f97316" title="橙"></button>
+            <button type="button" data-hex="#f59e0b" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#f59e0b" title="琥珀"></button>
+            <button type="button" data-hex="#eab308" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#eab308" title="黄"></button>
+            <button type="button" data-hex="#84cc16" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#84cc16" title="黄緑"></button>
+            <button type="button" data-hex="#22c55e" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#22c55e" title="緑"></button>
+            <button type="button" data-hex="#10b981" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#10b981" title="翠"></button>
+            <button type="button" data-hex="#06b6d4" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#06b6d4" title="水色"></button>
+            <button type="button" data-hex="#3b82f6" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#3b82f6" title="青"></button>
+            <button type="button" data-hex="#6366f1" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#6366f1" title="藍"></button>
+            <button type="button" data-hex="#8b5cf6" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#8b5cf6" title="紫"></button>
+            <button type="button" data-hex="#d946ef" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#d946ef" title="紅紫"></button>
+            <button type="button" data-hex="#ec4899" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#ec4899" title="桃"></button>
+            <button type="button" data-hex="#f8fafc" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#f8fafc" title="白"></button>
+            <button type="button" data-hex="#94a3b8" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#94a3b8" title="灰"></button>
+            <button type="button" data-hex="#334155" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#334155" title="濃灰"></button>
+            <button type="button" data-hex="#0f172a" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#0f172a" title="黒"></button>
+            <button type="button" data-hex="#8a5a36" class="full-swatch h-5 rounded border border-[#25305f] hover:scale-110 transition" style="background:#8a5a36" title="茶"></button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1">
+            <button data-pal="#f8fafc,#e2e8f0,#d97706" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">白樺</button>
+            <button data-pal="#94a3b8,#475569,#f97316" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">城壁石</button>
+            <button data-pal="#8a5a36,#5c3a21,#eab308" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">濃茶木</button>
+            <button data-pal="#9a3412,#e7e5e4,#fbbf24" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">赤煉瓦</button>
+            <button data-pal="#15803d,#78350f,#f472b6" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">深緑</button>
+            <button data-pal="#1e293b,#64748b,#38bdf8" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">黒鉄</button>
+            <button data-pal="#fef3c7,#d97706,#f59e0b" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">黄金</button>
+            <button data-pal="#bae6fd,#0284c7,#f8fafc" class="pal-btn px-1 py-1 rounded text-[10px] bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f]">蒼氷</button>
+          </div>
+
+          <!-- グラデーション配色（付けた色を反映＆足す色数を選択） -->
+          <div class="pt-2 border-t border-[#25305f] space-y-2">
+            <div class="flex items-center justify-between gap-1">
+              <label class="flex items-center gap-1.5 text-[11px] font-bold text-[#eaf0ff] cursor-pointer">
+                <input id="chk-gradient" type="checkbox" class="accent-[#5b73ff] rounded" />
+                <span>🌈 グラデーション配色</span>
+              </label>
+              <button id="btn-sync-grad-colors" type="button" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#1b2760] hover:bg-[#25357d] text-[#7fd0ff] border border-[#5b73ff]/50 transition" title="上で付けたメイン・サブ・アクセント色をグラデーションに反映">
+                🎨 付けた色を反映
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-[#070b1c] px-2 py-1.5 rounded-lg border border-[#25305f]">
+              <span class="text-[10px] text-[#a4b1d4]">足す色数（基本色＋追加）</span>
+              <div class="flex items-center gap-1">
+                <button id="btn-grad-sub" type="button" class="w-5 h-5 rounded bg-[#141c42] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f] text-xs font-bold leading-none">−</button>
+                <select id="grad-add-count" class="text-[10px] font-mono bg-[#141c42] text-[#ffc247] border border-[#25305f] rounded px-1.5 py-0.5">
+                  <option value="1">+1色 (計2色)</option>
+                  <option value="2">+2色 (計3色)</option>
+                  <option value="3" selected>+3色 (計4色)</option>
+                  <option value="4">+4色 (計5色)</option>
+                  <option value="5">+5色 (計6色)</option>
+                  <option value="6">+6色 (計7色)</option>
+                  <option value="7">+7色 (計8色)</option>
+                </select>
+                <button id="btn-grad-add" type="button" class="w-5 h-5 rounded bg-[#5b73ff] hover:brightness-110 text-white text-xs font-bold leading-none">＋</button>
+              </div>
+            </div>
+            <div id="grad-slots-grid" class="grid grid-cols-4 gap-1.5"></div>
+            <div class="flex items-center justify-between gap-2">
+              <div id="grad-preview-bar" class="flex-1 h-2.5 rounded-full border border-[#25305f]" style="background: linear-gradient(90deg, #f8fafc, #cbd5e1, #f59e0b, #5b73ff);"></div>
+              <select id="grad-dir" class="text-[10px] bg-[#070b1c] text-[#eaf0ff] border border-[#25305f] rounded px-1.5 py-1">
+                <option value="length">長さ方向</option>
+                <option value="height">高さ方向</option>
+                <option value="diagonal">斜め方向</option>
+                <option value="wave">波状ループ</option>
+              </select>
+            </div>
+            <label class="flex items-center justify-between gap-2 text-[10px] text-[#a4b1d4] bg-[#070b1c] px-2 py-1 rounded-lg border border-[#25305f] cursor-pointer">
+              <span class="flex items-center gap-1.5">
+                <input id="chk-grad-keep-spans" type="checkbox" checked class="accent-[#5b73ff] rounded" />
+                <span class="text-[#eaf0ff]">連結を増やしてもグラデを維持 (往復)</span>
+              </span>
+              <span class="font-mono text-[#7fd0ff]">自動周期</span>
+            </label>
+          </div>
+
+          <!-- お気に入り色プリセット -->
+          <div class="pt-2 border-t border-[#25305f] space-y-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-[#ffc247]">⭐ お気に入り色</span>
+              <div class="flex items-center gap-1">
+                <input id="fav-preset-name" type="text" placeholder="プリセット名" maxlength="16" class="w-24 px-1.5 py-0.5 text-[10px] bg-[#070b1c] text-[#eaf0ff] border border-[#25305f] rounded focus:outline-none focus:border-[#5b73ff]" />
+                <button id="btn-save-fav" type="button" class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#ffc247] text-[#2a1d00] hover:brightness-105 transition">
+                  ＋ 保存
+                </button>
+              </div>
+            </div>
+            <div id="fav-presets-list" class="grid grid-cols-2 gap-1.5 max-h-28 overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 表示・歩行テスト -->
+      <section class="side-pane space-y-2.5" data-pane="view">
+        <h3 class="text-xs font-bold text-[#a4b1d4]">表示・環境・歩行テスト</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-lighting" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-[#141c42] hover:bg-[#1b2760] text-[#ffc247] border border-[#25305f] transition">
+            ☀️ 昼間モード
+          </button>
+          <button id="btn-wireframe" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-[#141c42] hover:bg-[#1b2760] text-[#a4b1d4] border border-[#25305f] transition">
+            🕸️ ワイヤーOFF
+          </button>
+          <button id="btn-grid" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-[#141c42] hover:bg-[#1b2760] text-[#5b73ff] border border-[#25305f] transition">
+            📐 グリッドON
+          </button>
+          <button id="btn-reset-cam" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-[#141c42] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f] transition">
+            🎥 視点リセット
+          </button>
+          <button id="btn-collision" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-[#1b2760] hover:bg-[#25357d] text-[#7fd0ff] border border-[#5b73ff]/50 transition">
+            🛡️ 当たり判定ON
+          </button>
+          <button id="btn-walk-mode" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-[#141c42] hover:bg-[#1b2760] text-[#ffc247] border border-[#25305f] transition">
+            🚶 歩行テスト
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. 3Dモデル書き出し・読込 -->
+      <section class="side-pane space-y-2.5" data-pane="io">
+        <h3 class="text-xs font-bold text-[#a4b1d4]">Draco書き出し・外部読込</h3>
+        <div class="forma-card space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-[11px] text-[#eaf0ff] cursor-pointer">
+              <input id="chk-draco-glb" type="checkbox" checked class="accent-[#5b73ff] rounded" />
+              <span>Draco高速 (WASM+Seq)</span>
+            </label>
+            <select id="select-draco-preset" class="text-[10px] bg-[#070b1c] text-[#ffc247] border border-[#25305f] rounded px-1.5 py-0.5">
+              <option value="fast" selected>高速 (Lv.10)</option>
+              <option value="balanced">標準 (Lv.6)</option>
+              <option value="max">高圧縮</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] text-[#eaf0ff] cursor-pointer">
+            <input id="chk-lightweight-export" type="checkbox" checked class="accent-[#5b73ff] rounded" />
+            <span>軽量化保存 (マテリアル結合・精度最適化)</span>
+          </label>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-[#a4b1d4]">OBJ 色出力</span>
+            <select id="select-obj-color" class="text-[10px] bg-[#070b1c] text-[#7fd0ff] border border-[#25305f] rounded px-1.5 py-0.5">
+              <option value="vertex" selected>色あり (頂点カラー)</option>
+              <option value="mtl">色あり (OBJ + MTL)</option>
+              <option value="none">色なし (最軽量)</option>
+            </select>
+          </div>
+          <div id="draco-stats" class="text-[10px] font-mono text-[#a4b1d4]">WASM事前ウォームアップ待機中...</div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="btn-export-obj" class="px-2 py-2 rounded-xl text-xs font-semibold bg-[#070b1c] hover:bg-[#1b2760] text-[#eaf0ff] border border-[#25305f] transition">
+              📄 OBJ 保存
+            </button>
+            <button id="btn-export-fbx" class="px-2 py-2 rounded-xl text-xs font-semibold bg-[#0c2340] hover:bg-[#163864] text-[#7fd0ff] border border-[#38bdf8]/50 transition">
+              🧊 FBX 保存
+            </button>
+            <button id="btn-clear-imported-glb" type="button" class="px-2 py-2 rounded-xl text-xs font-semibold bg-[#070b1c] hover:bg-[#1b2760] text-[#a4b1d4] border border-[#25305f] transition">
+              🔄 制作へ戻る
+            </button>
+            <button id="btn-clear-stage" type="button" class="px-2 py-2 rounded-xl text-xs font-semibold bg-[#070b1c] hover:bg-rose-950/60 text-rose-300 border border-rose-500/40 transition">
+              🗑️ 表示クリア
+            </button>
+          </div>
+          <input id="input-import-glb" type="file" accept=".glb,.gltf,.obj" class="hidden" />
+          <button id="btn-import-glb" type="button" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-[#1b2760] hover:bg-[#25357d] text-[#eaf0ff] border border-[#5b73ff]/60 transition">
+            📂 作った物を読込 (GLB / GLTF / OBJ)
+          </button>
+        </div>
+      </section>
+
+      <!-- 下部固定プライマリ保存ボタン -->
+      <div class="gen-sticky">
+        <button id="btn-export-glb" class="btn-forma-primary">
+          📦 GLB 保存 (Draco 高速)
+        </button>
+      </div>
+    </section>
+
+    <!-- 中央3Dステージ -->
+    <section class="stage">
+      <div class="notice">
+        <em id="hud-icon">🪵</em>
+        <span id="hud-title" class="font-bold text-[#eaf0ff]">白樺のピケット柵</span>
+        <span id="hud-orient" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#1b2760] text-[#7fd0ff] border border-[#5b73ff]/40">横置き (X軸)</span>
+        <span id="hud-dims" class="font-mono text-[#ffc247] text-[11px]">幅 8.0m × 高 1.3m</span>
+      </div>
+
+      <div class="axes" aria-hidden="true">
+        <i style="left:17px;top:0;background:#4bb34b" title="Y軸"></i>
+        <i style="left:30px;top:17px;background:#e5484d" title="X軸"></i>
+        <i style="left:4px;top:17px;background:#3b82f6" title="Z軸"></i>
+      </div>
+
       <div id="viewport-container" class="w-full h-full"></div>
 
-      <!-- 上部オーバーレイ情報 -->
-      <div class="pointer-events-none absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-2">
-        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-4 py-2.5 shadow-xl max-w-md">
-          <div class="flex items-center gap-2">
-            <span id="hud-icon" class="text-lg">🪵</span>
-            <span id="hud-title" class="text-sm font-bold text-white">白樺のピケット柵</span>
-            <span id="hud-orient" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              横置き (X軸)
-            </span>
-          </div>
-          <p id="hud-desc" class="text-xs text-slate-400 mt-1">丸みのある笠木と角丸ピケット板のクラシカルな木製柵</p>
-        </div>
-
-        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-[11px] text-slate-300 shadow-lg flex items-center gap-3">
-          <span><span class="inline-block w-2.5 h-0.5 bg-rose-400 mr-1 align-middle"></span>X軸（横置き）</span>
-          <span><span class="inline-block w-2.5 h-0.5 bg-sky-400 mr-1 align-middle"></span>Z軸（縦置き）</span>
-          <span class="text-slate-500">|</span>
-          <span id="hud-dims" class="font-mono text-amber-300">幅 8.0m × 高 1.3m</span>
-        </div>
+      <div class="pointer-events-none absolute bottom-4 left-4 bg-[#141c42]/85 backdrop-blur-md border border-[#25305f] rounded-xl px-3 py-1.5 text-[11px] text-[#a4b1d4]">
+        <span id="hud-desc">左ドラッグ: 回転 ｜ 右ドラッグ: 平行移動 ｜ ホイール: ズーム</span>
       </div>
 
-      <!-- 下部操作ヒント -->
-      <div class="pointer-events-none absolute bottom-4 left-4 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 text-[11px] text-slate-400">
-        左ドラッグ: 回転 ｜ 右ドラッグ: 平行移動 ｜ ホイール: ズーム
-      </div>
-
-      <!-- トースト通知 -->
       <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
-    </main>
-  </div>
+    </section>
 
-  <script type="module">
+    <!-- 右カタログ・アセットパネル -->
+    <aside class="assets">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold text-[#a4b1d4]">柵・壁カタログ（全40種）</h2>
+      </div>
+      <div class="seg">
+        <button data-filter="all" class="filter-btn on">すべて (40)</button>
+        <button data-filter="horizontal" class="filter-btn">↔ 横 (20)</button>
+        <button data-filter="vertical" class="filter-btn">↕ 縦 (20)</button>
+      </div>
+      <div id="catalog-grid" class="grid grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1"></div>
+    </aside>
+  </main>
+
+<script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 
     // ==========================================
     // 10デザイン × (横置き + 縦置き) = 合計20種類のカタログ
@@ -372,11 +602,18 @@
       primaryColor: '#f8fafc',
       secondaryColor: '#e2e8f0',
       accentColor: '#d97706',
+      gradientEnabled: false,
+      gradCount: 4,
+      gradDir: 'length',
+      gradKeepSpans: true,
+      gradColors: ['#f8fafc', '#e2e8f0', '#d97706', '#5b73ff', '#10b981', '#ec4899', '#8b5cf6', '#06b6d4'],
       lighting: 'day',
       wireframe: false,
       showGrid: true,
       currentGroup: null,
       importedGroup: null,
+      isExternalPreview: false,
+      importedFileName: '',
       collisionEnabled: true,
       walkMode: false,
       colliders: [],
@@ -409,12 +646,12 @@
     // ==========================================
     const viewport = document.getElementById('viewport-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
+    scene.background = null;
 
     const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.1, 500);
     camera.position.set(6.5, 4.5, 9.5);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(viewport.clientWidth, viewport.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -454,13 +691,13 @@
 
     // 地面・グリッド・方位軸インジケーター
     const groundGroup = new THREE.Group();
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, metalness: 0.05 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0b1544, roughness: 0.9, metalness: 0.08, transparent: true, opacity: 0.72 });
     const groundMesh = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 0.2, 64), groundMat);
     groundMesh.position.y = -0.1;
     groundMesh.receiveShadow = true;
     groundGroup.add(groundMesh);
 
-    const gridHelper = new THREE.GridHelper(32, 32, 0x475569, 0x334155);
+    const gridHelper = new THREE.GridHelper(32, 32, 0x5b73ff, 0x25305f);
     gridHelper.position.y = 0.004;
     groundGroup.add(gridHelper);
 
@@ -524,8 +761,41 @@
       return m;
     }
 
+    const cylGeoCache = new Map();
+    function getCachedCylGeo(rT, rB, h, segs) {
+      const key = `${rT.toFixed(3)}_${rB.toFixed(3)}_${h.toFixed(3)}_${segs}`;
+      let g = cylGeoCache.get(key);
+      if (!g) {
+        g = new THREE.CylinderGeometry(rT, rB, h, segs);
+        cylGeoCache.set(key, g);
+      }
+      return g;
+    }
+
+    const sphGeoCache = new Map();
+    function getCachedSphGeo(r) {
+      const key = r.toFixed(3);
+      let g = sphGeoCache.get(key);
+      if (!g) {
+        g = new THREE.SphereGeometry(r, 14, 10);
+        sphGeoCache.set(key, g);
+      }
+      return g;
+    }
+
+    const torusGeoCache = new Map();
+    function getCachedTorusGeo(r, tube, rSeg, tSeg) {
+      const key = `${r.toFixed(3)}_${tube.toFixed(3)}_${rSeg}_${tSeg}`;
+      let g = torusGeoCache.get(key);
+      if (!g) {
+        g = new THREE.TorusGeometry(r, tube, rSeg, tSeg);
+        torusGeoCache.set(key, g);
+      }
+      return g;
+    }
+
     function addCyl(parent, rT, rB, h, segs, x, y, z, mat, rx = 0, ry = 0, rz = 0) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, segs), mat);
+      const m = new THREE.Mesh(getCachedCylGeo(rT, rB, h, segs), mat);
       m.position.set(x, y, z);
       if (rx || ry || rz) m.rotation.set(rx, ry, rz);
       m.castShadow = true;
@@ -535,7 +805,7 @@
     }
 
     function addSph(parent, r, x, y, z, mat, sx = 1, sy = 1, sz = 1) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat);
+      const m = new THREE.Mesh(getCachedSphGeo(r), mat);
       m.position.set(x, y, z);
       m.scale.set(sx, sy, sz);
       m.castShadow = true;
@@ -675,10 +945,13 @@
           addRB(spanRoot, 0.1 * T, 0.45 * H, 0.22 * T, px, wallH * 0.65, wallD / 2 + 0.1, iron, 0.02);
           addCyl(spanRoot, 0.09 * T, 0.05 * T, 0.22 * H, 12, px, wallH * 0.65 + 0.25 * H, wallD / 2 + 0.18 * T, iron);
           addSph(spanRoot, 0.09 * T, px, wallH * 0.65 + 0.42 * H, wallD / 2 + 0.18 * T, flameMat, 0.8, 1.4, 0.8);
-          const pt = new THREE.PointLight(0xff9933, state.lighting === 'night' ? 3.0 : 0.8, 7);
-          pt.position.set(px, wallH * 0.65 + 0.5 * H, wallD / 2 + 0.25 * T);
-          spanRoot.add(pt);
-          state.animatedLights.push({ light: pt, base: state.lighting === 'night' ? 3.0 : 0.8, phase: i * 1.3 });
+          const lightStep = Math.max(1, Math.ceil((spans + 1) / 8));
+          if (i % lightStep === 0) {
+            const pt = new THREE.PointLight(0xff9933, state.lighting === 'night' ? 3.0 : 0.8, 7 * state.overallScale);
+            pt.position.set(px, wallH * 0.65 + 0.5 * H, wallD / 2 + 0.25 * T);
+            spanRoot.add(pt);
+            state.animatedLights.push({ light: pt, base: state.lighting === 'night' ? 3.0 : 0.8, phase: i * 1.3 });
+          }
         }
       } else if (item.designId === 'gothic-iron') {
         // 03. 鍛鉄のゴシック柵
@@ -829,7 +1102,7 @@
         }
 
         // 瓦屋根キャップ
-        addRB(spanRoot, totalLen + 0.5 * T, 0.12 * H, wallD + 0.36 * T, 0, wallH + 0.06 * H, 0, mk(0x78350f), 0.03);
+        addRB(spanRoot, totalLen + 0.5 * T, 0.12 * H, wallD + 0.36 * T, 0, wallH + 0.06 * H, 0, mk(0x78350f, {}, 's', -0.15), 0.03);
         for (const sz of [-1, 1]) {
           addRB(spanRoot, totalLen + 0.6 * T, 0.1 * H, 0.52 * T, 0, wallH + 0.2 * H, sz * 0.2 * T, kawara, 0.03, sz * 0.36, 0, 0);
         }
@@ -1180,10 +1453,13 @@
           addRB(spanRoot, 0.44 * T, 0.95 * H, 0.44 * T, px, 0.58 * H, 0, ped, 0.06);
           addCyl(spanRoot, 0.01 * T, 0.16 * T, 0.95 * H, 6, px, 1.52 * H, 0, crys);
           addCyl(spanRoot, 0.16 * T, 0.01 * T, 0.35 * H, 6, px, 0.95 * H, 0, crys);
-          const pt = new THREE.PointLight(state.colorCustom ? state.accentColor : 0x38bdf8, state.lighting === 'night' ? 2.8 : 0.9, 7);
-          pt.position.set(px, 1.6 * H, 0);
-          spanRoot.add(pt);
-          state.animatedLights.push({ light: pt, base: state.lighting === 'night' ? 2.8 : 0.9, phase: i * 1.1 });
+          const lightStep = Math.max(1, Math.ceil((spans + 1) / 8));
+          if (i % lightStep === 0) {
+            const pt = new THREE.PointLight(state.colorCustom ? state.accentColor : 0x38bdf8, state.lighting === 'night' ? 2.8 : 0.9, 7 * state.overallScale);
+            pt.position.set(px, 1.6 * H, 0);
+            spanRoot.add(pt);
+            state.animatedLights.push({ light: pt, base: state.lighting === 'night' ? 2.8 : 0.9, phase: i * 1.1 });
+          }
         }
         for (let s = 0; s < spans; s++) {
           const cx = startX + (s + 0.5) * spanW;
@@ -1210,13 +1486,120 @@
       return { root, totalLen: realLen, approxH: realH, spanDims };
     }
 
+        function sampleGradientColor(stops, t, outColor) {
+      const clamped = Math.max(0, Math.min(1, t));
+      if (stops.length === 1) {
+        outColor.copy(stops[0]);
+        return;
+      }
+      const scaled = clamped * (stops.length - 1);
+      const idx = Math.min(stops.length - 2, Math.floor(scaled));
+      const frac = scaled - idx;
+      outColor.copy(stops[idx]).lerp(stops[idx + 1], frac);
+    }
+
+    function applyGradientToGroup(group) {
+      group.updateMatrixWorld(true);
+      const bbox = new THREE.Box3().setFromObject(group);
+      if (bbox.isEmpty()) return;
+      const size = new THREE.Vector3();
+      bbox.getSize(size);
+      const min = bbox.min;
+      const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+      const useZAsLength = item.orient === 'vertical';
+      const lenSpan = Math.max(0.001, useZAsLength ? size.z : size.x);
+      const lenMin = useZAsLength ? min.z : min.x;
+      const hSpan = Math.max(0.001, size.y);
+      const hMin = min.y;
+
+      const count = Math.max(2, Math.min(8, state.gradCount || 4));
+      const stops = state.gradColors.slice(0, count).map(hex => new THREE.Color(hex));
+      const tmpC = new THREE.Color();
+      const matCache = new Map();
+      const spanCycle = state.gradKeepSpans ? Math.max(1, state.spans / 2) : 1;
+
+      group.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        const posAttr = obj.geometry.getAttribute('position');
+        if (!posAttr) return;
+        const clonedGeo = obj.geometry.clone();
+        clonedGeo.userData.clonedForGrad = true;
+        const vCount = posAttr.count;
+        const arr = posAttr.array;
+        const stride = posAttr.itemSize || 3;
+        const colors = new Float32Array(vCount * 3);
+        const e = obj.matrixWorld.elements;
+        const e0 = e[0], e1 = e[1], e2 = e[2];
+        const e4 = e[4], e5 = e[5], e6 = e[6];
+        const e8 = e[8], e9 = e[9], e10 = e[10];
+        const e12 = e[12], e13 = e[13], e14 = e[14];
+
+        for (let i = 0; i < vCount; i++) {
+          const baseIdx = i * stride;
+          const lx = arr[baseIdx], ly = arr[baseIdx + 1], lz = arr[baseIdx + 2];
+          const wy = e1 * lx + e5 * ly + e9 * lz + e13;
+          const wAxis = useZAsLength
+            ? (e2 * lx + e6 * ly + e10 * lz + e14)
+            : (e0 * lx + e4 * ly + e8 * lz + e12);
+
+          let uLen = (wAxis - lenMin) / lenSpan;
+          if (state.gradKeepSpans && state.spans > 2) {
+            const p = (uLen * spanCycle) % 2;
+            const mp = p < 0 ? p + 2 : p;
+            uLen = mp <= 1 ? mp : 2 - mp;
+          }
+          const uH = (wy - hMin) / hSpan;
+          let t = uLen;
+          if (state.gradDir === 'height') t = uH;
+          else if (state.gradDir === 'diagonal') t = uLen * 0.65 + uH * 0.35;
+          else if (state.gradDir === 'wave') t = 0.5 + 0.5 * Math.sin(uLen * Math.PI * 2);
+
+          sampleGradientColor(stops, t, tmpC);
+          const cIdx = i * 3;
+          colors[cIdx] = tmpC.r;
+          colors[cIdx + 1] = tmpC.g;
+          colors[cIdx + 2] = tmpC.b;
+        }
+        clonedGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        obj.geometry = clonedGeo;
+
+        if (obj.material) {
+          const origMat = obj.material;
+          if (!matCache.has(origMat.uuid)) {
+            const m2 = origMat.clone();
+            m2.vertexColors = true;
+            m2.color.setHex(0xffffff);
+            matCache.set(origMat.uuid, m2);
+          }
+          obj.material = matCache.get(origMat.uuid);
+        }
+      });
+    }
+
     function rebuildSceneModel() {
+      if (state.isExternalPreview) {
+        state.isExternalPreview = false;
+        if (state.importedGroup) state.importedGroup.visible = false;
+      }
       if (state.currentGroup) {
         scene.remove(state.currentGroup);
+        state.currentGroup.traverse((obj) => {
+          if (obj.isMesh) {
+            if (obj.geometry && obj.geometry.userData && obj.geometry.userData.clonedForGrad) {
+              obj.geometry.dispose();
+            }
+            if (obj.material && obj.material.dispose) {
+              obj.material.dispose();
+            }
+          }
+        });
       }
       const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
       const built = buildFenceModel(item);
       state.currentGroup = built.root;
+      if (state.gradientEnabled) {
+        applyGradientToGroup(state.currentGroup);
+      }
       state.currentGroup.traverse((obj) => {
         if (obj.isMesh) {
           obj.userData.solid = true;
@@ -1239,6 +1622,11 @@
       }
       document.getElementById('hud-desc').textContent = item.desc;
       document.getElementById('hud-dims').textContent = built.spanDims;
+      const neededFar = Math.max(1000, built.totalLen * 4 + 200);
+      if (camera.far !== neededFar) {
+        camera.far = neededFar;
+        camera.updateProjectionMatrix();
+      }
       document.getElementById('current-badge').textContent = item.num;
       if (!state.colorCustom) {
         const defs = DEFAULT_COLORS[item.designId] || ['#f8fafc', '#e2e8f0', '#d97706'];
@@ -1261,10 +1649,10 @@
       filtered.forEach(item => {
         const active = item.uid === state.selectedUid;
         const btn = document.createElement('button');
-        btn.className = `text-left p-2.5 rounded-xl border transition flex flex-col gap-1 ${
+        btn.className = `asset-card text-left p-2.5 rounded-xl border transition flex flex-col gap-1 ${
           active
-            ? 'bg-amber-500/20 border-amber-400 text-white shadow-lg shadow-amber-500/10'
-            : 'bg-slate-950/70 border-slate-800 hover:border-slate-600 text-slate-300'
+            ? 'active'
+            : ''
         }`;
         const tagClass = item.orient === 'horizontal'
           ? 'bg-rose-500/20 text-rose-300'
@@ -1293,8 +1681,8 @@
         state.filter = btn.dataset.filter;
         document.querySelectorAll('.filter-btn').forEach(b => {
           b.className = b === btn
-            ? 'filter-btn py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition'
-            : 'filter-btn py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            ? 'filter-btn on'
+            : 'filter-btn';
         });
         renderCatalog();
       });
@@ -1327,6 +1715,7 @@
       document.getElementById('slider-overall').value = '1.0';
       document.getElementById('val-overall').textContent = '1.00x';
       document.getElementById('slider-spans').value = '2';
+      document.getElementById('num-spans').value = '2';
       document.getElementById('val-spans').textContent = '2 連結';
       document.getElementById('slider-height').value = '1.0';
       document.getElementById('val-height').textContent = '1.00x';
@@ -1338,16 +1727,263 @@
       showToast('大きさと角丸を標準サイズに戻しました', 'info');
     });
 
+    function syncBaseColorsToGradient(onlyBaseSlots = false) {
+      state.gradColors[0] = state.primaryColor;
+      state.gradColors[1] = state.secondaryColor;
+      state.gradColors[2] = state.accentColor;
+      if (!onlyBaseSlots) {
+        const base = new THREE.Color(state.primaryColor);
+        for (let i = 3; i < 8; i++) {
+          const c = base.clone().offsetHSL(((i - 2) * 0.11) % 1, 0.08, (i % 2 === 0 ? 0.06 : -0.06));
+          state.gradColors[i] = '#' + c.getHexString();
+        }
+      }
+    }
+
     const onColorPick = () => {
       state.colorCustom = true;
       state.primaryColor = document.getElementById('color-primary').value;
       state.secondaryColor = document.getElementById('color-secondary').value;
       state.accentColor = document.getElementById('color-accent').value;
+      syncBaseColorsToGradient(true);
+      syncGradientUI();
       rebuildSceneModel();
     };
     document.getElementById('color-primary').addEventListener('input', onColorPick);
     document.getElementById('color-secondary').addEventListener('input', onColorPick);
     document.getElementById('color-accent').addEventListener('input', onColorPick);
+
+    const applyUnifiedColor = (hex) => {
+      const base = new THREE.Color(hex);
+      const sub = base.clone().offsetHSL(0, 0, -0.14);
+      const acc = base.clone().offsetHSL(0, 0, 0.12);
+      const pHex = '#' + base.getHexString();
+      const sHex = '#' + sub.getHexString();
+      const aHex = '#' + acc.getHexString();
+      state.colorCustom = true;
+      state.primaryColor = pHex;
+      state.secondaryColor = sHex;
+      state.accentColor = aHex;
+      document.getElementById('color-primary').value = pHex;
+      document.getElementById('color-secondary').value = sHex;
+      document.getElementById('color-accent').value = aHex;
+      document.getElementById('color-all').value = pHex;
+      document.getElementById('color-all-hex').textContent = pHex.toUpperCase();
+      syncBaseColorsToGradient(true);
+      syncGradientUI();
+      rebuildSceneModel();
+    };
+    document.getElementById('color-all').addEventListener('input', (e) => applyUnifiedColor(e.target.value));
+    document.querySelectorAll('.full-swatch').forEach(btn => {
+      btn.addEventListener('click', () => applyUnifiedColor(btn.dataset.hex));
+    });
+
+    function syncGradientUI() {
+      const chk = document.getElementById('chk-gradient');
+      if (chk) chk.checked = state.gradientEnabled;
+      const chkKeep = document.getElementById('chk-grad-keep-spans');
+      if (chkKeep) chkKeep.checked = state.gradKeepSpans;
+      document.getElementById('grad-dir').value = state.gradDir;
+      state.gradCount = Math.max(2, Math.min(8, state.gradCount || 4));
+      const addSel = document.getElementById('grad-add-count');
+      if (addSel) addSel.value = String(state.gradCount - 1);
+
+      const gridEl = document.getElementById('grad-slots-grid');
+      if (gridEl) {
+        gridEl.innerHTML = '';
+        for (let i = 0; i < state.gradCount; i++) {
+          const wrap = document.createElement('label');
+          wrap.className = 'flex flex-col items-center gap-0.5 bg-[#070b1c] p-1 rounded-lg border border-[#25305f] cursor-pointer hover:border-[#5b73ff] transition';
+          const lbl = document.createElement('span');
+          lbl.className = 'text-[9px] text-[#a4b1d4]';
+          lbl.textContent = i === 0 ? '基本(色1)' : `+追加${i}`;
+          const inp = document.createElement('input');
+          inp.type = 'color';
+          inp.value = state.gradColors[i] || '#5b73ff';
+          inp.className = 'w-full h-5 rounded cursor-pointer bg-transparent border-0 p-0';
+          inp.addEventListener('input', (ev) => {
+            state.gradColors[i] = ev.target.value;
+            if (!state.gradientEnabled) state.gradientEnabled = true;
+            const activeCols = state.gradColors.slice(0, state.gradCount);
+            document.getElementById('grad-preview-bar').style.background = `linear-gradient(90deg, ${activeCols.join(', ')})`;
+            const chkEl = document.getElementById('chk-gradient');
+            if (chkEl) chkEl.checked = true;
+            rebuildSceneModel();
+          });
+          wrap.appendChild(lbl);
+          wrap.appendChild(inp);
+          gridEl.appendChild(wrap);
+        }
+      }
+
+      const activeCols = state.gradColors.slice(0, state.gradCount);
+      document.getElementById('grad-preview-bar').style.background = `linear-gradient(90deg, ${activeCols.join(', ')})`;
+    }
+
+    function setGradAddCount(addCount) {
+      const clampedAdd = Math.max(1, Math.min(7, addCount));
+      const prevCount = state.gradCount;
+      state.gradCount = 1 + clampedAdd;
+      for (let i = prevCount; i < state.gradCount; i++) {
+        if (!state.gradColors[i]) {
+          const prev = new THREE.Color(state.gradColors[i - 1] || state.primaryColor);
+          state.gradColors[i] = '#' + prev.offsetHSL(0.12, 0.05, 0.03).getHexString();
+        }
+      }
+      if (!state.gradientEnabled) state.gradientEnabled = true;
+      syncGradientUI();
+      rebuildSceneModel();
+    }
+
+    document.getElementById('chk-gradient').addEventListener('change', (e) => {
+      state.gradientEnabled = e.target.checked;
+      if (state.gradientEnabled && !state.colorCustom) {
+        syncBaseColorsToGradient(true);
+        syncGradientUI();
+      }
+      rebuildSceneModel();
+    });
+    document.getElementById('btn-sync-grad-colors').addEventListener('click', () => {
+      syncBaseColorsToGradient(false);
+      state.gradientEnabled = true;
+      syncGradientUI();
+      rebuildSceneModel();
+      showToast('付けた色をグラデーションに反映しました', 'success');
+    });
+    document.getElementById('grad-add-count').addEventListener('change', (e) => {
+      setGradAddCount(parseInt(e.target.value, 10));
+    });
+    document.getElementById('btn-grad-sub').addEventListener('click', () => {
+      setGradAddCount((state.gradCount - 1) - 1);
+    });
+    document.getElementById('btn-grad-add').addEventListener('click', () => {
+      setGradAddCount((state.gradCount - 1) + 1);
+    });
+    document.getElementById('chk-grad-keep-spans').addEventListener('change', (e) => {
+      state.gradKeepSpans = e.target.checked;
+      if (!state.gradientEnabled) {
+        state.gradientEnabled = true;
+        document.getElementById('chk-gradient').checked = true;
+      }
+      rebuildSceneModel();
+    });
+    document.getElementById('grad-dir').addEventListener('change', (e) => {
+      state.gradDir = e.target.value;
+      if (!state.gradientEnabled) {
+        state.gradientEnabled = true;
+        document.getElementById('chk-gradient').checked = true;
+      }
+      rebuildSceneModel();
+    });
+
+    // お気に入り色プリセット管理
+    const FAV_STORAGE_KEY = 'fence_wall_fav_colors_v1';
+    const DEFAULT_FAV_PRESETS = [
+      { id: 'def1', name: '🌅 夕焼け4色', gradientEnabled: true, gradCount: 4, gradDir: 'length',
+      gradKeepSpans: true, gradColors: ['#7c2d12', '#ea580c', '#f59e0b', '#fde047'], primaryColor: '#ea580c', secondaryColor: '#7c2d12', accentColor: '#fde047', builtin: true },
+      { id: 'def2', name: '🌿 森林グラデ', gradientEnabled: true, gradCount: 3, gradDir: 'height', gradColors: ['#3f2e21', '#15803d', '#84cc16', '#bef264'], primaryColor: '#15803d', secondaryColor: '#3f2e21', accentColor: '#84cc16', builtin: true },
+      { id: 'def3', name: '🌌 魔法オーロラ', gradientEnabled: true, gradCount: 4, gradDir: 'diagonal', gradColors: ['#312e81', '#6366f1', '#06b6d4', '#a855f7'], primaryColor: '#6366f1', secondaryColor: '#312e81', accentColor: '#06b6d4', builtin: true },
+      { id: 'def4', name: '🏯 和モダン金黒', gradientEnabled: false, gradCount: 2, gradDir: 'length',
+      gradKeepSpans: true, gradColors: ['#18181b', '#d97706', '#f59e0b', '#fef3c7'], primaryColor: '#27272a', secondaryColor: '#78716c', accentColor: '#eab308', builtin: true }
+    ];
+
+    function loadFavPresets() {
+      try {
+        const raw = localStorage.getItem(FAV_STORAGE_KEY);
+        if (!raw) return [...DEFAULT_FAV_PRESETS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_FAV_PRESETS];
+      } catch (_) {
+        return [...DEFAULT_FAV_PRESETS];
+      }
+    }
+
+    function saveFavPresets(list) {
+      try { localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(list)); } catch (_) {}
+    }
+
+    function applyFavPreset(p) {
+      state.colorCustom = true;
+      state.primaryColor = p.primaryColor || '#f8fafc';
+      state.secondaryColor = p.secondaryColor || '#cbd5e1';
+      state.accentColor = p.accentColor || '#f59e0b';
+      state.gradientEnabled = !!p.gradientEnabled;
+      state.gradCount = p.gradCount || 4;
+      state.gradDir = p.gradDir || 'length';
+      if (Array.isArray(p.gradColors) && p.gradColors.length >= 2) {
+        for (let i = 0; i < p.gradColors.length && i < 8; i++) {
+          state.gradColors[i] = p.gradColors[i];
+        }
+      }
+      document.getElementById('color-primary').value = state.primaryColor;
+      document.getElementById('color-secondary').value = state.secondaryColor;
+      document.getElementById('color-accent').value = state.accentColor;
+      syncGradientUI();
+      rebuildSceneModel();
+      showToast(`「${p.name}」を適用しました`, 'success');
+    }
+
+    function renderFavPresets() {
+      const wrap = document.getElementById('fav-presets-list');
+      if (!wrap) return;
+      const list = loadFavPresets();
+      wrap.innerHTML = '';
+      list.forEach((p) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-1 bg-slate-900/90 hover:bg-slate-800 border border-slate-800 rounded-lg px-2 py-1 transition';
+        const swatchBg = p.gradientEnabled
+          ? `linear-gradient(90deg, ${p.gradColors.slice(0, p.gradCount || 4).join(', ')})`
+          : `linear-gradient(90deg, ${p.primaryColor}, ${p.secondaryColor}, ${p.accentColor})`;
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.className = 'flex-1 flex items-center gap-1.5 text-left min-w-0';
+        applyBtn.innerHTML = `
+          <span class="w-4 h-3 rounded-sm shrink-0 border border-slate-600" style="background:${swatchBg}"></span>
+          <span class="text-[10px] text-slate-200 truncate">${p.name}</span>
+        `;
+        applyBtn.addEventListener('click', () => applyFavPreset(p));
+        row.appendChild(applyBtn);
+
+        if (!p.builtin) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'text-[10px] text-slate-500 hover:text-rose-400 px-1 shrink-0';
+          delBtn.textContent = '✕';
+          delBtn.title = '削除';
+          delBtn.addEventListener('click', () => {
+            const next = loadFavPresets().filter(item => item.id !== p.id);
+            saveFavPresets(next);
+            renderFavPresets();
+            showToast(`「${p.name}」を削除しました`, 'info');
+          });
+          row.appendChild(delBtn);
+        }
+        wrap.appendChild(row);
+      });
+    }
+
+    document.getElementById('btn-save-fav').addEventListener('click', () => {
+      const nameInput = document.getElementById('fav-preset-name');
+      const list = loadFavPresets();
+      const customName = (nameInput.value || '').trim() || `お気に入り #${list.filter(x => !x.builtin).length + 1}`;
+      const entry = {
+        id: 'fav_' + Date.now(),
+        name: customName,
+        gradientEnabled: state.gradientEnabled,
+        gradCount: state.gradCount,
+        gradDir: state.gradDir,
+        gradColors: [...state.gradColors],
+        primaryColor: state.primaryColor,
+        secondaryColor: state.secondaryColor,
+        accentColor: state.accentColor,
+        builtin: false
+      };
+      list.unshift(entry);
+      saveFavPresets(list);
+      nameInput.value = '';
+      renderFavPresets();
+      showToast(`「${customName}」をお気に入りに保存しました`, 'success');
+    });
 
     document.querySelectorAll('.pal-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1359,21 +1995,30 @@
         document.getElementById('color-primary').value = p;
         document.getElementById('color-secondary').value = s;
         document.getElementById('color-accent').value = a;
+        syncBaseColorsToGradient(true);
+        syncGradientUI();
         rebuildSceneModel();
       });
     });
 
     document.getElementById('btn-reset-color').addEventListener('click', () => {
       state.colorCustom = false;
+      state.gradientEnabled = false;
+      syncGradientUI();
       rebuildSceneModel();
       showToast('標準カラーに戻しました', 'info');
     });
 
-    document.getElementById('slider-spans').addEventListener('input', (e) => {
-      state.spans = parseInt(e.target.value, 10);
-      document.getElementById('val-spans').textContent = `${state.spans} 連結`;
+    const syncSpans = (val) => {
+      const clamped = Math.max(1, Math.min(300, parseInt(val, 10) || 1));
+      state.spans = clamped;
+      document.getElementById('slider-spans').value = String(clamped);
+      document.getElementById('num-spans').value = String(clamped);
+      document.getElementById('val-spans').textContent = `${clamped} 連結`;
       rebuildSceneModel();
-    });
+    };
+    document.getElementById('slider-spans').addEventListener('input', (e) => syncSpans(e.target.value));
+    document.getElementById('num-spans').addEventListener('change', (e) => syncSpans(e.target.value));
     document.getElementById('slider-height').addEventListener('input', (e) => {
       state.heightScale = parseFloat(e.target.value);
       document.getElementById('val-height').textContent = `${state.heightScale.toFixed(2)}x`;
@@ -1393,13 +2038,13 @@
     document.getElementById('btn-lighting').addEventListener('click', (e) => {
       state.lighting = state.lighting === 'day' ? 'night' : 'day';
       if (state.lighting === 'night') {
-        scene.background = new THREE.Color(0x020617);
+        scene.background = new THREE.Color(0x030515);
         hemiLight.intensity = 0.35;
         sunLight.intensity = 0.45;
         fillLight.intensity = 0.25;
         e.currentTarget.textContent = '🌙 夜間モード';
       } else {
-        scene.background = new THREE.Color(0x0f172a);
+        scene.background = null;
         hemiLight.intensity = 1.15;
         sunLight.intensity = 2.2;
         fillLight.intensity = 0.65;
@@ -1439,109 +2084,1141 @@
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
-    document.getElementById('btn-export-glb').addEventListener('click', () => {
-      if (!state.currentGroup) return;
+    let dracoWorker = null;
+    let dracoJobId = 0;
+    const dracoPending = new Map();
+
+    function formatKB(bytes) {
+      return bytes < 1024 * 1024
+        ? `${(bytes / 1024).toFixed(1)} KB`
+        : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function getOrCreateDracoWorker() {
+      if (dracoWorker) return dracoWorker;
+      const workerCode = `
+        const DRACO_BASE = 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/';
+        let dracoModPromise = null;
+
+        async function getDracoModule() {
+          if (!dracoModPromise) {
+            dracoModPromise = (async () => {
+              try {
+                // 本人の指定する高速手順: draco3d@1.5.7 の WASM エンコーダを使う
+                // (three 同梱 draco_wasm_wrapper.js はデコーダ専用で DracoEncoderModule を持たず、
+                //  同梱 asm.js 版は await すると thenable の無限同化で固まるため使わない)
+                importScripts('https://cdn.jsdelivr.net/npm/draco3d@1.5.7/draco_encoder_nodejs.js');
+                return await self.DracoEncoderModule({ locateFile: (f) => 'https://cdn.jsdelivr.net/npm/draco3d@1.5.7/' + f });
+              } catch (_) {
+                importScripts(DRACO_BASE + 'draco_encoder.js');
+                return await new Promise((resolve) => {
+                  const mod = self.DracoEncoderModule({ onRuntimeInitialized: () => resolve(mod) });
+                });
+              }
+            })();
+          }
+          return dracoModPromise;
+        }
+
+        function readAccessorArray(gltf, binBytes, accIdx) {
+          const acc = gltf.accessors[accIdx];
+          const bv = gltf.bufferViews[acc.bufferView];
+          const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+          const numComp = acc.type === 'SCALAR' ? 1 : acc.type === 'VEC2' ? 2 : acc.type === 'VEC3' ? 3 : 4;
+          const total = acc.count * numComp;
+          const buf = binBytes.buffer;
+          const base = binBytes.byteOffset + byteOffset;
+          if (acc.componentType === 5126) return { arr: new Float32Array(buf.slice(base, base + total * 4)), numComp, count: acc.count };
+          if (acc.componentType === 5125) return { arr: new Uint32Array(buf.slice(base, base + total * 4)), numComp, count: acc.count };
+          if (acc.componentType === 5123) return { arr: new Uint16Array(buf.slice(base, base + total * 2)), numComp, count: acc.count };
+          if (acc.componentType === 5121) return { arr: new Uint8Array(buf.slice(base, base + total)), numComp, count: acc.count };
+          return null;
+        }
+
+        function pad4(n) { return (n + 3) & ~3; }
+
+        async function compressGlbDirect(glbBuffer, preset) {
+          const draco = await getDracoModule();
+          const dv = new DataView(glbBuffer);
+          const jsonLen = dv.getUint32(12, true);
+          const jsonStr = new TextDecoder().decode(new Uint8Array(glbBuffer, 20, jsonLen));
+          const gltf = JSON.parse(jsonStr);
+          const binHeaderOffset = 20 + jsonLen;
+          const binLen = dv.getUint32(binHeaderOffset, true);
+          const binBytes = new Uint8Array(glbBuffer, binHeaderOffset + 8, binLen);
+
+          const isMax = preset === 'max';
+          const isBalanced = preset === 'balanced';
+          const speed = isMax ? 0 : (isBalanced ? 6 : 10);
+          const encMethod = isMax ? draco.MESH_EDGEBREAKER_ENCODING : draco.MESH_SEQUENTIAL_ENCODING;
+          const posBits = isMax ? 11 : 14;
+
+          const usedGeomBv = new Set();
+          const newBufferViews = [];
+          const dracoChunks = [];
+
+          for (const mesh of (gltf.meshes || [])) {
+            for (const prim of (mesh.primitives || [])) {
+              if (prim.mode !== undefined && prim.mode !== 4) continue;
+              const attrs = prim.attributes || {};
+              if (attrs.POSITION === undefined) continue;
+
+              const encoder = new draco.Encoder();
+              const builder = new draco.MeshBuilder();
+              const dMesh = new draco.Mesh();
+
+              try {
+                const posData = readAccessorArray(gltf, binBytes, attrs.POSITION);
+                if (!posData) continue;
+                const dracoAttrs = {};
+                let attrId = 0;
+
+                if (prim.indices !== undefined) {
+                  usedGeomBv.add(gltf.accessors[prim.indices].bufferView);
+                  const idxData = readAccessorArray(gltf, binBytes, prim.indices);
+                  const idx32 = idxData.arr instanceof Uint32Array ? idxData.arr : new Uint32Array(idxData.arr);
+                  builder.AddFacesToMesh(dMesh, Math.floor(idx32.length / 3), idx32);
+                } else {
+                  const triCount = Math.floor(posData.count / 3);
+                  const seqIdx = new Uint32Array(triCount * 3);
+                  for (let k = 0; k < seqIdx.length; k++) seqIdx[k] = k;
+                  builder.AddFacesToMesh(dMesh, triCount, seqIdx);
+                }
+
+                usedGeomBv.add(gltf.accessors[attrs.POSITION].bufferView);
+                builder.AddFloatAttributeToMesh(dMesh, draco.POSITION, posData.count, posData.numComp, posData.arr);
+                dracoAttrs.POSITION = attrId++;
+
+                if (attrs.NORMAL !== undefined) {
+                  usedGeomBv.add(gltf.accessors[attrs.NORMAL].bufferView);
+                  const nData = readAccessorArray(gltf, binBytes, attrs.NORMAL);
+                  if (nData) {
+                    builder.AddFloatAttributeToMesh(dMesh, draco.NORMAL, nData.count, nData.numComp, nData.arr);
+                    dracoAttrs.NORMAL = attrId++;
+                  }
+                }
+                if (attrs.TEXCOORD_0 !== undefined) {
+                  usedGeomBv.add(gltf.accessors[attrs.TEXCOORD_0].bufferView);
+                  const uvData = readAccessorArray(gltf, binBytes, attrs.TEXCOORD_0);
+                  if (uvData) {
+                    builder.AddFloatAttributeToMesh(dMesh, draco.TEX_COORD, uvData.count, uvData.numComp, uvData.arr);
+                    dracoAttrs.TEXCOORD_0 = attrId++;
+                  }
+                }
+                if (attrs.COLOR_0 !== undefined) {
+                  usedGeomBv.add(gltf.accessors[attrs.COLOR_0].bufferView);
+                  const cData = readAccessorArray(gltf, binBytes, attrs.COLOR_0);
+                  if (cData) {
+                    const fArr = cData.arr instanceof Float32Array ? cData.arr : Float32Array.from(cData.arr, v => v / 255);
+                    builder.AddFloatAttributeToMesh(dMesh, draco.COLOR, cData.count, cData.numComp, fArr);
+                    dracoAttrs.COLOR_0 = attrId++;
+                  }
+                }
+
+                encoder.SetSpeedOptions(speed, speed);
+                encoder.SetEncodingMethod(encMethod);
+                encoder.SetAttributeQuantization(draco.POSITION, posBits);
+                if (dracoAttrs.NORMAL !== undefined) encoder.SetAttributeQuantization(draco.NORMAL, 8);
+                if (dracoAttrs.TEXCOORD_0 !== undefined) encoder.SetAttributeQuantization(draco.TEX_COORD, 10);
+                if (dracoAttrs.COLOR_0 !== undefined) encoder.SetAttributeQuantization(draco.COLOR, 8);
+
+                const encodedBuf = new draco.DracoInt8Array();
+                const encodedLen = encoder.EncodeMeshToDracoBuffer(dMesh, encodedBuf);
+                if (encodedLen > 0) {
+                  const outBytes = new Uint8Array(encodedLen);
+                  for (let i = 0; i < encodedLen; i++) outBytes[i] = encodedBuf.GetValue(i) & 0xff;
+                  const bvIndex = dracoChunks.length;
+                  dracoChunks.push(outBytes);
+                  prim.extensions = prim.extensions || {};
+                  prim.extensions.KHR_draco_mesh_compression = {
+                    bufferView: bvIndex,
+                    attributes: dracoAttrs
+                  };
+                }
+                draco.destroy(encodedBuf);
+              } finally {
+                draco.destroy(dMesh);
+                draco.destroy(builder);
+                draco.destroy(encoder);
+              }
+            }
+          }
+
+          const bvRemap = new Map();
+          const keptNonGeomChunks = [];
+          (gltf.bufferViews || []).forEach((bv, idx) => {
+            if (!usedGeomBv.has(idx)) {
+              const start = bv.byteOffset || 0;
+              const slice = binBytes.slice(start, start + bv.byteLength);
+              const newIdx = dracoChunks.length + keptNonGeomChunks.length;
+              bvRemap.set(idx, newIdx);
+              keptNonGeomChunks.push({ bv: Object.assign({}, bv), bytes: slice });
+            }
+          });
+
+          (gltf.images || []).forEach(img => {
+            if (img.bufferView !== undefined && bvRemap.has(img.bufferView)) {
+              img.bufferView = bvRemap.get(img.bufferView);
+            }
+          });
+          (gltf.accessors || []).forEach(acc => {
+            if (acc.bufferView !== undefined && bvRemap.has(acc.bufferView)) {
+              acc.bufferView = bvRemap.get(acc.bufferView);
+            }
+          });
+
+          let totalBinSize = 0;
+          for (const chunk of dracoChunks) {
+            newBufferViews.push({ buffer: 0, byteOffset: totalBinSize, byteLength: chunk.byteLength });
+            totalBinSize = pad4(totalBinSize + chunk.byteLength);
+          }
+          for (const item of keptNonGeomChunks) {
+            item.bv.buffer = 0;
+            item.bv.byteOffset = totalBinSize;
+            newBufferViews.push(item.bv);
+            totalBinSize = pad4(totalBinSize + item.bytes.byteLength);
+          }
+
+          const newBin = new Uint8Array(totalBinSize);
+          let cursor = 0;
+          for (const chunk of dracoChunks) {
+            newBin.set(chunk, cursor);
+            cursor = pad4(cursor + chunk.byteLength);
+          }
+          for (const item of keptNonGeomChunks) {
+            newBin.set(item.bytes, cursor);
+            cursor = pad4(cursor + item.bytes.byteLength);
+          }
+
+          gltf.bufferViews = newBufferViews;
+          gltf.buffers = [{ byteLength: totalBinSize }];
+          gltf.extensionsUsed = Array.from(new Set([...(gltf.extensionsUsed || []), 'KHR_draco_mesh_compression']));
+          gltf.extensionsRequired = Array.from(new Set([...(gltf.extensionsRequired || []), 'KHR_draco_mesh_compression']));
+
+          const newJsonRaw = new TextEncoder().encode(JSON.stringify(gltf));
+          const paddedJsonLen = pad4(newJsonRaw.byteLength);
+          const totalGlbLen = 12 + 8 + paddedJsonLen + 8 + totalBinSize;
+          const outBuf = new ArrayBuffer(totalGlbLen);
+          const outDv = new DataView(outBuf);
+          const outU8 = new Uint8Array(outBuf);
+
+          outDv.setUint32(0, 0x46546c67, true);
+          outDv.setUint32(4, 2, true);
+          outDv.setUint32(8, totalGlbLen, true);
+          outDv.setUint32(12, paddedJsonLen, true);
+          outDv.setUint32(16, 0x4e4f534a, true);
+          outU8.set(newJsonRaw, 20);
+          for (let i = newJsonRaw.byteLength; i < paddedJsonLen; i++) outU8[20 + i] = 0x20;
+
+          const binHdr = 20 + paddedJsonLen;
+          outDv.setUint32(binHdr, totalBinSize, true);
+          outDv.setUint32(binHdr + 4, 0x004e4942, true);
+          outU8.set(newBin, binHdr + 8);
+          return outBuf;
+        }
+
+        self.onmessage = async (ev) => {
+          const { type, jobId, glbBuffer, preset } = ev.data || {};
+          if (type === 'warmup') {
+            try {
+              await getDracoModule();
+              self.postMessage({ type: 'ready' });
+            } catch (err) {
+              self.postMessage({ type: 'ready_error', error: String(err && err.message ? err.message : err) });
+            }
+            return;
+          }
+          if (type === 'compress') {
+            try {
+              const outBuf = await compressGlbDirect(glbBuffer, preset);
+              self.postMessage({ type: 'done', jobId, outBuf }, [outBuf]);
+            } catch (err) {
+              self.postMessage({ type: 'error', jobId, error: String(err && err.message ? err.message : err) });
+            }
+          }
+        };
+      `;
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      dracoWorker = new Worker(URL.createObjectURL(blob));
+      dracoWorker.onmessage = (ev) => {
+        const { type, jobId, outBuf, error } = ev.data || {};
+        if (type === 'ready') {
+          const st = document.getElementById('draco-stats');
+          if (st) st.textContent = 'WASM高速エンコーダ準備完了 (Sequential)';
+          return;
+        }
+        if (type === 'ready_error') {
+          const st = document.getElementById('draco-stats');
+          if (st) st.textContent = 'WASM読込待機中 (保存時に再試行)';
+          return;
+        }
+        const p = dracoPending.get(jobId);
+        if (!p) return;
+        dracoPending.delete(jobId);
+        if (type === 'done') p.resolve(outBuf);
+        else p.reject(new Error(error || 'Draco compression error'));
+      };
+      dracoWorker.onerror = (err) => {
+        for (const [, p] of dracoPending) p.reject(err);
+        dracoPending.clear();
+      };
+      return dracoWorker;
+    }
+
+    function compressGlbWithDracoWorker(glbBuffer, preset = 'fast') {
+      const worker = getOrCreateDracoWorker();
+      const jobId = ++dracoJobId;
+      const copy = glbBuffer.slice(0);
+      return new Promise((resolve, reject) => {
+        dracoPending.set(jobId, { resolve, reject });
+        worker.postMessage({ type: 'compress', jobId, glbBuffer: copy, preset }, [copy]);
+      });
+    }
+
+    document.getElementById('btn-export-glb').addEventListener('click', (e) => {
+      const activeGroup = (state.isExternalPreview && state.importedGroup) ? state.importedGroup : state.currentGroup;
+      if (!activeGroup) return;
+      const btn = e.currentTarget;
       const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
-      new GLTFExporter().parse(
-        state.currentGroup,
-        (res) => {
-          triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), `fence_${item.uid}.glb`);
-          showToast(`fence_${item.uid}.glb を保存しました`, 'success');
-        },
-        (err) => {
-          console.error(err);
-          showToast('GLB出力に失敗しました', 'error');
-        },
-        { binary: true }
-      );
+      const useDraco = document.getElementById('chk-draco-glb').checked;
+      const preset = document.getElementById('select-draco-preset').value;
+      const statsEl = document.getElementById('draco-stats');
+      if (useDraco) statsEl.textContent = 'Draco WASM高速圧縮中...';
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-wait');
+
+      const lightweight = document.getElementById('chk-lightweight-export')?.checked ?? true;
+      setTimeout(() => {
+        let exportTarget = activeGroup;
+        let shouldDispose = false;
+        if (lightweight) {
+          try {
+            exportTarget = buildOptimizedExportGroup(activeGroup);
+            shouldDispose = true;
+          } catch (mergeErr) {
+            console.warn('Merge fallback:', mergeErr);
+            exportTarget = state.currentGroup;
+            shouldDispose = false;
+          }
+        }
+        new GLTFExporter().parse(
+          exportTarget,
+          async (res) => {
+            if (shouldDispose) { disposeExportGroup(exportTarget); shouldDispose = false; }
+            const rawBytes = res.byteLength;
+            try {
+              if (!useDraco) {
+                const fname = `fence_${item.uid}.glb`;
+                triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), fname);
+                statsEl.textContent = `非圧縮GLB: ${formatKB(rawBytes)}`;
+                showToast(`${fname} を保存しました（非圧縮 ${formatKB(rawBytes)}）`, 'success');
+                return;
+              }
+              const t0 = performance.now();
+              const compressed = await compressGlbWithDracoWorker(res, preset);
+              const dtMs = Math.round(performance.now() - t0);
+              const compBytes = compressed.byteLength;
+              const ratio = ((1 - compBytes / rawBytes) * 100).toFixed(1);
+              const fname = `fence_${item.uid}.draco.glb`;
+              triggerDownload(new Blob([compressed], { type: 'model/gltf-binary' }), fname);
+              statsEl.textContent = `GLB: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%, ${dtMs}ms)`;
+              showToast(`Draco高速保存: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%, ${dtMs}ms)`, 'success');
+            } catch (err) {
+              console.error(err);
+              statsEl.textContent = `Draco圧縮エラー: 非圧縮で保存しました (${formatKB(rawBytes)})`;
+              triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), `fence_${item.uid}.glb`);
+              showToast('Draco圧縮に失敗したため通常GLBで保存しました', 'error');
+            } finally {
+              btn.disabled = false;
+              btn.classList.remove('opacity-60', 'cursor-wait');
+            }
+          },
+          (err) => {
+            if (shouldDispose) { disposeExportGroup(exportTarget); shouldDispose = false; }
+            console.error(err);
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'cursor-wait');
+            showToast('GLB出力に失敗しました', 'error');
+          },
+          { binary: true }
+        );
+      }, 25);
     });
 
-    document.getElementById('btn-export-obj').addEventListener('click', () => {
-      if (!state.currentGroup) return;
-      const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
-      try {
-        const objData = new OBJExporter().parse(state.currentGroup);
-        triggerDownload(new Blob([objData], { type: 'text/plain;charset=utf-8' }), `fence_${item.uid}.obj`);
-        showToast(`fence_${item.uid}.obj を保存しました`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('OBJ出力に失敗しました', 'error');
+    function buildOptimizedExportGroup(sourceGroup) {
+      sourceGroup.updateMatrixWorld(true);
+      const buckets = new Map();
+
+      sourceGroup.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        if (!mat) return;
+        const key = [
+          mat.color ? mat.color.getHexString() : 'ffffff',
+          (mat.roughness ?? 0.65).toFixed(2),
+          (mat.metalness ?? 0.08).toFixed(2),
+          (mat.opacity ?? 1).toFixed(2),
+          mat.transparent ? 1 : 0,
+          mat.vertexColors ? 1 : 0,
+          mat.emissive ? mat.emissive.getHexString() : '000000'
+        ].join('_');
+
+        if (!buckets.has(key)) {
+          const clonedMat = mat.clone();
+          clonedMat.wireframe = false;
+          buckets.set(key, { mat: clonedMat, geos: [] });
+        }
+
+        let g = obj.geometry.clone();
+        if (g.index) g = g.toNonIndexed();
+        g.applyMatrix4(obj.matrixWorld);
+        if (!g.getAttribute('normal')) g.computeVertexNormals();
+        if (!mat.map && g.getAttribute('uv')) g.deleteAttribute('uv');
+        // Keep only position, normal, color (if vertexColors)
+        for (const attrName of Object.keys(g.attributes)) {
+          if (attrName !== 'position' && attrName !== 'normal' && !(mat.vertexColors && attrName === 'color')) {
+            g.deleteAttribute(attrName);
+          }
+        }
+        buckets.get(key).geos.push(g);
+      });
+
+      const outGroup = new THREE.Group();
+      outGroup.name = 'FenceExport';
+      let idx = 0;
+      for (const [, bucket] of buckets) {
+        if (bucket.geos.length === 0) continue;
+        let merged = bucket.geos.length === 1
+          ? bucket.geos[0]
+          : BufferGeometryUtils.mergeGeometries(bucket.geos, false);
+        if (bucket.geos.length > 1) {
+          bucket.geos.forEach(g => g.dispose());
+        }
+        if (!merged) continue;
+        const posCount = merged.getAttribute('position')?.count || 0;
+        if (posCount > 0 && posCount < 120000 && typeof BufferGeometryUtils.mergeVertices === 'function') {
+          const indexed = BufferGeometryUtils.mergeVertices(merged, 1e-4);
+          if (indexed) {
+            merged.dispose();
+            merged = indexed;
+          }
+        }
+        const m = new THREE.Mesh(merged, bucket.mat);
+        m.name = `fence_part_${idx++}`;
+        outGroup.add(m);
       }
+      return outGroup;
+    }
+
+    function disposeExportGroup(group) {
+      if (!group) return;
+      group.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry) obj.geometry.dispose();
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => { if (m && m.dispose) m.dispose(); });
+        }
+      });
+    }
+
+    function buildCompactObjString(group, colorMode = 'vertex', mtlFileName = 'model.mtl') {
+      const lines = ['# Forma Fence/Wall Compact OBJ'];
+      const mtlLines = ['# Forma Fence/Wall MTL'];
+      if (colorMode === 'mtl') {
+        lines.push(`mtllib ${mtlFileName}`);
+      }
+      let vOffset = 1;
+      let vnOffset = 1;
+      let partIdx = 0;
+
+      const tmpPos = new THREE.Vector3();
+      const needsTransform = (group === state.currentGroup || group === state.importedGroup);
+      group.updateMatrixWorld(true);
+      group.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        const g = obj.geometry;
+        const pos = g.getAttribute('position');
+        if (!pos) return;
+        const norm = g.getAttribute('normal');
+        const colAttr = g.getAttribute('color');
+        const index = g.getIndex();
+        const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        const matCol = (mat && mat.color) ? mat.color : new THREE.Color(0xcbd5e1);
+        const mr = Number(matCol.r.toFixed(3));
+        const mg = Number(matCol.g.toFixed(3));
+        const mb = Number(matCol.b.toFixed(3));
+
+        const matName = `mat_${partIdx}`;
+        lines.push(`g part_${partIdx}`);
+        if (colorMode === 'mtl') {
+          lines.push(`usemtl ${matName}`);
+          mtlLines.push(`newmtl ${matName}`);
+          mtlLines.push(`Kd ${mr} ${mg} ${mb}`);
+          mtlLines.push(`Ka 0.1 0.1 0.1`);
+          mtlLines.push(`Ks 0.2 0.2 0.2`);
+          if (mat && mat.transparent && mat.opacity < 1) {
+            mtlLines.push(`d ${Number(mat.opacity.toFixed(3))}`);
+          }
+        }
+        partIdx++;
+
+        for (let i = 0; i < pos.count; i++) {
+          tmpPos.fromBufferAttribute(pos, i);
+          if (needsTransform) tmpPos.applyMatrix4(obj.matrixWorld);
+          const x = Number(tmpPos.x.toFixed(4));
+          const y = Number(tmpPos.y.toFixed(4));
+          const z = Number(tmpPos.z.toFixed(4));
+          if (colorMode === 'vertex') {
+            if (colAttr) {
+              const r = Number(colAttr.getX(i).toFixed(3));
+              const gVal = Number(colAttr.getY(i).toFixed(3));
+              const b = Number(colAttr.getZ(i).toFixed(3));
+              lines.push(`v ${x} ${y} ${z} ${r} ${gVal} ${b}`);
+            } else {
+              lines.push(`v ${x} ${y} ${z} ${mr} ${mg} ${mb}`);
+            }
+          } else {
+            lines.push(`v ${x} ${y} ${z}`);
+          }
+        }
+        if (norm) {
+          for (let i = 0; i < norm.count; i++) {
+            const nx = Number(norm.getX(i).toFixed(3));
+            const ny = Number(norm.getY(i).toFixed(3));
+            const nz = Number(norm.getZ(i).toFixed(3));
+            lines.push(`vn ${nx} ${ny} ${nz}`);
+          }
+        }
+        const triCount = index ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
+        for (let t = 0; t < triCount; t++) {
+          const a = index ? index.getX(t * 3) : t * 3;
+          const b = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+          const c = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+          if (norm) {
+            lines.push(`f ${a + vOffset}//${a + vnOffset} ${b + vOffset}//${b + vnOffset} ${c + vOffset}//${c + vnOffset}`);
+          } else {
+            lines.push(`f ${a + vOffset} ${b + vOffset} ${c + vOffset}`);
+          }
+        }
+        vOffset += pos.count;
+        if (norm) vnOffset += norm.count;
+      });
+      return { objText: lines.join('\n'), mtlText: mtlLines.join('\n') };
+    }
+
+    document.getElementById('btn-export-obj').addEventListener('click', (e) => {
+      const activeGroup = (state.isExternalPreview && state.importedGroup) ? state.importedGroup : state.currentGroup;
+      if (!activeGroup) return;
+      const btn = e.currentTarget;
+      const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+      const lightweight = document.getElementById('chk-lightweight-export')?.checked ?? true;
+      const colorMode = document.getElementById('select-obj-color')?.value || 'vertex';
+      const statsEl = document.getElementById('draco-stats');
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-wait');
+      setTimeout(() => {
+        let exportTarget = activeGroup;
+        let shouldDispose = false;
+        try {
+          if (lightweight) {
+            exportTarget = buildOptimizedExportGroup(activeGroup);
+            shouldDispose = true;
+          }
+          const baseName = `fence_${item.uid}`;
+          const mtlName = `${baseName}.mtl`;
+          const { objText, mtlText } = buildCompactObjString(exportTarget, colorMode, mtlName);
+          const blob = new Blob([objText], { type: 'text/plain;charset=utf-8' });
+          const fname = `${baseName}.obj`;
+          triggerDownload(blob, fname);
+          if (colorMode === 'mtl') {
+            const mtlBlob = new Blob([mtlText], { type: 'text/plain;charset=utf-8' });
+            setTimeout(() => triggerDownload(mtlBlob, mtlName), 180);
+          }
+          const modeLabel = colorMode === 'vertex' ? '頂点カラー' : (colorMode === 'mtl' ? 'OBJ+MTL' : '色なし最軽量');
+          if (statsEl) statsEl.textContent = `OBJ保存完了: ${formatKB(blob.size)} (${modeLabel})`;
+          showToast(`${fname} を保存しました (${formatKB(blob.size)} / ${modeLabel})`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('OBJ出力に失敗しました', 'error');
+        } finally {
+          if (shouldDispose) disposeExportGroup(exportTarget);
+          btn.disabled = false;
+          btn.classList.remove('opacity-60', 'cursor-wait');
+        }
+      }, 20);
+    });
+
+
+    // ==========================================
+    // Binary FBX (7.4) エクスポート処理
+    // ==========================================
+    async function textureToPngBytes(texture) {
+      if (!texture || !texture.image) return null;
+      const img = texture.image;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width || img.naturalWidth || 256;
+      canvas.height = img.height || img.naturalHeight || 256;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) return null;
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
+    function createFbxBinaryWriter() {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let totalLen = 0;
+      function pushBytes(u8) { chunks.push(u8); totalLen += u8.byteLength; }
+      function writeU8(v) { pushBytes(new Uint8Array([v & 0xff])); }
+      function writeU32(v) { const b = new ArrayBuffer(4); new DataView(b).setUint32(0, v >>> 0, true); pushBytes(new Uint8Array(b)); }
+      function writeI16(v) { const b = new ArrayBuffer(2); new DataView(b).setInt16(0, v, true); pushBytes(new Uint8Array(b)); }
+      function writeI32(v) { const b = new ArrayBuffer(4); new DataView(b).setInt32(0, v | 0, true); pushBytes(new Uint8Array(b)); }
+      function writeI64(v) { const b = new ArrayBuffer(8); new DataView(b).setBigInt64(0, BigInt(v), true); pushBytes(new Uint8Array(b)); }
+      function writeF64(v) { const b = new ArrayBuffer(8); new DataView(b).setFloat64(0, v, true); pushBytes(new Uint8Array(b)); }
+      function propSize(prop) {
+        switch (prop.t) {
+          case 'C': return 2;
+          case 'Y': return 3;
+          case 'I': return 5;
+          case 'F': return 5;
+          case 'D': return 9;
+          case 'L': return 9;
+          case 'S': return 5 + encoder.encode(prop.v).byteLength;
+          case 'R': return 5 + prop.v.byteLength;
+          case 'i': return 13 + prop.v.length * 4;
+          case 'd': return 13 + prop.v.length * 8;
+          default: return 1;
+        }
+      }
+      function writeProp(prop) {
+        writeU8(prop.t.charCodeAt(0));
+        switch (prop.t) {
+          case 'C': writeU8(prop.v ? 1 : 0); break;
+          case 'Y': writeI16(prop.v); break;
+          case 'I': writeI32(prop.v); break;
+          case 'L': writeI64(prop.v); break;
+          case 'D': writeF64(prop.v); break;
+          case 'S': {
+            const bytes = encoder.encode(prop.v);
+            writeU32(bytes.byteLength);
+            pushBytes(bytes);
+            break;
+          }
+          case 'R': {
+            writeU32(prop.v.byteLength);
+            pushBytes(prop.v);
+            break;
+          }
+          case 'i': {
+            const arr = prop.v instanceof Int32Array ? prop.v : Int32Array.from(prop.v);
+            writeU32(arr.length); writeU32(0); writeU32(arr.byteLength);
+            pushBytes(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength));
+            break;
+          }
+          case 'd': {
+            const arr = prop.v instanceof Float64Array ? prop.v : Float64Array.from(prop.v);
+            writeU32(arr.length); writeU32(0); writeU32(arr.byteLength);
+            pushBytes(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength));
+            break;
+          }
+        }
+      }
+      function writeNode(node) {
+        const nameBytes = encoder.encode(node.name);
+        const props = node.props || [];
+        const children = node.children || [];
+        const propListLen = props.reduce((acc, p) => acc + propSize(p), 0);
+        const endOffsetBuf = new ArrayBuffer(4);
+        pushBytes(new Uint8Array(endOffsetBuf));
+        writeU32(props.length);
+        writeU32(propListLen);
+        writeU8(nameBytes.byteLength);
+        pushBytes(nameBytes);
+        for (let i = 0; i < props.length; i++) writeProp(props[i]);
+        if (children.length > 0 || props.length === 0) {
+          for (let j = 0; j < children.length; j++) writeNode(children[j]);
+          pushBytes(new Uint8Array(13));
+        }
+        new DataView(endOffsetBuf).setUint32(0, totalLen, true);
+      }
+      return {
+        build(topNodes) {
+          pushBytes(encoder.encode('Kaydara FBX Binary  \0'));
+          pushBytes(new Uint8Array([0x1a, 0x00]));
+          writeU32(7400);
+          for (let i = 0; i < topNodes.length; i++) writeNode(topNodes[i]);
+          pushBytes(new Uint8Array(13));
+          pushBytes(new Uint8Array([0xfa, 0xbc, 0xab, 0x09, 0xd0, 0xc8, 0xd4, 0x66, 0xb1, 0x76, 0xfb, 0x83, 0x1c, 0xf7, 0x26, 0x7e]));
+          const pad = (16 - (totalLen % 16)) % 16;
+          if (pad > 0) pushBytes(new Uint8Array(pad));
+          writeU32(0); writeU32(7400); pushBytes(new Uint8Array(120));
+          pushBytes(new Uint8Array([0xf8, 0x5a, 0x8c, 0x6a, 0xde, 0xf5, 0xd9, 0x7e, 0xec, 0xe9, 0x0c, 0xe3, 0x75, 0x8f, 0x29, 0x0b]));
+          const out = new Uint8Array(totalLen);
+          let offset = 0;
+          for (let k = 0; k < chunks.length; k++) {
+            out.set(chunks[k], offset);
+            offset += chunks[k].byteLength;
+          }
+          return out;
+        }
+      };
+    }
+
+    async function exportGroupToFBXBinary(group) {
+      let nextId = 1000000;
+      function genId() { return nextId++; }
+      function P(name, type1, type2, flags, ...vals) {
+        return { name, props: [{ t: 'S', v: name }, { t: 'S', v: type1 }, { t: 'S', v: type2 }, { t: 'S', v: flags }, ...vals] };
+      }
+      const meshes = [];
+      group.updateMatrixWorld(true);
+      group.traverse((obj) => { if (obj.isMesh && obj.geometry) meshes.push(obj); });
+
+      const objectNodes = [], connectionNodes = [];
+      const matIdMap = new Map(), texIdMap = new Map();
+      let geomCount = 0, modelCount = 0, matCount = 0, texCount = 0, videoCount = 0;
+
+      function connOO(src, dst) { connectionNodes.push({ name: 'C', props: [{ t: 'S', v: 'OO' }, { t: 'L', v: src }, { t: 'L', v: dst }] }); }
+      function connOP(src, dst, prop) { connectionNodes.push({ name: 'C', props: [{ t: 'S', v: 'OP' }, { t: 'L', v: src }, { t: 'L', v: dst }, { t: 'S', v: prop }] }); }
+
+      async function ensureTexture(tex) {
+        if (!tex) return null;
+        if (texIdMap.has(tex)) return texIdMap.get(tex);
+        const pngBytes = await textureToPngBytes(tex);
+        if (!pngBytes) { texIdMap.set(tex, null); return null; }
+        const videoId = genId(), texId = genId();
+        videoCount++; texCount++;
+        const texName = 'Tex_' + texCount, fileName = texName + '.png';
+        objectNodes.push({
+          name: 'Video',
+          props: [{ t: 'L', v: videoId }, { t: 'S', v: texName + '\0\x01Video' }, { t: 'S', v: 'Clip' }],
+          children: [
+            { name: 'Type', props: [{ t: 'S', v: 'Clip' }] },
+            { name: 'Properties70', children: [P('Path', 'KString', 'XRefUrl', '', { t: 'S', v: fileName })] },
+            { name: 'UseMipMap', props: [{ t: 'I', v: 0 }] },
+            { name: 'Filename', props: [{ t: 'S', v: fileName }] },
+            { name: 'RelativeFilename', props: [{ t: 'S', v: fileName }] },
+            { name: 'Content', props: [{ t: 'R', v: pngBytes }] }
+          ]
+        });
+        objectNodes.push({
+          name: 'Texture',
+          props: [{ t: 'L', v: texId }, { t: 'S', v: texName + '\0\x01Texture' }, { t: 'S', v: '' }],
+          children: [
+            { name: 'Type', props: [{ t: 'S', v: 'TextureVideoClip' }] },
+            { name: 'Version', props: [{ t: 'I', v: 202 }] },
+            { name: 'TextureName', props: [{ t: 'S', v: texName + '\0\x01Texture' }] },
+            { name: 'Properties70', children: [P('UVSet', 'KString', '', '', { t: 'S', v: 'UVMap' }), P('UseMaterial', 'bool', '', '', { t: 'I', v: 1 })] },
+            { name: 'Media', props: [{ t: 'S', v: texName + '\0\x01Video' }] },
+            { name: 'FileName', props: [{ t: 'S', v: fileName }] },
+            { name: 'RelativeFilename', props: [{ t: 'S', v: fileName }] },
+            { name: 'ModelUVTranslation', props: [{ t: 'D', v: 0.0 }, { t: 'D', v: 0.0 }] },
+            { name: 'ModelUVScaling', props: [{ t: 'D', v: 1.0 }, { t: 'D', v: 1.0 }] },
+            { name: 'Texture_Alpha_Source', props: [{ t: 'S', v: 'None' }] }
+          ]
+        });
+        connOO(videoId, texId);
+        texIdMap.set(tex, texId);
+        return texId;
+      }
+
+      async function ensureMaterial(material) {
+        const mat = Array.isArray(material) ? material[0] : material;
+        if (!mat) return null;
+        if (matIdMap.has(mat)) return matIdMap.get(mat);
+        const matId = genId(); matCount++;
+        const matName = 'FenceMat_' + matCount;
+        const col = mat.color || new THREE.Color(0xffffff);
+        const em = mat.emissive || new THREE.Color(0x000000);
+        const emInt = mat.emissiveIntensity != null ? mat.emissiveIntensity : 0;
+        const transp = mat.transparent ? Math.max(0, Math.min(1, 1 - (mat.opacity != null ? mat.opacity : 1))) : 0.0;
+        const shininess = mat.roughness !== undefined ? Math.max(2, (1 - mat.roughness) * 40) : 10.0;
+        const props70 = [
+          P('DiffuseColor', 'Color', '', 'A', { t: 'D', v: col.r }, { t: 'D', v: col.g }, { t: 'D', v: col.b }),
+          P('SpecularColor', 'Color', '', 'A', { t: 'D', v: 0.15 }, { t: 'D', v: 0.15 }, { t: 'D', v: 0.15 }),
+          P('Shininess', 'Number', '', 'A', { t: 'D', v: shininess }),
+          P('TransparencyFactor', 'Number', '', 'A', { t: 'D', v: transp })
+        ];
+        if (emInt > 0 && (em.r > 0 || em.g > 0 || em.b > 0)) {
+          props70.push(P('EmissiveColor', 'Color', '', 'A', { t: 'D', v: em.r }, { t: 'D', v: em.g }, { t: 'D', v: em.b }));
+          props70.push(P('EmissiveFactor', 'Number', '', 'A', { t: 'D', v: Math.min(1.0, emInt) }));
+        }
+        objectNodes.push({
+          name: 'Material',
+          props: [{ t: 'L', v: matId }, { t: 'S', v: matName + '\0\x01Material' }, { t: 'S', v: '' }],
+          children: [
+            { name: 'Version', props: [{ t: 'I', v: 102 }] },
+            { name: 'ShadingModel', props: [{ t: 'S', v: 'phong' }] },
+            { name: 'MultiLayer', props: [{ t: 'I', v: 0 }] },
+            { name: 'Properties70', children: props70 }
+          ]
+        });
+        if (mat.map) {
+          const texId = await ensureTexture(mat.map);
+          if (texId) connOP(texId, matId, 'DiffuseColor');
+        }
+        matIdMap.set(mat, matId);
+        return matId;
+      }
+
+      const vTmp = new THREE.Vector3(), nTmp = new THREE.Vector3();
+      for (let mIdx = 0; mIdx < meshes.length; mIdx++) {
+        const meshObj = meshes[mIdx];
+        const name = (meshObj.name || 'FencePart_' + mIdx).replace(/[\0\x01]/g, '_');
+        const geo = meshObj.geometry;
+        const posAttr = geo.attributes.position;
+        if (!posAttr || posAttr.count === 0) continue;
+        const normAttr = geo.attributes.normal;
+        const uvAttr = geo.attributes.uv;
+        const colAttr = geo.attributes.color;
+        const indexAttr = geo.index;
+        const worldMat = meshObj.matrixWorld;
+        const normalMat = new THREE.Matrix3().getNormalMatrix(worldMat);
+
+        const vertCount = posAttr.count;
+        const vertices = new Float64Array(vertCount * 3);
+        for (let i = 0; i < vertCount; i++) {
+          vTmp.fromBufferAttribute(posAttr, i).applyMatrix4(worldMat);
+          vertices[i * 3] = vTmp.x; vertices[i * 3 + 1] = vTmp.y; vertices[i * 3 + 2] = vTmp.z;
+        }
+        const triCount = indexAttr ? Math.floor(indexAttr.count / 3) : Math.floor(vertCount / 3);
+        if (triCount === 0) continue;
+
+        const polyIdx = new Int32Array(triCount * 3);
+        const normals = new Float64Array(triCount * 9);
+        const uvs = uvAttr ? new Float64Array(triCount * 6) : null;
+        const colors = colAttr ? new Float64Array(triCount * 12) : null;
+
+        for (let t = 0; t < triCount; t++) {
+          const i0 = indexAttr ? indexAttr.getX(t * 3) : t * 3;
+          const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+          polyIdx[t * 3] = i0; polyIdx[t * 3 + 1] = i1; polyIdx[t * 3 + 2] = ~i2;
+          const tv = [i0, i1, i2];
+          for (let k = 0; k < 3; k++) {
+            const vi = tv[k], pv = t * 3 + k;
+            if (normAttr) {
+              nTmp.fromBufferAttribute(normAttr, vi).applyMatrix3(normalMat).normalize();
+              normals[pv * 3] = nTmp.x; normals[pv * 3 + 1] = nTmp.y; normals[pv * 3 + 2] = nTmp.z;
+            } else {
+              normals[pv * 3 + 1] = 1.0;
+            }
+            if (uvs) { uvs[pv * 2] = uvAttr.getX(vi); uvs[pv * 2 + 1] = uvAttr.getY(vi); }
+            if (colors) {
+              colors[pv * 4] = colAttr.getX(vi);
+              colors[pv * 4 + 1] = colAttr.getY(vi);
+              colors[pv * 4 + 2] = colAttr.getZ(vi);
+              colors[pv * 4 + 3] = 1.0;
+            }
+          }
+        }
+
+        const geomId = genId(), modelId = genId();
+        geomCount++; modelCount++;
+        const geomChildren = [
+          { name: 'Vertices', props: [{ t: 'd', v: vertices }] },
+          { name: 'PolygonVertexIndex', props: [{ t: 'i', v: polyIdx }] },
+          { name: 'GeometryVersion', props: [{ t: 'I', v: 124 }] },
+          {
+            name: 'LayerElementNormal', props: [{ t: 'I', v: 0 }], children: [
+              { name: 'Version', props: [{ t: 'I', v: 102 }] }, { name: 'Name', props: [{ t: 'S', v: '' }] },
+              { name: 'MappingInformationType', props: [{ t: 'S', v: 'ByPolygonVertex' }] },
+              { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'Direct' }] },
+              { name: 'Normals', props: [{ t: 'd', v: normals }] }
+            ]
+          }
+        ];
+        const layerChildren = [
+          { name: 'Version', props: [{ t: 'I', v: 100 }] },
+          { name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementNormal' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] }
+        ];
+        if (colors) {
+          geomChildren.push({
+            name: 'LayerElementColor', props: [{ t: 'I', v: 0 }], children: [
+              { name: 'Version', props: [{ t: 'I', v: 101 }] }, { name: 'Name', props: [{ t: 'S', v: 'Col' }] },
+              { name: 'MappingInformationType', props: [{ t: 'S', v: 'ByPolygonVertex' }] },
+              { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'Direct' }] },
+              { name: 'Colors', props: [{ t: 'd', v: colors }] }
+            ]
+          });
+          layerChildren.push({ name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementColor' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] });
+        }
+        if (uvs) {
+          geomChildren.push({
+            name: 'LayerElementUV', props: [{ t: 'I', v: 0 }], children: [
+              { name: 'Version', props: [{ t: 'I', v: 101 }] }, { name: 'Name', props: [{ t: 'S', v: 'UVMap' }] },
+              { name: 'MappingInformationType', props: [{ t: 'S', v: 'ByPolygonVertex' }] },
+              { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'Direct' }] },
+              { name: 'UV', props: [{ t: 'd', v: uvs }] }
+            ]
+          });
+          layerChildren.push({ name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementUV' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] });
+        }
+        geomChildren.push({
+          name: 'LayerElementMaterial', props: [{ t: 'I', v: 0 }], children: [
+            { name: 'Version', props: [{ t: 'I', v: 101 }] }, { name: 'Name', props: [{ t: 'S', v: '' }] },
+            { name: 'MappingInformationType', props: [{ t: 'S', v: 'AllSame' }] },
+            { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'IndexToDirect' }] },
+            { name: 'Materials', props: [{ t: 'i', v: new Int32Array([0]) }] }
+          ]
+        });
+        layerChildren.push({ name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementMaterial' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] });
+        geomChildren.push({ name: 'Layer', props: [{ t: 'I', v: 0 }], children: layerChildren });
+
+        objectNodes.push({ name: 'Geometry', props: [{ t: 'L', v: geomId }, { t: 'S', v: name + '_' + mIdx + '\0\x01Geometry' }, { t: 'S', v: 'Mesh' }], children: geomChildren });
+        objectNodes.push({
+          name: 'Model', props: [{ t: 'L', v: modelId }, { t: 'S', v: name + '_' + mIdx + '\0\x01Model' }, { t: 'S', v: 'Mesh' }], children: [
+            { name: 'Version', props: [{ t: 'I', v: 232 }] },
+            { name: 'Properties70', children: [P('ScalingMax', 'Vector3D', 'Vector', '', { t: 'D', v: 0 }, { t: 'D', v: 0 }, { t: 'D', v: 0 }), P('DefaultAttributeIndex', 'int', 'Integer', '', { t: 'I', v: 0 })] },
+            { name: 'Shading', props: [{ t: 'C', v: 1 }] }, { name: 'Culling', props: [{ t: 'S', v: 'CullingOff' }] }
+          ]
+        });
+        connOO(modelId, 0); connOO(geomId, modelId);
+        const matId = await ensureMaterial(meshObj.material);
+        if (matId) connOO(matId, modelId);
+      }
+
+      const defNodes = [
+        { name: 'Version', props: [{ t: 'I', v: 100 }] },
+        { name: 'Count', props: [{ t: 'I', v: 1 + modelCount + geomCount + matCount + texCount + videoCount }] },
+        { name: 'ObjectType', props: [{ t: 'S', v: 'GlobalSettings' }], children: [{ name: 'Count', props: [{ t: 'I', v: 1 }] }] }
+      ];
+      if (modelCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Model' }], children: [{ name: 'Count', props: [{ t: 'I', v: modelCount }] }] });
+      if (geomCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Geometry' }], children: [{ name: 'Count', props: [{ t: 'I', v: geomCount }] }] });
+      if (matCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Material' }], children: [{ name: 'Count', props: [{ t: 'I', v: matCount }] }] });
+      if (texCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Texture' }], children: [{ name: 'Count', props: [{ t: 'I', v: texCount }] }] });
+      if (videoCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Video' }], children: [{ name: 'Count', props: [{ t: 'I', v: videoCount }] }] });
+
+      return createFbxBinaryWriter().build([
+        { name: 'FBXHeaderExtension', children: [{ name: 'FBXHeaderVersion', props: [{ t: 'I', v: 1003 }] }, { name: 'FBXVersion', props: [{ t: 'I', v: 7400 }] }, { name: 'EncryptionType', props: [{ t: 'I', v: 0 }] }, { name: 'Creator', props: [{ t: 'S', v: 'Forma Fence/Wall Generator (Binary FBX 7.4)' }] }] },
+        {
+          name: 'GlobalSettings', children: [
+            { name: 'Version', props: [{ t: 'I', v: 1000 }] },
+            {
+              name: 'Properties70', children: [
+                P('UpAxis', 'int', 'Integer', '', { t: 'I', v: 1 }), P('UpAxisSign', 'int', 'Integer', '', { t: 'I', v: 1 }),
+                P('FrontAxis', 'int', 'Integer', '', { t: 'I', v: 2 }), P('FrontAxisSign', 'int', 'Integer', '', { t: 'I', v: 1 }),
+                P('CoordAxis', 'int', 'Integer', '', { t: 'I', v: 0 }), P('CoordAxisSign', 'int', 'Integer', '', { t: 'I', v: 1 }),
+                P('UnitScaleFactor', 'double', 'Number', '', { t: 'D', v: 100.0 }), P('OriginalUnitScaleFactor', 'double', 'Number', '', { t: 'D', v: 100.0 })
+              ]
+            }
+          ]
+        },
+        { name: 'Documents', children: [{ name: 'Count', props: [{ t: 'I', v: 1 }] }, { name: 'Document', props: [{ t: 'L', v: genId() }, { t: 'S', v: 'Scene' }, { t: 'S', v: 'Scene' }], children: [{ name: 'Properties70', children: [] }, { name: 'RootNode', props: [{ t: 'L', v: 0 }] }] }] },
+        { name: 'References', children: [] },
+        { name: 'Definitions', children: defNodes },
+        { name: 'Objects', children: objectNodes },
+        { name: 'Connections', children: connectionNodes },
+        { name: 'Takes', children: [{ name: 'Current', props: [{ t: 'S', v: '' }] }] }
+      ]);
+    }
+
+    document.getElementById('btn-export-fbx').addEventListener('click', (e) => {
+      const activeGroup = (state.isExternalPreview && state.importedGroup) ? state.importedGroup : state.currentGroup;
+      if (!activeGroup) return;
+      const btn = e.currentTarget;
+      const item = FENCE_CATALOG.find(f => f.uid === state.selectedUid) || FENCE_CATALOG[0];
+      const lightweight = document.getElementById('chk-lightweight-export')?.checked ?? true;
+      const statsEl = document.getElementById('draco-stats');
+      if (statsEl) statsEl.textContent = 'Binary FBX (7.4) 生成中...';
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-wait');
+      setTimeout(async () => {
+        let exportTarget = activeGroup;
+        let shouldDispose = false;
+        try {
+          if (lightweight) {
+            exportTarget = buildOptimizedExportGroup(activeGroup);
+            shouldDispose = true;
+          }
+          const t0 = performance.now();
+          const fbxBytes = await exportGroupToFBXBinary(exportTarget);
+          const dtMs = Math.round(performance.now() - t0);
+          const blob = new Blob([fbxBytes], { type: 'application/octet-stream' });
+          const fname = `fence_${item.uid}.fbx`;
+          triggerDownload(blob, fname);
+          if (statsEl) statsEl.textContent = `FBX保存完了: ${formatKB(blob.size)} (${dtMs}ms)`;
+          showToast(`${fname} を保存しました (${formatKB(blob.size)}, ${dtMs}ms)`, 'success');
+        } catch (err) {
+          console.error(err);
+          if (statsEl) statsEl.textContent = 'FBX出力エラー';
+          showToast('FBX出力に失敗しました', 'error');
+        } finally {
+          if (shouldDispose) disposeExportGroup(exportTarget);
+          btn.disabled = false;
+          btn.classList.remove('opacity-60', 'cursor-wait');
+        }
+      }, 20);
     });
 
     // ==========================================
-    // Draco対応 GLB / GLTF 読み込み処理
+    // Draco対応 GLB / GLTF / OBJ 読み込み・表示処理
     // ==========================================
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
     const gltfLoader = new GLTFLoader();
     gltfLoader.setDRACOLoader(dracoLoader);
+    const objLoader = new OBJLoader();
 
-    function clearImportedModel() {
-      if (!state.importedGroup) return;
-      scene.remove(state.importedGroup);
-      state.importedGroup.traverse((obj) => {
-        if (obj.isMesh) {
-          if (obj.geometry) obj.geometry.dispose();
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
-        }
-      });
-      state.importedGroup = null;
+    function clearAllStageObjects() {
+      state.isExternalPreview = false;
+      state.importedFileName = '';
+      if (state.importedGroup) {
+        scene.remove(state.importedGroup);
+        state.importedGroup.traverse((obj) => {
+          if (obj.isMesh) {
+            if (obj.geometry) obj.geometry.dispose();
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
+          }
+        });
+        state.importedGroup = null;
+      }
+      if (state.currentGroup) {
+        scene.remove(state.currentGroup);
+        state.currentGroup.traverse((obj) => {
+          if (obj.isMesh) {
+            if (obj.geometry && obj.geometry.userData && obj.geometry.userData.clonedForGrad) {
+              obj.geometry.dispose();
+            }
+            if (obj.material && obj.material.dispose) {
+              obj.material.dispose();
+            }
+          }
+        });
+        state.currentGroup = null;
+      }
+      state.animatedLights = [];
       updateColliders();
+      document.getElementById('hud-icon').textContent = '🧹';
+      document.getElementById('hud-title').textContent = 'クリア済み（表示なし）';
+      const orientEl = document.getElementById('hud-orient');
+      orientEl.textContent = '待機中';
+      orientEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#141c42] text-[#a4b1d4] border border-[#25305f]';
+      document.getElementById('hud-dims').textContent = '—';
+      document.getElementById('hud-desc').textContent = '右のカタログ選択や「📂 作った物を開く」で再表示できます';
+      showToast('今出ているオブジェクトをクリアしました', 'info');
     }
 
-    const inputImportGlb = document.getElementById('input-import-glb');
-    document.getElementById('btn-import-glb').addEventListener('click', () => {
-      inputImportGlb.value = '';
-      inputImportGlb.click();
-    });
-    document.getElementById('btn-clear-imported-glb').addEventListener('click', () => {
-      if (!state.importedGroup) {
-        showToast('読み込まれた外部モデルはありません', 'info');
+    function clearImportedModel() {
+      state.isExternalPreview = false;
+      state.importedFileName = '';
+      if (state.importedGroup) {
+        scene.remove(state.importedGroup);
+        state.importedGroup.traverse((obj) => {
+          if (obj.isMesh) {
+            if (obj.geometry) obj.geometry.dispose();
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
+          }
+        });
+        state.importedGroup = null;
+      }
+      if (state.currentGroup) {
+        state.currentGroup.visible = true;
+      }
+      rebuildSceneModel();
+    }
+
+    function presentImportedModel(imported, fileName) {
+      if (state.importedGroup) {
+        scene.remove(state.importedGroup);
+        state.importedGroup.traverse((obj) => {
+          if (obj.isMesh) {
+            if (obj.geometry) obj.geometry.dispose();
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
+          }
+        });
+      }
+      imported.name = 'ImportedModel';
+      imported.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.userData.solid = true;
+          obj.userData.collider = true;
+          if (!obj.material) {
+            obj.material = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.6, metalness: 0.1 });
+          }
+        }
+      });
+
+      // 中央揃え＆地面(Y=0)接地
+      imported.updateMatrixWorld(true);
+      const preBox = new THREE.Box3().setFromObject(imported);
+      const preCenter = new THREE.Vector3();
+      preBox.getCenter(preCenter);
+      imported.position.x -= preCenter.x;
+      imported.position.z -= preCenter.z;
+      imported.position.y -= preBox.min.y;
+      imported.updateMatrixWorld(true);
+
+      state.importedGroup = imported;
+      state.importedFileName = fileName;
+      state.isExternalPreview = true;
+      if (state.currentGroup) state.currentGroup.visible = false;
+      scene.add(imported);
+      updateColliders();
+
+      const box = new THREE.Box3().setFromObject(imported);
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 2);
+      const neededFar = Math.max(1000, maxDim * 5 + 200);
+      if (camera.far !== neededFar) {
+        camera.far = neededFar;
+        camera.updateProjectionMatrix();
+      }
+      const dist = (maxDim / 2 / Math.tan((camera.fov * Math.PI) / 360)) * 1.7;
+      controls.target.copy(center);
+      camera.position.copy(center).add(new THREE.Vector3(0.65, 0.45, 0.85).normalize().multiplyScalar(dist));
+      controls.update();
+
+      document.getElementById('hud-icon').textContent = '📂';
+      document.getElementById('hud-title').textContent = fileName;
+      const orientEl = document.getElementById('hud-orient');
+      orientEl.textContent = '読込プレビュー中';
+      orientEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/50';
+      document.getElementById('hud-dims').textContent = `幅 ${size.x.toFixed(1)}m × 高 ${size.y.toFixed(1)}m × 奥 ${size.z.toFixed(1)}m`;
+      document.getElementById('hud-desc').textContent = '読込モデルを表示中（右のカタログ選択または「🔄 制作へ戻る」で編集に戻ります）';
+      showToast(`「${fileName}」を読み込みました`, 'success');
+    }
+
+    function loadModelFile(file) {
+      if (!file) return;
+      const lower = file.name.toLowerCase();
+      if (!lower.endsWith('.glb') && !lower.endsWith('.gltf') && !lower.endsWith('.obj')) {
+        showToast('GLB / GLTF / OBJ ファイルを選択してください', 'error');
         return;
       }
-      clearImportedModel();
-      showToast('読み込んだ外部モデルを削除しました', 'info');
-    });
-    inputImportGlb.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
+      showToast(`「${file.name}」を読み込み中...`, 'info');
+      if (lower.endsWith('.obj')) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const group = objLoader.parse(String(ev.target.result || ''));
+            presentImportedModel(group, file.name);
+          } catch (err) {
+            console.error(err);
+            showToast('OBJの読み込みに失敗しました', 'error');
+          }
+        };
+        reader.onerror = () => showToast('OBJファイルの読み込みに失敗しました', 'error');
+        reader.readAsText(file);
+        return;
+      }
+
       const url = URL.createObjectURL(file);
-      showToast(`「${file.name}」を読み込み中 (Draco対応)...`, 'info');
       gltfLoader.load(
         url,
         (gltf) => {
           URL.revokeObjectURL(url);
-          clearImportedModel();
           const imported = gltf.scene || gltf.scenes[0];
-          imported.name = 'ImportedGLTF';
-          imported.traverse((obj) => {
-            if (obj.isMesh) {
-              obj.castShadow = true;
-              obj.receiveShadow = true;
-            }
-          });
-          imported.traverse((obj) => {
-            if (obj.isMesh) {
-              obj.userData.solid = true;
-              obj.userData.collider = true;
-            }
-          });
-          state.importedGroup = imported;
-          scene.add(imported);
-          updateColliders();
-          const box = new THREE.Box3().setFromObject(imported);
-          const center = new THREE.Vector3();
-          const size = new THREE.Vector3();
-          box.getCenter(center);
-          box.getSize(size);
-          const maxDim = Math.max(size.x, size.y, size.z, 2);
-          const dist = (maxDim / 2 / Math.tan((camera.fov * Math.PI) / 360)) * 1.7;
-          controls.target.copy(center);
-          camera.position.copy(center).add(new THREE.Vector3(0.65, 0.45, 0.85).normalize().multiplyScalar(dist));
-          controls.update();
-          showToast(`「${file.name}」を読み込みました`, 'success');
+          presentImportedModel(imported, file.name);
         },
         undefined,
         (err) => {
@@ -1550,6 +3227,40 @@
           showToast('GLB/GLTFの読み込みに失敗しました', 'error');
         }
       );
+    }
+
+    const inputImportGlb = document.getElementById('input-import-glb');
+    document.getElementById('btn-import-glb').addEventListener('click', () => {
+      inputImportGlb.value = '';
+      inputImportGlb.click();
+    });
+    document.getElementById('btn-quick-import').addEventListener('click', () => {
+      inputImportGlb.value = '';
+      inputImportGlb.click();
+    });
+    document.getElementById('btn-quick-clear').addEventListener('click', clearAllStageObjects);
+    document.getElementById('btn-clear-stage').addEventListener('click', clearAllStageObjects);
+    document.getElementById('btn-clear-imported-glb').addEventListener('click', () => {
+      if (!state.importedGroup && !state.isExternalPreview) {
+        showToast('読み込まれた外部モデルはありません', 'info');
+        return;
+      }
+      clearImportedModel();
+      showToast('ジェネレーターの制作画面に戻りました', 'info');
+    });
+    inputImportGlb.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) loadModelFile(file);
+    });
+
+    // 3Dビューポートへのドラッグ＆ドロップ読込
+    viewport.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    viewport.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) loadModelFile(file);
     });
 
     // ==========================================
@@ -1580,7 +3291,15 @@
           }
         });
       };
-      collectFrom(state.currentGroup);
+      if (state.currentGroup) {
+        state.currentGroup.updateMatrixWorld(true);
+        if (state.spans > 8) {
+          const box = new THREE.Box3().setFromObject(state.currentGroup);
+          if (!box.isEmpty()) state.colliders.push(box);
+        } else {
+          collectFrom(state.currentGroup);
+        }
+      }
       collectFrom(state.importedGroup);
     }
 
@@ -1728,9 +3447,96 @@
       renderer.render(scene, camera);
     }
 
+    syncGradientUI();
+    renderFavPresets();
     renderCatalog();
     rebuildSceneModel();
     animate();
+    try { getOrCreateDracoWorker().postMessage({ type: 'warmup' }); } catch (_) {}
+
+    // 左レールのタブ切り替え（Forma風ワークスペース）
+    document.querySelectorAll('.rail-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.rail-tab').forEach(b => b.classList.toggle('on', b === btn));
+        document.querySelectorAll('.side-pane').forEach(p => {
+          if (target === 'all') {
+            p.classList.remove('hidden');
+          } else {
+            p.classList.toggle('hidden', p.dataset.pane !== target);
+          }
+        });
+      });
+    });
   </script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
 </body>
 </html>
