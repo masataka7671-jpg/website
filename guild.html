@@ -1382,12 +1382,19 @@ addEventListener('resize', () => {
 
 /* ============================================================
    ゲームパッド対応（Gamepad API / standard mapping）
-   左スティック：カメラ回転（方位・上下）
+   キャラ操作の配置は Forma 3.html の基準に合わせる。
+   【歩行モード中（キャラ操作）】
+   左スティック／十字キー：移動（デッドゾーン 0.16）
+   右スティック：視点（左右＝回転 2.4rad/s、上下＝上下 1.8rad/s、デッドゾーン 0.18）
+   B／X／LB／RB／LT／RT のどれか：ダッシュ（押している間）
+   Start／Y：歩行モード終了
+   【歩行モード以外（従来のカメラ操作）】
+   左スティック／十字キー：カメラ回転（方位・上下）
    右スティック上下／LT・RT：ズーム
    LB／RB：カメラプリセット切替（順送り・逆送り）
-   A：見学モード（屋根と正面の壁を隠す）ON/OFF
    B：時間帯切替（昼→夕方→夜）
-   ボタンは押した瞬間だけ反応。UIボタン経由で操作し表示と同期する。
+   A／Start／Y：歩行モード開始（A＝キャラ操作ON、3.html基準）
+   切替ボタンは押した瞬間だけ反応。UIボタン経由で操作し表示と同期する。
    ============================================================ */
 const padStatusEl = document.getElementById('pad-status');
 function setPadStatus(connected, id) {
@@ -1398,7 +1405,9 @@ function setPadStatus(connected, id) {
 }
 addEventListener('gamepadconnected', e => setPadStatus(true, e.gamepad && e.gamepad.id));
 addEventListener('gamepaddisconnected', () => setPadStatus(false));
-const PAD_DEAD = 0.25;
+const PAD_DEAD = 0.25;        // 通常モードのカメラ操作デッドゾーン（従来値）
+const PAD_DEAD_MOVE = 0.16;   // 歩行モード：左スティック／移動（3.html基準）
+const PAD_DEAD_CAM = 0.18;    // 歩行モード：右スティック／視点（3.html基準）
 const padCamBtns = Array.from(document.querySelectorAll('[data-cam]'));
 const padTimeBtns = Array.from(document.querySelectorAll('#time-btns [data-time]'));
 const PAD_TIME_ORDER = ['day', 'dusk', 'night'];
@@ -1406,6 +1415,7 @@ let padPrev = [];
 let padSeen = false;
 let padLastT = performance.now();
 function padAxis(v) { v = +v || 0; return Math.abs(v) < PAD_DEAD ? 0 : v; }
+function padAxisDz(v, dz) { v = +v || 0; return Math.abs(v) < dz ? 0 : v; }
 function pollGamepad() {
   requestAnimationFrame(pollGamepad);
   const now = performance.now();
@@ -1419,47 +1429,72 @@ function pollGamepad() {
   if (!padSeen) { padSeen = true; setPadStatus(true, gp.id); }
   const pressed = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
   const edge = i => pressed(i) && !padPrev[i];
-  // スティック／トリガー：カメラ回転とズーム（プリセット移動アニメは中断）
-  let lx = padAxis(gp.axes[0]), ly = padAxis(gp.axes[1]);
-  const ry = padAxis(gp.axes[3]);
   if (walkState.mode) {
-    // 歩行モード：左スティックはキャラ移動、右スティック左右は視点回転、X/LT/RTは走る
-    walkPad.x = lx; walkPad.y = ly;
-    walkPad.run = pressed(2) || (gp.buttons[6] && gp.buttons[6].value > 0.1) || (gp.buttons[7] && gp.buttons[7].value > 0.1);
-    lx = padAxis(gp.axes[2]); ly = 0;
-  }
-  const lt = gp.buttons[6] ? (gp.buttons[6].value || 0) : 0;
-  const rt = gp.buttons[7] ? (gp.buttons[7].value || 0) : 0;
-  if (lx || ly || ry || lt > 0.1 || rt > 0.1) {
-    camAnim = null;
-    const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
-    sph.theta -= lx * 2.4 * dt;
-    sph.phi = Math.max(0.05, Math.min(Math.PI - 0.05, sph.phi - ly * 1.6 * dt));
-    let zoomRate = ry * 1.8;
-    if (!walkState.mode) {
+    /* ===== 歩行モード（キャラ操作：3.html基準の配置） ===== */
+    // 左スティック：移動（デッドゾーン0.16）。十字キーがスティックより優先で ±1
+    let px = padAxisDz(gp.axes[0], PAD_DEAD_MOVE);
+    let py = padAxisDz(gp.axes[1], PAD_DEAD_MOVE);
+    if (pressed(14)) px = -1;   // 十字キー左
+    if (pressed(15)) px = 1;    // 十字キー右
+    if (pressed(12)) py = -1;   // 十字キー上＝前進
+    if (pressed(13)) py = 1;    // 十字キー下＝後退
+    walkPad.x = px; walkPad.y = py;
+    // ダッシュ：B(1)／X(2)／LB(4)／RB(5)／LT(6)／RT(7) のどれかを押している間
+    walkPad.run = pressed(1) || pressed(2) || pressed(4) || pressed(5)
+      || (gp.buttons[6] && gp.buttons[6].value > 0.1) || (gp.buttons[7] && gp.buttons[7].value > 0.1);
+    // 右スティック：視点（左右＝回転2.4rad/s、上下＝上下1.8rad/s、デッドゾーン0.18）
+    // 非標準マッピング（右スティック上下が axes[5]）にも対応
+    const rx = padAxisDz(gp.axes[2], PAD_DEAD_CAM);
+    const rawRy = (gp.axes.length > 3 ? gp.axes[3] : 0) || (gp.axes.length > 5 ? gp.axes[5] : 0);
+    const ry = padAxisDz(rawRy, PAD_DEAD_CAM);
+    if (rx || ry) {
+      camAnim = null;
+      const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+      sph.theta -= rx * 2.4 * dt;
+      sph.phi = Math.max(0.05, Math.min(Math.PI - 0.05, sph.phi + ry * 1.8 * dt));
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+    }
+    // Start(9)／Y(3)：歩行モード ON/OFF（3.htmlのキャラ操作ON/OFF）
+    if (edge(9) || edge(3)) document.getElementById('walk-toggle').click();
+  } else {
+    /* ===== 通常モード（従来のカメラ操作） ===== */
+    walkPad.x = 0; walkPad.y = 0; walkPad.run = false;
+    // スティック／トリガー：カメラ回転とズーム（プリセット移動アニメは中断）
+    let lx = padAxis(gp.axes[0]), ly = padAxis(gp.axes[1]);
+    if (pressed(14)) lx = -1;
+    if (pressed(15)) lx = 1;
+    if (pressed(12)) ly = -1;
+    if (pressed(13)) ly = 1;
+    const ry = padAxis(gp.axes[3]);
+    const lt = gp.buttons[6] ? (gp.buttons[6].value || 0) : 0;
+    const rt = gp.buttons[7] ? (gp.buttons[7].value || 0) : 0;
+    if (lx || ly || ry || lt > 0.1 || rt > 0.1) {
+      camAnim = null;
+      const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+      sph.theta -= lx * 2.4 * dt;
+      sph.phi = Math.max(0.05, Math.min(Math.PI - 0.05, sph.phi - ly * 1.6 * dt));
+      let zoomRate = ry * 1.8;
       if (rt > 0.1) zoomRate -= rt * 1.8;
       if (lt > 0.1) zoomRate += lt * 1.8;
+      sph.radius = Math.max(controls.minDistance, Math.min(controls.maxDistance, sph.radius * Math.exp(zoomRate * dt)));
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
     }
-    sph.radius = Math.max(controls.minDistance, Math.min(controls.maxDistance, sph.radius * Math.exp(zoomRate * dt)));
-    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
-  }
-  // LB(4)＝前プリセット／RB(5)＝次プリセット
-  const prevEdge = edge(4), nextEdge = edge(5);
-  if (prevEdge || nextEdge) {
-    const cur = padCamBtns.findIndex(b => b.classList.contains('on'));
-    let nxt = cur < 0 ? 0 : cur + (nextEdge ? 1 : -1);
-    nxt = (nxt + padCamBtns.length) % padCamBtns.length;
-    padCamBtns[nxt].click();
-  }
-  // A(0)＝見学モード切替（チェックボックスをクリックしてUIと同期）
-  if (edge(0)) document.getElementById('cutaway').click();
-  // Y(3)＝歩行モード ON/OFF
-  if (edge(3)) document.getElementById('walk-toggle').click();
-  // B(1)＝時間帯を順送り（時間帯ボタンをクリックしてUIと同期）
-  if (edge(1)) {
-    const cur = PAD_TIME_ORDER.indexOf(curTime());
-    const btn = padTimeBtns.find(b => b.dataset.time === PAD_TIME_ORDER[(cur + 1) % PAD_TIME_ORDER.length]);
-    if (btn) btn.click();
+    // LB(4)＝前プリセット／RB(5)＝次プリセット
+    const prevEdge = edge(4), nextEdge = edge(5);
+    if (prevEdge || nextEdge) {
+      const cur = padCamBtns.findIndex(b => b.classList.contains('on'));
+      let nxt = cur < 0 ? 0 : cur + (nextEdge ? 1 : -1);
+      nxt = (nxt + padCamBtns.length) % padCamBtns.length;
+      padCamBtns[nxt].click();
+    }
+    // B(1)＝時間帯を順送り（時間帯ボタンをクリックしてUIと同期）
+    if (edge(1)) {
+      const cur = PAD_TIME_ORDER.indexOf(curTime());
+      const btn = padTimeBtns.find(b => b.dataset.time === PAD_TIME_ORDER[(cur + 1) % PAD_TIME_ORDER.length]);
+      if (btn) btn.click();
+    }
+    // A(0)／Start(9)／Y(3)＝歩行モード開始（A＝キャラ操作ON、3.html基準）
+    if (edge(0) || edge(9) || edge(3)) document.getElementById('walk-toggle').click();
   }
   padPrev = gp.buttons.map(b => !!b.pressed);
 }
@@ -1469,7 +1504,9 @@ requestAnimationFrame(pollGamepad);
    歩行キャラクター（簡単キャラ＋GLB/OBJ読み込み対応）
    ・キャラ表示 ON/OFF（表示と操作対象の切り替え）
    ・歩行モード：WASD／矢印キー、Shiftで走る、ドラッグで視点
-     ゲームパッドは左スティック移動・右スティック視点・Yで歩行切替
+     ゲームパッドは3.html基準（左スティック／十字キー移動・右スティック視点・
+     B／X／LB／RB／LT／RTでダッシュ・Start／Yで歩行切替）
+   ・歩行中も建物は透けない。カメラは壁・屋根の手前まで自動で寄る
    ・当たり判定：壁と家具には通り抜けられない（レイ判定）
    ============================================================ */
 const walkState = {
@@ -1640,6 +1677,21 @@ function walkLoop() {
     const delta = goal.sub(controls.target);
     camera.position.add(delta);
     controls.target.copy(new THREE.Vector3(walkState.pos.x * s, (walkState.pos.y + 1.5) * s, walkState.pos.z * s));
+    // カメラの引き込み：キャラ（注視点）とカメラの間に壁・屋根・家具がある場合は、
+    // その手前までカメラを寄せて、壁にめり込んで画面が潰れるのを防ぐ（建物自体は透けない）
+    const headPos = controls.target.clone();
+    const camDir = camera.position.clone().sub(headPos);
+    const camDist = camDir.length();
+    if (camDist > 0.001) {
+      camDir.normalize();
+      walkRay.set(headPos, camDir);
+      walkRay.far = camDist;
+      const hits = walkRay.intersectObjects(walkColliders, false);
+      if (hits.length) {
+        const okDist = Math.max(0.5, hits[0].distance - 0.3);
+        if (okDist < camDist) camera.position.copy(headPos).addScaledVector(camDir, okDist);
+      }
+    }
   }
 }
 requestAnimationFrame(walkLoop);
@@ -1659,38 +1711,33 @@ function setCharOn(on) {
   }
   if (!on) exitWalk();
 }
-let walkPrevCut = null;
 function enterWalk() {
   if (!walkState.on) setCharOn(true);
   if (walkState.mode) return;
   walkState.mode = true;
   camAnim = null;
-  const cut = document.getElementById('cutaway');
-  walkPrevCut = cut.checked;
-  if (!walkPrevCut) { cut.checked = true; applyCutaway(true); }
+  // 歩行中は建物を透けさせない（見学モードの自動ONはしない）。
+  // 代わりにカメラの最小距離を小さくし、引き込みで壁の手前に寄れるようにする
+  controls.minDistance = 0.4;
   const b = document.getElementById('walk-toggle');
   b.classList.add('on');
   b.textContent = '🚶 歩行中（終了）';
-  walkMsg('歩行モード：WASD／矢印で移動・Shiftで走る・ドラッグで視点・ホイールで距離');
+  walkMsg('歩行モード：WASD／矢印・十字キーで移動、Shift／Bなどでダッシュ、ドラッグ／右スティックで視点、ホイールで距離');
 }
-function exitWalk(restoreCut = true) {
+function exitWalk() {
   if (!walkState.mode) return;
   walkState.mode = false;
   for (const k in walkKeys) walkKeys[k] = false;
   walkPad.x = 0; walkPad.y = 0; walkPad.run = false;
+  controls.minDistance = 2.5;
   const b = document.getElementById('walk-toggle');
   b.classList.remove('on');
   b.textContent = '🚶 歩行モード';
-  if (restoreCut && walkPrevCut === false) {
-    const cut = document.getElementById('cutaway');
-    cut.checked = false; applyCutaway(false);
-  }
-  walkPrevCut = null;
   walkMsg('ギルドの中を歩けます。GLB／OBJのモデルを歩行キャラにすることもできます。');
 }
 document.getElementById('walk-char-toggle').addEventListener('click', () => setCharOn(!walkState.on));
 document.getElementById('walk-toggle').addEventListener('click', () => { walkState.mode ? exitWalk() : enterWalk(); });
-document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => { if (walkState.mode) exitWalk(false); }));
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => { if (walkState.mode) exitWalk(); }));
 
 /* ---------- GLB/OBJ キャラ読み込み ---------- */
 const gltfLoader = new GLTFLoader();
