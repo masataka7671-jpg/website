@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=1280">
 <title>冒険者ギルド 3Dジェネレーター（3階建て・15部屋・40人）</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script type="importmap">
@@ -114,6 +114,18 @@
     </div>
 
     <div>
+      <div class="font-bold text-amber-200 text-xs mb-1.5">🚶 歩行キャラクター</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="walk-char-toggle" class="vbtn on bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">🧍 キャラ：表示中</button>
+        <button id="walk-toggle" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">🚶 歩行モード</button>
+        <button id="walk-load" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">📂 キャラ読み込み</button>
+        <button id="walk-reset" class="vbtn bg-white/10 hover:bg-white/20 border border-white/15 rounded-lg py-1.5 text-xs">簡単キャラに戻す</button>
+      </div>
+      <input id="walk-file" type="file" accept=".glb,.gltf,.obj" style="display:none">
+      <div id="walk-msg" class="text-[11px] text-amber-200/70 mt-1.5">ギルドの中を歩けます。GLB／OBJのモデルを歩行キャラにすることもできます。</div>
+    </div>
+
+    <div>
       <div class="font-bold text-amber-200 text-xs mb-1.5">💾 書き出し</div>
       <div class="grid grid-cols-2 gap-1.5">
         <button id="exp-glb" class="bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg py-2 text-xs">GLB 書き出し</button>
@@ -129,6 +141,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 /* ============================================================
    冒険者ギルド ジェネレーター（あんこ新規実装）
@@ -1405,8 +1420,14 @@ function pollGamepad() {
   const pressed = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
   const edge = i => pressed(i) && !padPrev[i];
   // スティック／トリガー：カメラ回転とズーム（プリセット移動アニメは中断）
-  const lx = padAxis(gp.axes[0]), ly = padAxis(gp.axes[1]);
+  let lx = padAxis(gp.axes[0]), ly = padAxis(gp.axes[1]);
   const ry = padAxis(gp.axes[3]);
+  if (walkState.mode) {
+    // 歩行モード：左スティックはキャラ移動、右スティック左右は視点回転、X/LT/RTは走る
+    walkPad.x = lx; walkPad.y = ly;
+    walkPad.run = pressed(2) || (gp.buttons[6] && gp.buttons[6].value > 0.1) || (gp.buttons[7] && gp.buttons[7].value > 0.1);
+    lx = padAxis(gp.axes[2]); ly = 0;
+  }
   const lt = gp.buttons[6] ? (gp.buttons[6].value || 0) : 0;
   const rt = gp.buttons[7] ? (gp.buttons[7].value || 0) : 0;
   if (lx || ly || ry || lt > 0.1 || rt > 0.1) {
@@ -1415,8 +1436,10 @@ function pollGamepad() {
     sph.theta -= lx * 2.4 * dt;
     sph.phi = Math.max(0.05, Math.min(Math.PI - 0.05, sph.phi - ly * 1.6 * dt));
     let zoomRate = ry * 1.8;
-    if (rt > 0.1) zoomRate -= rt * 1.8;
-    if (lt > 0.1) zoomRate += lt * 1.8;
+    if (!walkState.mode) {
+      if (rt > 0.1) zoomRate -= rt * 1.8;
+      if (lt > 0.1) zoomRate += lt * 1.8;
+    }
     sph.radius = Math.max(controls.minDistance, Math.min(controls.maxDistance, sph.radius * Math.exp(zoomRate * dt)));
     camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
   }
@@ -1430,6 +1453,8 @@ function pollGamepad() {
   }
   // A(0)＝見学モード切替（チェックボックスをクリックしてUIと同期）
   if (edge(0)) document.getElementById('cutaway').click();
+  // Y(3)＝歩行モード ON/OFF
+  if (edge(3)) document.getElementById('walk-toggle').click();
   // B(1)＝時間帯を順送り（時間帯ボタンをクリックしてUIと同期）
   if (edge(1)) {
     const cur = PAD_TIME_ORDER.indexOf(curTime());
@@ -1440,8 +1465,304 @@ function pollGamepad() {
 }
 requestAnimationFrame(pollGamepad);
 
+/* ============================================================
+   歩行キャラクター（簡単キャラ＋GLB/OBJ読み込み対応）
+   ・キャラ表示 ON/OFF（表示と操作対象の切り替え）
+   ・歩行モード：WASD／矢印キー、Shiftで走る、ドラッグで視点
+     ゲームパッドは左スティック移動・右スティック視点・Yで歩行切替
+   ・当たり判定：壁と家具には通り抜けられない（レイ判定）
+   ============================================================ */
+const walkState = {
+  on: true,                 // キャラを表示しているか（操作対象か）
+  mode: false,              // 歩行モード中か
+  pos: new THREE.Vector3(0, 0.1, D / 2 + 4.6),  // 建物ローカル座標
+  angle: Math.PI,           // 向き（rotation.y）
+  kind: 'simple',           // 'simple' | 'loaded'
+  speed: 3.0,
+  radius: 0.34,
+  moving: false,
+};
+const walkPad = { x: 0, y: 0, run: false };
+const playerGroup = new THREE.Group();
+scene.add(playerGroup);
+const playerHolder = new THREE.Group();
+playerGroup.add(playerHolder);
+const simpleChar = person('swordsman');
+playerHolder.add(simpleChar);
+let loadedChar = null, walkMixer = null, walkActions = {}, walkCurAction = null;
+playerGroup.visible = walkState.on;
+
+/* ---------- 当たり判定（壁・家具・階段など。人々と旗は除く） ---------- */
+let walkColliders = null;
+let walkTopY = null;
+function buildWalkColliders() {
+  const flagMeshes = new Set(flags.map(f => f.mesh));
+  const list = [];
+  guild.traverse(o => { if (o.isMesh && !flagMeshes.has(o)) list.push(o); });
+  walkColliders = list.filter(m => {
+    let p = m;
+    while (p) { if (p === peopleGroup) return false; p = p.parent; }
+    return true;
+  });
+  scene.children.forEach(o => { if (o.isMesh) walkColliders.push(o); }); // 地面（円盤）
+  // 各メッシュの天面の高さ（建物ローカル座標）を記録する。
+  // 段差として乗り越えられる高さの物は、横移動を妨げない（階段を上れるようにするため）。
+  guild.updateMatrixWorld(true);
+  walkTopY = new Map();
+  const bb = new THREE.Box3();
+  for (const m of walkColliders) {
+    bb.setFromObject(m);
+    walkTopY.set(m, bb.max.y / guild.scale.x);
+  }
+}
+const walkRay = new THREE.Raycaster();
+function floorYAt(wx, wz, curLocalY) {
+  // 真下へレイを飛ばし、立てそうな面のうち一番高いものをローカルYで返す
+  const s = guild.scale.x;
+  walkRay.set(new THREE.Vector3(wx, (curLocalY + 2.6) * s, wz), new THREE.Vector3(0, -1, 0));
+  walkRay.far = 7 * s;
+  const hits = walkRay.intersectObjects(walkColliders, false);
+  for (const h of hits) {
+    const ly = h.point.y / s;
+    if (ly <= curLocalY + 0.55) return ly;
+  }
+  return null;
+}
+function blockedAt(wx, wz, dirX, dirZ, stepLen) {
+  const s = guild.scale.x;
+  walkRay.far = (walkState.radius + stepLen + 0.02) * s;
+  for (const hgt of [0.35, 1.05]) {
+    walkRay.set(new THREE.Vector3(wx, (walkState.pos.y + hgt) * s, wz), new THREE.Vector3(dirX, 0, dirZ));
+    const hits = walkRay.intersectObjects(walkColliders, false);
+    for (const h of hits) {
+      const top = walkTopY ? walkTopY.get(h.object) : undefined;
+      if (top === undefined || top > walkState.pos.y + 0.55) return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- 入力 ---------- */
+const walkKeys = {};
+addEventListener('keydown', e => {
+  if (!walkState.mode) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return;
+  walkKeys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+});
+addEventListener('keyup', e => { walkKeys[e.code] = false; });
+function walkInputVector() {
+  let ix = 0, iz = 0;
+  if (walkKeys['KeyW'] || walkKeys['ArrowUp']) iz -= 1;
+  if (walkKeys['KeyS'] || walkKeys['ArrowDown']) iz += 1;
+  if (walkKeys['KeyA'] || walkKeys['ArrowLeft']) ix -= 1;
+  if (walkKeys['KeyD'] || walkKeys['ArrowRight']) ix += 1;
+  if (walkPad.x || walkPad.y) { ix += walkPad.x; iz += walkPad.y; }
+  const len = Math.hypot(ix, iz);
+  if (len > 1) { ix /= len; iz /= len; }
+  return { ix, iz, active: len > 0.12 };
+}
+function walkRunActive() {
+  return !!(walkKeys['ShiftLeft'] || walkKeys['ShiftRight'] || walkPad.run);
+}
+
+/* ---------- 毎フレームの移動・追随 ---------- */
+const walkClock = new THREE.Clock();
+function walkLoop() {
+  requestAnimationFrame(walkLoop);
+  const dt = Math.min(walkClock.getDelta(), 0.05);
+  const t = walkClock.elapsedTime;
+  if (!walkColliders) buildWalkColliders();
+  const s = guild.scale.x;
+  let moving = false;
+  if (walkState.mode && walkState.on) {
+    const inp = walkInputVector();
+    if (inp.active) {
+      // カメラ基準の移動方向（ワールド座標）
+      const fwd = new THREE.Vector3();
+      camera.getWorldDirection(fwd); fwd.y = 0;
+      if (fwd.lengthSq() < 1e-6) fwd.set(Math.sin(walkState.angle), 0, Math.cos(walkState.angle));
+      fwd.normalize();
+      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+      const mx = fwd.x * (-inp.iz) + right.x * inp.ix;
+      const mz = fwd.z * (-inp.iz) + right.z * inp.ix;
+      const ml = Math.hypot(mx, mz) || 1;
+      const ndx = mx / ml, ndz = mz / ml;
+      const step = walkState.speed * (walkRunActive() ? 1.8 : 1) * dt;
+      const dx = ndx * step * Math.min(1, Math.hypot(inp.ix, inp.iz));
+      const dz = ndz * step * Math.min(1, Math.hypot(inp.ix, inp.iz));
+      const wx = walkState.pos.x * s, wz = walkState.pos.z * s;
+      if (!blockedAt(wx, wz, ndx, ndz, step)) { walkState.pos.x += dx; walkState.pos.z += dz; }
+      else if (dx !== 0 && !blockedAt(wx, wz, Math.sign(dx), 0, Math.abs(dx))) { walkState.pos.x += dx; }
+      else if (dz !== 0 && !blockedAt(wx, wz, 0, Math.sign(dz), Math.abs(dz))) { walkState.pos.z += dz; }
+      moving = true;
+      const targetAngle = Math.atan2(ndx, ndz);
+      let diff = targetAngle - walkState.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      walkState.angle += diff * Math.min(1, dt * 12);
+    }
+    // 床の高さに追従（階段の上り下り・段差）
+    const fy = floorYAt(walkState.pos.x * s, walkState.pos.z * s, walkState.pos.y);
+    if (fy !== null) {
+      if (fy >= walkState.pos.y) walkState.pos.y = fy;
+      else walkState.pos.y += (fy - walkState.pos.y) * Math.min(1, dt * 10);
+    }
+    // 外周の上限（地面の円盤の内側まで）
+    const rr = Math.hypot(walkState.pos.x, walkState.pos.z);
+    if (rr > 42) { walkState.pos.x *= 42 / rr; walkState.pos.z *= 42 / rr; }
+  }
+  walkState.moving = moving;
+  // 表示同期（建物の大きさに追随）
+  playerGroup.visible = walkState.on;
+  playerGroup.position.set(walkState.pos.x * s, walkState.pos.y * s, walkState.pos.z * s);
+  playerGroup.scale.setScalar(s);
+  playerGroup.rotation.y = walkState.angle;
+  // 簡単キャラの歩行らしい上下動
+  if (walkState.kind === 'simple') {
+    playerHolder.position.y = moving ? Math.abs(Math.sin(t * (walkRunActive() ? 11 : 8))) * 0.055 : 0;
+  }
+  // 読み込みモデルのアニメーション
+  if (walkMixer) {
+    walkMixer.update(dt);
+    const want = moving ? (walkActions.walk || walkActions.run || walkActions.any)
+                        : (walkActions.idle || walkActions.any);
+    if (want && want !== walkCurAction) {
+      if (walkCurAction) walkCurAction.fadeOut(0.25);
+      want.reset().fadeIn(0.25).play();
+      walkCurAction = want;
+    }
+  }
+  // カメラ追随（注視点をキャラへ。カメラも同じだけ平行移動するのでドラッグ回転・ズームはそのまま効く）
+  if (walkState.mode && walkState.on) {
+    const goal = new THREE.Vector3(walkState.pos.x * s, (walkState.pos.y + 1.5) * s, walkState.pos.z * s);
+    const delta = goal.sub(controls.target);
+    camera.position.add(delta);
+    controls.target.copy(new THREE.Vector3(walkState.pos.x * s, (walkState.pos.y + 1.5) * s, walkState.pos.z * s));
+  }
+}
+requestAnimationFrame(walkLoop);
+
+/* ---------- キャラ表示 ON/OFF・歩行モード ---------- */
+function walkMsg(txt) {
+  const el = document.getElementById('walk-msg');
+  if (el) el.textContent = txt;
+}
+function setCharOn(on) {
+  walkState.on = on;
+  playerGroup.visible = on;
+  const b = document.getElementById('walk-char-toggle');
+  if (b) {
+    b.textContent = on ? '🧍 キャラ：表示中' : '🧍 キャラ：非表示';
+    b.classList.toggle('on', on);
+  }
+  if (!on) exitWalk();
+}
+let walkPrevCut = null;
+function enterWalk() {
+  if (!walkState.on) setCharOn(true);
+  if (walkState.mode) return;
+  walkState.mode = true;
+  camAnim = null;
+  const cut = document.getElementById('cutaway');
+  walkPrevCut = cut.checked;
+  if (!walkPrevCut) { cut.checked = true; applyCutaway(true); }
+  const b = document.getElementById('walk-toggle');
+  b.classList.add('on');
+  b.textContent = '🚶 歩行中（終了）';
+  walkMsg('歩行モード：WASD／矢印で移動・Shiftで走る・ドラッグで視点・ホイールで距離');
+}
+function exitWalk(restoreCut = true) {
+  if (!walkState.mode) return;
+  walkState.mode = false;
+  for (const k in walkKeys) walkKeys[k] = false;
+  walkPad.x = 0; walkPad.y = 0; walkPad.run = false;
+  const b = document.getElementById('walk-toggle');
+  b.classList.remove('on');
+  b.textContent = '🚶 歩行モード';
+  if (restoreCut && walkPrevCut === false) {
+    const cut = document.getElementById('cutaway');
+    cut.checked = false; applyCutaway(false);
+  }
+  walkPrevCut = null;
+  walkMsg('ギルドの中を歩けます。GLB／OBJのモデルを歩行キャラにすることもできます。');
+}
+document.getElementById('walk-char-toggle').addEventListener('click', () => setCharOn(!walkState.on));
+document.getElementById('walk-toggle').addEventListener('click', () => { walkState.mode ? exitWalk() : enterWalk(); });
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => { if (walkState.mode) exitWalk(false); }));
+
+/* ---------- GLB/OBJ キャラ読み込み ---------- */
+const gltfLoader = new GLTFLoader();
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/');
+gltfLoader.setDRACOLoader(dracoLoader);
+const objLoader = new OBJLoader();
+function adoptLoadedModel(obj, animations) {
+  if (loadedChar) playerHolder.remove(loadedChar);
+  if (walkMixer) { walkMixer.stopAllAction(); walkMixer = null; walkActions = {}; walkCurAction = null; }
+  simpleChar.visible = false;
+  const bb = new THREE.Box3().setFromObject(obj);
+  const size = bb.getSize(new THREE.Vector3());
+  const center = bb.getCenter(new THREE.Vector3());
+  const k = size.y > 0.0001 ? 1.75 / size.y : 1;
+  obj.scale.setScalar(k);
+  obj.position.set(-center.x * k, -bb.min.y * k, -center.z * k);
+  obj.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const holder = new THREE.Group();
+  holder.add(obj);
+  playerHolder.add(holder);
+  loadedChar = holder;
+  walkState.kind = 'loaded';
+  playerHolder.position.y = 0;
+  if (animations && animations.length) {
+    walkMixer = new THREE.AnimationMixer(obj);
+    const pick = names => animations.find(a => names.some(n => a.name.toLowerCase().includes(n)));
+    const defs = {
+      walk: pick(['walk']), run: pick(['run']),
+      idle: pick(['idle', 'stand', 'stay']), any: animations[0],
+    };
+    walkActions = {};
+    for (const key of Object.keys(defs)) if (defs[key]) walkActions[key] = walkMixer.clipAction(defs[key]);
+    walkCurAction = null;
+  }
+}
+function resetToSimple() {
+  if (loadedChar) { playerHolder.remove(loadedChar); loadedChar = null; }
+  if (walkMixer) { walkMixer.stopAllAction(); walkMixer = null; walkActions = {}; walkCurAction = null; }
+  simpleChar.visible = true;
+  walkState.kind = 'simple';
+  walkMsg('簡単キャラクターに戻しました');
+}
+document.getElementById('walk-reset').addEventListener('click', resetToSimple);
+const walkFile = document.getElementById('walk-file');
+document.getElementById('walk-load').addEventListener('click', () => walkFile.click());
+walkFile.addEventListener('change', () => {
+  const f = walkFile.files && walkFile.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const lower = f.name.toLowerCase();
+  walkMsg('キャラを読み込み中…');
+  const done = () => setTimeout(() => URL.revokeObjectURL(url), 3000);
+  const fail = err => { console.error(err); walkMsg('読み込みに失敗しました（対応形式：GLB／GLTF／OBJ）'); done(); };
+  if (lower.endsWith('.obj')) {
+    objLoader.load(url, obj => { adoptLoadedModel(obj, null); setCharOn(true); walkMsg('OBJモデルを歩行キャラにしました：' + f.name); done(); }, undefined, fail);
+  } else {
+    gltfLoader.load(url, g => { adoptLoadedModel(g.scene, g.animations); setCharOn(true); walkMsg('GLBモデルを歩行キャラにしました：' + f.name); done(); }, undefined, fail);
+  }
+  walkFile.value = '';
+});
+const walkApi = {
+  state: () => ({ on: walkState.on, mode: walkState.mode, kind: walkState.kind, pos: walkState.pos.toArray(), angle: walkState.angle, moving: walkState.moving }),
+  enter: enterWalk,
+  exit: () => exitWalk(),
+  setCharOn,
+  setPos: (x, y, z) => { walkState.pos.set(x, y, z); },
+  resetToSimple,
+};
+
 /* 検証用フック */
-window.__guild = { scene, guild, ROOMS, people, PLACEMENTS, meshCount, flags, cutawayMeshes, camera, controls };
+window.__guild = { scene, guild, ROOMS, people, PLACEMENTS, meshCount, flags, cutawayMeshes, camera, controls, walk: walkApi };
 window.__padStatusEl = padStatusEl;
 window.__THREE = THREE;
 window.__snap = (px, py, pz, tx, ty, tz) => {
@@ -1452,5 +1773,74 @@ window.__snap = (px, py, pz, tx, ty, tz) => {
 };
 window.__ready = true;
 </script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
 </body>
 </html>
