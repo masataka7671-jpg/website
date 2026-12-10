@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=1280">
 <title>海に浮かぶ階段・はしごの崖道ジェネレーター（地面30種）</title>
 <meta name="claude:search" content="海の上に、中世風の吊り橋や黒い吊り橋も架かる。階段やはしごで登る台地が次々と続いていく3Dジェネレーター。道の左右は垂直の崖で、下は海。直進・左折・右折で登り続ける。ボクセル風のブロック地形、海に浮かぶ天空の道のような見た目。地面は草原・岩山・砂漠・雪原・水辺・舗装など30種類から、台地や階段などの面ごとに選べる。">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -69,6 +69,7 @@ button:disabled{opacity:.5;cursor:default}
   <label style="margin-top:8px"><span>カメラが登っていく</span><input type="checkbox" id="follow" checked></label>
   <label style="margin-top:8px"><span>🧍 キャラを操作する</span><input type="checkbox" id="charOn"></label>
   <div style="font-size:11px;color:var(--sub);line-height:1.5">WASD/矢印で移動・Shiftで走る・E/スペース(🪜)ではしごに取り付く。階段は自動で上り下り、はしごは前/後ろで上り下り。</div>
+  <div id="gpStat" style="font-size:11px;color:var(--sub);margin-top:3px">🎮 コントローラー対応（左:移動 / 右:視点 / A:登る・操作ON / B・R:ダッシュ / Start・Y:操作切替）</div>
   <div class="row"><button id="tpNew">最新の台地へ</button><button id="tpStart">スタート台地へ</button></div>
   <input type="file" id="charGlbFile" accept=".glb,.gltf" style="display:none">
   <div class="row"><button id="loadCharGlb">📦 キャラGLB読込</button><button id="resetCharModel">標準キャラに戻す</button></div>
@@ -878,20 +879,77 @@ function hAt(x,z){
   if(bb){var lx=(x-bb.x)*bb.dx+(z-bb.z)*bb.dz,lt=-(x-bb.x)*bb.dz+(z-bb.z)*bb.dx;if(Math.abs(lt)>(BHW[bb.type]||1.5)-.2)return null;return bb.h0+(bb.yfn?bb.yfn(lx):0)}
   return null;
 }
+var gpPrevA=false,gpPrevStart=false,gpBlocked=false,gpLastHud=0;
+function pollGamepad(dt){
+  if(gpBlocked)return{ix:0,iy:0,sh:false,connected:false};
+  var gps=[];
+  try{gps=navigator.getGamepads?navigator.getGamepads():[]}
+  catch(err){
+    gpBlocked=true;
+    if($('gpStat'))$('gpStat').textContent='🎮 この環境(iframe)ではGamepad APIが制限されています（キーボード/タッチをご利用ください）';
+    return{ix:0,iy:0,sh:false,connected:false};
+  }
+  var gp=null;
+  for(var gi=0;gi<gps.length;gi++){if(gps[gi]&&gps[gi].connected){gp=gps[gi];break}}
+  if(!gp)return{ix:0,iy:0,sh:false,connected:false};
+  var ax=Math.abs(gp.axes[0]||0)>0.16?gp.axes[0]:0;
+  var ay=Math.abs(gp.axes[1]||0)>0.16?-gp.axes[1]:0;
+  if(gp.buttons[14]&&gp.buttons[14].pressed)ax=-1;
+  if(gp.buttons[15]&&gp.buttons[15].pressed)ax=1;
+  if(gp.buttons[12]&&gp.buttons[12].pressed)ay=1;
+  if(gp.buttons[13]&&gp.buttons[13].pressed)ay=-1;
+  var rawRx=gp.axes[2]||0,rawRy=(gp.axes.length>3?gp.axes[3]:0)||(gp.axes.length>5?gp.axes[5]:0);
+  var rx=Math.abs(rawRx)>0.18?rawRx:0;
+  var ry=Math.abs(rawRy)>0.18?rawRy:0;
+  if(rx||ry){
+    var off=cam.position.clone().sub(ctl.target),sph=new THREE.Spherical().setFromVector3(off);
+    sph.theta-=rx*2.4*dt;
+    sph.phi=Math.max(0.18,Math.min(Math.PI*0.47,sph.phi+ry*1.8*dt));
+    off.setFromSpherical(sph);
+    cam.position.copy(ctl.target).add(off);
+    ctl.update();
+  }
+  var aNow=!!(gp.buttons[0]&&gp.buttons[0].pressed);
+  var stNow=!!((gp.buttons[9]&&gp.buttons[9].pressed)||(gp.buttons[3]&&gp.buttons[3].pressed));
+  if(stNow&&!gpPrevStart){
+    $('charOn').checked=!$('charOn').checked;$('charOn').onchange();
+  }
+  gpPrevStart=stNow;
+  if(aNow&&!gpPrevA){
+    if(!charOn){$('charOn').checked=true;$('charOn').onchange()}
+    else keys.a=1;
+  }
+  gpPrevA=aNow;
+  var dash=!!((gp.buttons[1]&&gp.buttons[1].pressed)||(gp.buttons[2]&&gp.buttons[2].pressed)||(gp.buttons[4]&&gp.buttons[4].pressed)||(gp.buttons[5]&&gp.buttons[5].pressed)||(gp.buttons[6]&&gp.buttons[6].pressed)||(gp.buttons[7]&&gp.buttons[7].pressed));
+  if(!charOn&&(Math.abs(ax)>0.05||Math.abs(ay)>0.05)){
+    var cfx=ctl.target.x-cam.position.x,cfz=ctl.target.z-cam.position.z,cfl=Math.hypot(cfx,cfz)||1;
+    cfx/=cfl;cfz/=cfl;
+    var cmx=(cfx*ay-cfz*ax)*14*dt*(dash?2:1),cmz=(cfz*ay+cfx*ax)*14*dt*(dash?2:1);
+    ctl.target.x+=cmx;ctl.target.z+=cmz;cam.position.x+=cmx;cam.position.z+=cmz;
+    focus.set(ctl.target.x,ctl.target.y,ctl.target.z);
+  }
+  var nowMs=performance.now();
+  if(nowMs-gpLastHud>400&&$('gpStat')){
+    gpLastHud=nowMs;
+    $('gpStat').textContent='🎮 接続中: '+(gp.id||'Gamepad').slice(0,22)+' ('+(charOn?'キャラ操作ON':'A/StartでキャラON')+')';
+  }
+  return{ix:ax,iy:ay,sh:dash,connected:true};
+}
 function stepChar(dt){
+  var gpIn=pollGamepad(dt);
   if(!charOn||!CH||!cells)return;
-  var p=cpos,ix=keys.r-keys.l,iy=keys.u-keys.d,fx=ctl.target.x-cam.position.x,fz=ctl.target.z-cam.position.z,fl=Math.hypot(fx,fz)||1,i,l;
+  var p=cpos,ix=(keys.r-keys.l)+gpIn.ix,iy=(keys.u-keys.d)+gpIn.iy,fx=ctl.target.x-cam.position.x,fz=ctl.target.z-cam.position.z,fl=Math.hypot(fx,fz)||1,i,l;
   fx/=fl;fz/=fl;
   var mx=fx*iy-fz*ix,mz=fz*iy+fx*ix,ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;ml=1}
   if(p.cd>0)p.cd-=dt;
   if(p.climb){
-    l=p.climb;var vy=(keys.u-keys.d)*2.2;
+    l=p.climb;var vy=Math.max(-1,Math.min(1,iy))*2.2;
     p.y+=vy*dt;p.ph+=Math.abs(vy)*dt*7;
-    if(p.y>=l.h0+l.L){p.y=l.h0+l.L;if(keys.u){p.x=l.x+l.dx*.8;p.z=l.z+l.dz*.8;p.gy=p.y;p.climb=null;p.cd=.6}}
-    else if(p.y<=l.h0){p.y=l.h0;if(keys.d){p.x=l.x-l.dx*.8;p.z=l.z-l.dz*.8;p.gy=p.y;p.climb=null;p.cd=.6}}
+    if(p.y>=l.h0+l.L){p.y=l.h0+l.L;if(iy>0.2){p.x=l.x+l.dx*.8;p.z=l.z+l.dz*.8;p.gy=p.y;p.climb=null;p.cd=.6}}
+    else if(p.y<=l.h0){p.y=l.h0;if(iy<-0.2){p.x=l.x-l.dx*.8;p.z=l.z-l.dz*.8;p.gy=p.y;p.climb=null;p.cd=.6}}
     if(p.climb){p.x=l.x-l.dx*.4;p.z=l.z-l.dz*.4;var da0=Math.atan2(l.dx,l.dz)-p.fa;p.fa+=Math.atan2(Math.sin(da0),Math.cos(da0))*Math.min(1,dt*14)}
   }else{
-    var sp=keys.sh?5.5:3.4,nx=p.x+mx*sp*dt,nz=p.z+mz*sp*dt;
+    var sp=(keys.sh||gpIn.sh)?5.5:3.4,nx=p.x+mx*sp*dt,nz=p.z+mz*sp*dt;
     var ok=function(x,z){var hh=hAt(x,z);return hh!==null&&hh-p.gy<=1.3&&p.gy-hh<=1.7};
     if(ml>.02){if(ok(nx,p.z))p.x=nx;if(ok(p.x,nz))p.z=nz}
     var hh=hAt(p.x,p.z);if(hh!==null)p.gy=hh;
@@ -989,6 +1047,12 @@ $('charGlbFile').onchange=function(e){
   fr.onerror=function(){$('charGlbStat').textContent='ファイルの読み込みに失敗しました'};
   fr.readAsArrayBuffer(file);
 };
+window.addEventListener('gamepadconnected',function(e){
+  if($('gpStat'))$('gpStat').textContent='🎮 接続中: '+(e.gamepad.id||'Gamepad').slice(0,28);
+});
+window.addEventListener('gamepaddisconnected',function(){
+  if($('gpStat'))$('gpStat').textContent='🎮 コントローラー対応（左:移動 / 右:視点 / A:登る・操作ON / B・R:ダッシュ / Start・Y:操作切替）';
+});
 var KM={ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d',ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r'};
 addEventListener('keydown',function(e){if(!charOn)return;var tg=e.target;if(tg&&(tg.tagName==='SELECT'||tg.type==='number'))return;var k=KM[e.key];
   if(k){keys[k]=1;e.preventDefault()}else if(e.key==='e'||e.key==='E'||e.key===' '){keys.a=1;e.preventDefault()}else if(e.key==='Shift')keys.sh=1});
@@ -1113,5 +1177,74 @@ clock=new THREE.Clock();resize();reset();frame();
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
 </body>
 </html>
