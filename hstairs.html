@@ -1,0 +1,2686 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280">
+  <title>20種類 3D階段ジェネレーター (階段単体 / GLB・OBJ保存)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/draco_encoder.js" defer></script>
+  <!-- Three.js Import Map (r164) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+    canvas { display: block; outline: none; }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-sky-500 selection:text-slate-950">
+
+  <div class="flex flex-col lg:flex-row min-h-screen lg:h-screen lg:overflow-hidden">
+
+    <!-- 左側/上部：3Dビューポート -->
+    <main class="relative flex-1 h-[52vh] lg:h-full bg-slate-900 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800/80">
+
+      <!-- トップオーバーレイバー -->
+      <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="flex items-center gap-2.5 bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 px-3.5 py-2 rounded-2xl shadow-xl pointer-events-auto">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-inner">
+            <svg width="20" height="20" class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 20h4v-4h4v-4h4v-4h4V4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold tracking-tight text-white leading-tight">20種類 3D階段ジェネレーター</h1>
+            <p class="text-[11px] text-slate-300 leading-tight">階段単体アセット専用 / 20バリエーション / GLB・OBJ即保存</p>
+          </div>
+        </div>
+
+        <!-- ビューコントロール -->
+        <div class="flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 p-1.5 rounded-2xl shadow-xl pointer-events-auto">
+          <button id="btn-toggle-guides" title="グリッド・原点軸の表示切替" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
+            グリッド/原点
+          </button>
+          <button id="btn-toggle-wireframe" title="ワイヤーフレーム表示切替" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            ワイヤー
+          </button>
+          <button id="btn-reset-camera" title="階段全体にカメラを合わせる" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            全体表示
+          </button>
+          <button id="btn-toggle-char" title="キャラクター歩行テストのON/OFF" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            🚶 キャラ: OFF
+          </button>
+        </div>
+      </div>
+
+      <!-- 3Dキャンバスコンテナ -->
+      <div id="viewport-container" class="relative w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <!-- キャラクター操作オーバーレイ（ON時のみ表示） -->
+      <div id="char-hud-overlay" class="hidden absolute bottom-14 right-3 z-20 flex flex-col items-end gap-2 pointer-events-none select-none">
+        <div class="bg-slate-900/85 backdrop-blur-xl border border-sky-500/40 px-3 py-1.5 rounded-xl text-[10px] text-slate-200 shadow-lg pointer-events-auto">
+          <span class="text-sky-300 font-semibold">WASD / 矢印</span>: 移動 ・ <span class="text-sky-300 font-semibold">Space</span>: ジャンプ ・ <span class="text-sky-300 font-semibold">Shift</span>: ダッシュ ・ <span class="text-emerald-300">コントローラー対応</span>
+        </div>
+        <div class="flex items-center gap-3 bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 p-2.5 rounded-2xl shadow-xl pointer-events-auto">
+          <div class="grid grid-cols-3 gap-1 w-24 h-24">
+            <div></div>
+            <button type="button" data-vkey="up" class="vpad-btn bg-slate-800 hover:bg-sky-500 hover:text-slate-950 active:bg-sky-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">▲</button>
+            <div></div>
+            <button type="button" data-vkey="left" class="vpad-btn bg-slate-800 hover:bg-sky-500 hover:text-slate-950 active:bg-sky-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">◀</button>
+            <button type="button" id="btn-vpad-reset" title="登り口に戻る" class="bg-slate-950 hover:bg-slate-700 text-amber-300 rounded-lg text-[10px] font-bold border border-slate-700 flex items-center justify-center">↺</button>
+            <button type="button" data-vkey="right" class="vpad-btn bg-slate-800 hover:bg-sky-500 hover:text-slate-950 active:bg-sky-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">▶</button>
+            <div></div>
+            <button type="button" data-vkey="down" class="vpad-btn bg-slate-800 hover:bg-sky-500 hover:text-slate-950 active:bg-sky-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">▼</button>
+            <div></div>
+          </div>
+          <button type="button" data-vkey="jump" class="vpad-btn w-14 h-14 rounded-full bg-sky-500/20 hover:bg-sky-500 hover:text-slate-950 active:bg-sky-400 text-sky-300 border border-sky-400/50 text-xs font-bold shadow-inner flex items-center justify-center">
+            JUMP
+          </button>
+        </div>
+      </div>
+
+      <!-- ボトムHUD -->
+      <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div class="bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 px-3 py-1.5 rounded-xl text-[11px] text-slate-300 flex items-center gap-3 shadow-lg">
+          <span id="hud-current-name" class="text-white font-semibold">01. 標準ストレート</span>
+          <span class="text-slate-600">|</span>
+          <span>左ドラッグ: 回転 / 右: 移動 / ホイール: ズーム</span>
+        </div>
+
+        <div class="bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 px-3.5 py-1.5 rounded-xl text-xs font-mono text-slate-200 shadow-lg flex items-center gap-3">
+          <span id="hud-dimensions" class="text-sky-300 font-semibold">W: 0.00m × H: 0.00m × D: 0.00m</span>
+          <span class="text-slate-600">|</span>
+          <span id="hud-triangles" class="text-slate-300">三角形: 0</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右側/下部：コントロールパネル -->
+    <aside class="w-full lg:w-[460px] xl:w-[490px] bg-slate-950/95 backdrop-blur-xl flex flex-col lg:h-full lg:overflow-y-auto p-4 space-y-3.5">
+
+      <!-- 1. 20種類の階段タイプ選択 -->
+      <section class="bg-slate-900/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 shadow-lg space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            1. 階段タイプ (全20種類)
+          </h2>
+          <div class="flex items-center gap-2">
+            <button id="btn-random-stair" class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">🎲 ランダム</button>
+            <button id="btn-reset-all" class="text-[11px] text-slate-400 hover:text-white underline underline-offset-2 transition">初期値</button>
+          </div>
+        </div>
+
+        <!-- カテゴリフィルタ -->
+        <div class="flex flex-wrap gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+          <button type="button" data-cat="all" class="cat-btn flex-1 py-1 px-2 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition">全て(20)</button>
+          <button type="button" data-cat="straight" class="cat-btn flex-1 py-1 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">直線(5)</button>
+          <button type="button" data-cat="turn" class="cat-btn flex-1 py-1 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">折返(5)</button>
+          <button type="button" data-cat="curve" class="cat-btn flex-1 py-1 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">曲線(5)</button>
+          <button type="button" data-cat="special" class="cat-btn flex-1 py-1 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">特殊(5)</button>
+        </div>
+
+        <!-- 20種類グリッド -->
+        <div id="stair-type-grid" class="grid grid-cols-2 gap-1.5 max-h-[210px] overflow-y-auto pr-1"></div>
+      </section>
+
+      <!-- 2. 寸法・ステップ設定 -->
+      <section class="bg-slate-900/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 shadow-lg space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          2. 寸法・ステップ設定
+        </h2>
+
+        <!-- リアルタイム寸法計算 -->
+        <div class="grid grid-cols-3 gap-2 bg-slate-950/80 border border-slate-800/90 rounded-xl p-2 text-center">
+          <div>
+            <div class="text-[10px] text-slate-400">蹴上 (Riser)</div>
+            <div id="calc-riser" class="text-xs font-mono font-bold text-emerald-400 mt-0.5">0.188m</div>
+          </div>
+          <div class="border-x border-slate-800">
+            <div class="text-[10px] text-slate-400">踏面 (Tread)</div>
+            <div id="calc-tread" class="text-xs font-mono font-bold text-sky-400 mt-0.5">0.280m</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400">傾斜角</div>
+            <div id="calc-slope" class="text-xs font-mono font-bold text-amber-300 mt-0.5">33.8°</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">総高さ (Height)</span>
+              <span id="val-total-height" class="font-mono font-semibold text-sky-400">2.80 m</span>
+            </div>
+            <input id="param-total-height" type="range" min="0.45" max="100.0" step="0.05" value="2.8" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">階段幅 (Width)</span>
+              <span id="val-width" class="font-mono font-semibold text-sky-400">1.20 m</span>
+            </div>
+            <input id="param-width" type="range" min="0.6" max="10.0" step="0.05" value="1.2" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">ステップ数</span>
+              <span id="val-steps" class="font-mono font-semibold text-sky-400">14段</span>
+            </div>
+            <input id="param-steps" type="range" min="3" max="1000" step="1" value="14" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">踏面奥行き</span>
+              <span id="val-tread-depth" class="font-mono font-semibold text-sky-400">0.28 m</span>
+            </div>
+            <input id="param-tread-depth" type="range" min="0.18" max="0.60" step="0.01" value="0.28" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">踏板厚み</span>
+              <span id="val-tread-thick" class="font-mono font-semibold text-sky-400">0.050m</span>
+            </div>
+            <input id="param-tread-thick" type="range" min="0.02" max="0.16" step="0.005" value="0.05" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">回転/カーブ角</span>
+              <span id="val-angle" class="font-mono font-semibold text-amber-300">270°</span>
+            </div>
+            <input id="param-angle" type="range" min="45" max="36000" step="15" value="270" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-3 py-2 cursor-pointer select-none">
+            <span class="text-xs font-medium text-slate-200">蹴込み板あり (Riser / 密閉構造)</span>
+            <input id="chk-riser" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500" />
+          </label>
+          <label class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-3 py-2 cursor-pointer select-none">
+            <span class="text-[11px] font-medium text-sky-300">🌀 らせん連結連動（段数に高さ・回転角を追従）</span>
+            <input id="chk-spiral-link" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 3. 手すり・側桁・PBRマテリアル -->
+      <section class="bg-slate-900/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 shadow-lg space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          3. 手すり・側桁・PBRマテリアル
+        </h2>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="select-handrail" class="block text-[11px] text-slate-400 mb-1">手すり配置</label>
+            <select id="select-handrail" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="both">両側 (Both)</option>
+              <option value="left">左側のみ (Left)</option>
+              <option value="right">右側のみ (Right)</option>
+              <option value="none">なし (None)</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-stringer" class="block text-[11px] text-slate-400 mb-1">側桁スタイル</label>
+            <select id="select-stringer" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="closed">斜め側桁 (Closed)</option>
+              <option value="sawtooth">ささら桁 (Sawtooth)</option>
+              <option value="none">なし (Clean)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="select-tread-mat" class="block text-[11px] text-slate-400 mb-1">踏板マテリアル</label>
+            <select id="select-tread-mat" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="oak">オーク無垢材 (Oak)</option>
+              <option value="walnut">ウォールナット (Walnut)</option>
+              <option value="concrete">コンクリート (Concrete)</option>
+              <option value="granite">御影石 (Granite)</option>
+              <option value="marble">大理石 (Marble)</option>
+              <option value="iron">黒鉄プレート (Steel)</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-rail-mat" class="block text-[11px] text-slate-400 mb-1">手すり・桁マテリアル</label>
+            <select id="select-rail-mat" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="iron">黒鉄・アイアン (Iron)</option>
+              <option value="stainless">ステンレス (Stainless)</option>
+              <option value="oak">オーク無垢材 (Oak)</option>
+              <option value="walnut">ウォールナット (Walnut)</option>
+              <option value="concrete">コンクリート (Concrete)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 原点合わせ＆GLB/OBJ書き出し -->
+      <section class="bg-slate-900/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 shadow-lg space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          4. 原点・ファイル保存 (階段単体 / 1unit=1m)
+        </h2>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="select-facing" class="block text-[11px] text-slate-400 mb-1">階段の向き</label>
+            <select id="select-facing" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="front" selected>正面 (+Z手前)</option>
+              <option value="back">背面 (-Z奥)</option>
+              <option value="right">右向き (+X)</option>
+              <option value="left">左向き (-X)</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-origin" class="block text-[11px] text-slate-400 mb-1">原点モード</label>
+            <select id="select-origin" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="bottom-center">底面中央 (0,0,0)</option>
+              <option value="start-front">開始手前中央</option>
+              <option value="bbox-center">BBox中心</option>
+            </select>
+          </div>
+          <div>
+            <label for="export-filename" class="block text-[11px] text-slate-400 mb-1">保存ファイル名</label>
+            <input id="export-filename" type="text" value="stair_01_straight" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Draco 圧縮設定パネル -->
+        <div class="bg-slate-950/75 p-3 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="chk-draco-glb" class="flex items-center gap-2 text-xs font-semibold text-emerald-300 cursor-pointer select-none">
+              <input id="chk-draco-glb" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-500 cursor-pointer" />
+              <span>🗜️ GLBにDraco圧縮を適用</span>
+            </label>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">KHR_draco</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-400 shrink-0">圧縮プリセット</span>
+            <select id="select-draco-preset" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-sky-400">
+              <option value="balanced" selected>バランス (Edgebreaker Lv.5)</option>
+              <option value="max">最高圧縮 (Edgebreaker Lv.0 / 軽量重視)</option>
+              <option value="fast">高速デコード (Sequential Lv.10)</option>
+            </select>
+          </div>
+          <div id="draco-stats" class="text-[11px] font-mono text-slate-400 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 truncate">
+            Draco準備完了（GLB/DRC書き出しで圧縮率表示）
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-export-glb" class="py-2.5 px-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-bold text-xs shadow-lg shadow-sky-950/50 transition flex items-center justify-center gap-1.5">
+            <svg width="15" height="15" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>.GLB 保存</span>
+          </button>
+
+          <button id="btn-export-drc" class="py-2.5 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-1.5">
+            <span>🗜️ .DRC 保存</span>
+          </button>
+
+          <button id="btn-export-obj" class="py-2.5 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold text-xs shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-1.5">
+            <svg width="15" height="15" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            <span>.OBJ 保存</span>
+          </button>
+        </div>
+
+        <!-- Draco / GLB 読み込み検証 -->
+        <div class="flex gap-2">
+          <input id="input-import-model" type="file" accept=".glb,.gltf,.drc" class="hidden" />
+          <button id="btn-import-model" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+            📂 Draco / GLB 読込検証
+          </button>
+          <button id="btn-restore-stair" class="hidden py-2 px-3 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition">
+            ↩️ 階段に戻る
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. キャラクター歩行テスト（保存対象外） -->
+      <section class="bg-slate-900/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 shadow-lg space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            5. キャラクター歩行テスト (階段のみ保存)
+          </h2>
+          <span id="char-gamepad-status" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">🎮 未接続</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 cursor-pointer select-none">
+            <span class="text-[11px] font-medium text-sky-300">🚶 キャラクター表示</span>
+            <input id="chk-char-enabled" type="checkbox" class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500" />
+          </label>
+          <label class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 cursor-pointer select-none">
+            <span class="text-[11px] font-medium text-slate-200">🎥 カメラ追従</span>
+            <input id="chk-char-follow" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500" />
+          </label>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">歩く速度 (Walk Speed)</span>
+            <span id="val-char-speed" class="font-mono font-semibold text-sky-400">2.4 m/s</span>
+          </div>
+          <input id="param-char-speed" type="range" min="0.5" max="8.0" step="0.1" value="2.4" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+
+        <div class="flex gap-2">
+          <input id="input-import-char" type="file" accept=".glb,.gltf,.obj" class="hidden" />
+          <button id="btn-import-char" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition">
+            🧍 キャラ読込 (.GLB/.OBJ)
+          </button>
+          <button id="btn-char-default" type="button" class="py-2 px-2.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            標準に戻す
+          </button>
+          <button id="btn-char-reset-pos" type="button" class="py-2 px-2.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+            登り口へ
+          </button>
+        </div>
+        <div id="char-model-name" class="text-[11px] font-mono text-slate-400 bg-slate-950/70 border border-slate-800 rounded-lg px-2.5 py-1.5 truncate">
+          使用中: 標準3Dキャラクター（保存には含まれません）
+        </div>
+      </section>
+
+    </aside>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { DRACOExporter } from 'three/addons/exporters/DRACOExporter.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    // ==========================================
+    // 20種類の階段カタログ定義
+    // ==========================================
+    const STAIR_CATALOG = [
+      // 直線系 (5)
+      { id: 'straight',          num: '01', cat: 'straight', icon: '📏', name: '標準ストレート' },
+      { id: 'open-riser',        num: '02', cat: 'straight', icon: '🪜', name: 'スケルトン(抜)' },
+      { id: 'mono-stringer',     num: '03', cat: 'straight', icon: '🏗️', name: '1本桁(センター)' },
+      { id: 'floating',          num: '04', cat: 'straight', icon: '🧱', name: '片持ちフロート' },
+      { id: 'box-solid',         num: '05', cat: 'straight', icon: '🏛️', name: 'ソリッド石段風' },
+      // 折り返し・分岐系 (5)
+      { id: 'l-shape',           num: '06', cat: 'turn',     icon: '📐', name: 'L字(90°折れ)' },
+      { id: 'u-shape',           num: '07', cat: 'turn',     icon: '🔁', name: 'U字(180°折返)' },
+      { id: 'z-crank',           num: '08', cat: 'turn',     icon: '⚡', name: 'Z字クランク' },
+      { id: 't-split',           num: '09', cat: 'turn',     icon: '🔱', name: 'T字(上部2分岐)' },
+      { id: 'y-merge',           num: '10', cat: 'turn',     icon: '🎭', name: '双方向合流大階段' },
+      // らせん・曲線系 (5)
+      { id: 'spiral',            num: '11', cat: 'curve',    icon: '🌀', name: 'らせん(支柱あり)' },
+      { id: 'helical',           num: '12', cat: 'curve',    icon: '🐚', name: 'ヘリカル(支柱なし)' },
+      { id: 'curved-arc',        num: '13', cat: 'curve',    icon: '🌙', name: '扇形カーブ階段' },
+      { id: 's-curve',           num: '14', cat: 'curve',    icon: '〰️', name: 'S字ウェーブ階段' },
+      { id: 'winder-turn',       num: '15', cat: 'curve',    icon: '📐', name: 'まわり階段(三角段)' },
+      // 特殊・建築系 (5)
+      { id: 'alternating',       num: '16', cat: 'special',  icon: '👣', name: '互い違い階段' },
+      { id: 'amphitheater',      num: '17', cat: 'special',  icon: '🏟️', name: 'シアター大階段' },
+      { id: 'pyramid-corner',    num: '18', cat: 'special',  icon: '🔺', name: '4面ピラミッド段' },
+      { id: 'steep-ship',        num: '19', cat: 'special',  icon: '⚓', name: '急勾配タラップ' },
+      { id: 'ramp-combo',        num: '20', cat: 'special',  icon: '♿', name: 'スロープ併設' }
+    ];
+
+    function createRNG(seed) {
+      let a = seed >>> 0;
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const DEFAULT_STATE = {
+      stairType: 'straight',
+      activeCategory: 'all',
+      totalHeight: 2.8,
+      width: 1.2,
+      steps: 14,
+      treadDepth: 0.28,
+      treadThickness: 0.05,
+      angleDeg: 270,
+      hasRiser: true,
+      handrail: 'both',
+      stringer: 'closed',
+      treadMatKey: 'oak',
+      railMatKey: 'iron',
+      facing: 'front',
+      originMode: 'bottom-center',
+      wireframe: false,
+      showGuides: true
+    };
+
+    const state = {
+      ...DEFAULT_STATE,
+      stairGroup: null,
+      startAnchorLocal: new THREE.Vector3(0, 0, 0),
+      materialsCache: {},
+      externalRoot: null,
+      isExternalPreview: false
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-800/95 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-600/70 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-600/70 text-rose-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // ==========================================
+    // プロシージャル PBR マテリアル
+    // ==========================================
+    function makeCanvasTexture(drawFn, size = 512, repeatX = 2, repeatY = 2, isColor = true) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      drawFn(ctx, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createPBRMaterial(matKey) {
+      const rng = createRNG(matKey.split('').reduce((acc, ch) => acc + ch.charCodeAt(0) * 131, 42));
+
+      if (matKey === 'oak' || matKey === 'walnut') {
+        const isWalnut = matKey === 'walnut';
+        const baseHex = isWalnut ? '#4a2e1b' : '#c69763';
+        const darkG = isWalnut ? 'rgba(28, 15, 7, 0.34)' : 'rgba(122, 78, 36, 0.24)';
+        const lightG = isWalnut ? 'rgba(110, 72, 44, 0.22)' : 'rgba(235, 198, 150, 0.26)';
+        const map = makeCanvasTexture((ctx, s) => {
+          ctx.fillStyle = baseHex;
+          ctx.fillRect(0, 0, s, s);
+          for (let i = 0; i < 220; i++) {
+            const y = rng() * s;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            for (let x = 0; x <= s; x += 16) ctx.lineTo(x, y + Math.sin(x * 0.015 + i) * 3);
+            ctx.strokeStyle = rng() > 0.35 ? darkG : lightG;
+            ctx.lineWidth = 1 + rng() * 2.5;
+            ctx.stroke();
+          }
+        }, 512, 2, 2, true);
+        return new THREE.MeshStandardMaterial({
+          map,
+          roughness: isWalnut ? 0.5 : 0.6,
+          metalness: 0.03,
+          wireframe: state.wireframe
+        });
+      }
+
+      if (matKey === 'concrete') {
+        const map = makeCanvasTexture((ctx, s) => {
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillRect(0, 0, s, s);
+          for (let i = 0; i < 4000; i++) {
+            ctx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(31,41,55,0.12)';
+            ctx.fillRect(rng() * s, rng() * s, 2 + rng() * 2, 2 + rng() * 2);
+          }
+        }, 512, 2, 2, true);
+        return new THREE.MeshStandardMaterial({ map, roughness: 0.88, metalness: 0.04, wireframe: state.wireframe });
+      }
+
+      if (matKey === 'granite') {
+        const map = makeCanvasTexture((ctx, s) => {
+          ctx.fillStyle = '#8b9198';
+          ctx.fillRect(0, 0, s, s);
+          for (let i = 0; i < 8000; i++) {
+            const r = rng();
+            ctx.fillStyle = r < 0.33 ? 'rgba(30,35,40,0.5)' : r < 0.66 ? 'rgba(235,235,240,0.5)' : 'rgba(110,115,120,0.4)';
+            ctx.fillRect(rng() * s, rng() * s, 2, 2);
+          }
+        }, 512, 2, 2, true);
+        return new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0.05, wireframe: state.wireframe });
+      }
+
+      if (matKey === 'marble') {
+        const map = makeCanvasTexture((ctx, s) => {
+          ctx.fillStyle = '#e5e7eb';
+          ctx.fillRect(0, 0, s, s);
+          for (let v = 0; v < 14; v++) {
+            let x = rng() * s, y = 0;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            while (y < s) { y += 24; x += (rng() - 0.48) * 34; ctx.lineTo(x, y); }
+            ctx.strokeStyle = 'rgba(107, 114, 128, 0.28)';
+            ctx.lineWidth = 2 + rng() * 4;
+            ctx.stroke();
+          }
+        }, 512, 2, 2, true);
+        return new THREE.MeshStandardMaterial({ map, roughness: 0.25, metalness: 0.05, wireframe: state.wireframe });
+      }
+
+      if (matKey === 'stainless') {
+        return new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.25, metalness: 0.88, wireframe: state.wireframe });
+      }
+
+      return new THREE.MeshStandardMaterial({ color: 0x272c35, roughness: 0.42, metalness: 0.78, wireframe: state.wireframe });
+    }
+
+    function getMaterial(key) {
+      if (!state.materialsCache[key]) state.materialsCache[key] = createPBRMaterial(key);
+      state.materialsCache[key].wireframe = state.wireframe;
+      return state.materialsCache[key];
+    }
+
+    function disposeGroupGeometries(group) {
+      if (!group) return;
+      group.traverse((obj) => {
+        if (obj.isMesh && obj.geometry) obj.geometry.dispose();
+      });
+    }
+
+    // ==========================================
+    // ジオメトリ共通ヘルパー
+    // ==========================================
+    function addPart(parent, geometry, material, pos = [0, 0, 0], rot = [0, 0, 0]) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(pos[0], pos[1], pos[2]);
+      mesh.rotation.set(rot[0], rot[1], rot[2]);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function addBeam(parent, pStart, pEnd, width, height, material) {
+      const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+      const len = dir.length();
+      if (len < 1e-4) return;
+      const mid = new THREE.Vector3().addVectors(pStart, pEnd).multiplyScalar(0.5);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, len), material);
+      mesh.position.copy(mid);
+      const normDir = dir.clone().normalize();
+      if (Math.abs(normDir.z + 1) < 1e-5) {
+        mesh.rotation.y = Math.PI;
+      } else {
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normDir);
+      }
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+    }
+
+    function addSmoothHandrail(parent, points3D, radius, material) {
+      if (points3D.length < 2) return;
+      const cleanPts = [points3D[0]];
+      for (let i = 1; i < points3D.length; i++) {
+        if (points3D[i].distanceTo(cleanPts[cleanPts.length - 1]) > 0.01) {
+          cleanPts.push(points3D[i]);
+        }
+      }
+      if (cleanPts.length < 2) return;
+      const curve = new THREE.CatmullRomCurve3(cleanPts, false, 'catmullrom', 0.2);
+      const tubularSegs = Math.min(480, Math.max(16, cleanPts.length * 2));
+      const geo = new THREE.TubeGeometry(curve, tubularSegs, radius, 8, false);
+      addPart(parent, geo, material);
+    }
+
+    function addHandrailsForCenters(group, centers, dirs, railMat, width) {
+      if (state.handrail === 'none' || centers.length < 2) return;
+      const railH = 0.88;
+      const halfW = width * 0.5 - 0.04;
+      const sides = [];
+      if (state.handrail === 'both' || state.handrail === 'left') sides.push(-1);
+      if (state.handrail === 'both' || state.handrail === 'right') sides.push(1);
+
+      for (const sideSign of sides) {
+        const topPts = [];
+        for (let i = 0; i < centers.length; i++) {
+          const forward = dirs[i].clone().normalize();
+          const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+          const base = centers[i].clone().addScaledVector(right, sideSign * halfW);
+          const top = base.clone().add(new THREE.Vector3(0, railH, 0));
+          const postInterval = Math.max(3, Math.floor(centers.length / 60));
+          if (i === 0 || i === centers.length - 1 || i % postInterval === 0) {
+            addPart(group, new THREE.CylinderGeometry(0.02, 0.02, railH, 8), railMat, [base.x, base.y + railH * 0.5, base.z]);
+          }
+          topPts.push(top);
+        }
+        addSmoothHandrail(group, topPts, 0.028, railMat);
+      }
+    }
+
+    // 汎用フライト（直線区間）ビルダー
+    function appendStraightFlight(group, startPos, yaw, steps, riser, tread, width, tThick, treadMat, railMat, centersOut, dirsOut, forceNoRiser = false) {
+      const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const useRiser = !forceNoRiser && state.hasRiser;
+
+      for (let i = 0; i < steps; i++) {
+        const topY = startPos.y + (i + 1) * riser;
+        const dist = (i + 0.5) * tread;
+        const cx = startPos.x + forward.x * dist;
+        const cz = startPos.z + forward.z * dist;
+
+        addPart(group, new THREE.BoxGeometry(width, tThick, tread + 0.02), treadMat, [cx, topY - tThick * 0.5, cz], [0, yaw, 0]);
+        if (useRiser) {
+          addPart(
+            group,
+            new THREE.BoxGeometry(width - 0.02, riser, 0.024),
+            treadMat,
+            [cx - forward.x * tread * 0.44, topY - riser * 0.5, cz - forward.z * tread * 0.44],
+            [0, yaw, 0]
+          );
+        }
+        if (state.stringer === 'sawtooth') {
+          for (const sSide of [-1, 1]) {
+            const sx = cx + right.x * sSide * (width * 0.5 - 0.025);
+            const sz = cz + right.z * sSide * (width * 0.5 - 0.025);
+            addPart(group, new THREE.BoxGeometry(0.05, riser, tread), railMat, [sx, topY - riser * 0.5 - tThick * 0.5, sz], [0, yaw, 0]);
+          }
+        }
+        centersOut.push(new THREE.Vector3(cx, topY, cz));
+        dirsOut.push(forward.clone());
+      }
+
+      if (state.stringer === 'closed') {
+        const totalD = steps * tread;
+        const p0 = new THREE.Vector3(startPos.x, startPos.y + riser - tThick - 0.06, startPos.z);
+        const p1 = new THREE.Vector3(startPos.x + forward.x * totalD, startPos.y + steps * riser - tThick * 0.5, startPos.z + forward.z * totalD);
+        for (const sSide of [-1, 1]) {
+          const ox = right.x * sSide * (width * 0.5 - 0.025);
+          const oz = right.z * sSide * (width * 0.5 - 0.025);
+          addBeam(group, new THREE.Vector3(p0.x + ox, p0.y, p0.z + oz), new THREE.Vector3(p1.x + ox, p1.y, p1.z + oz), 0.05, 0.16, railMat);
+        }
+      }
+    }
+
+    // ==========================================
+    // 20種類の階段ビルダー
+    // ==========================================
+    function buildStairGeometry(type, m, treadMat, railMat) {
+      const group = new THREE.Group();
+      group.name = `Stair_${type}`;
+
+      const { steps, riser, tread } = m;
+      const W = state.width;
+      const tThick = state.treadThickness;
+      const centers = [];
+      const dirs = [];
+
+      // 01. 標準ストレート / 02. スケルトン
+      if (type === 'straight' || type === 'open-riser') {
+        appendStraightFlight(group, new THREE.Vector3(0, 0, 0), 0, steps, riser, tread, W, tThick, treadMat, railMat, centers, dirs, type === 'open-riser');
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 03. 1本桁 (センターモノストリンガー)
+      if (type === 'mono-stringer') {
+        for (let i = 0; i < steps; i++) {
+          const topY = (i + 1) * riser;
+          const z = (i + 0.5) * tread;
+          addPart(group, new THREE.BoxGeometry(W, tThick, tread + 0.02), treadMat, [0, topY - tThick * 0.5, z]);
+          addPart(group, new THREE.BoxGeometry(0.14, riser * 0.9, 0.12), railMat, [0, topY - riser * 0.45 - tThick, z]);
+          centers.push(new THREE.Vector3(0, topY, z));
+          dirs.push(new THREE.Vector3(0, 0, 1));
+        }
+        addBeam(group, new THREE.Vector3(0, riser * 0.3, 0), new THREE.Vector3(0, steps * riser - tThick - 0.05, steps * tread), 0.18, 0.22, railMat);
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 04. 片持ちフローティング階段
+      if (type === 'floating') {
+        const wallX = -W * 0.5 - 0.08;
+        addBeam(group, new THREE.Vector3(wallX, 0.1, -0.1), new THREE.Vector3(wallX, steps * riser, steps * tread + 0.1), 0.12, 0.35, railMat);
+        for (let i = 0; i < steps; i++) {
+          const topY = (i + 1) * riser;
+          const z = (i + 0.5) * tread;
+          addPart(group, new THREE.BoxGeometry(W, tThick * 1.4, tread), treadMat, [0, topY - tThick * 0.7, z]);
+          centers.push(new THREE.Vector3(0, topY, z));
+          dirs.push(new THREE.Vector3(0, 0, 1));
+        }
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 05. ソリッド石段ブロック
+      if (type === 'box-solid') {
+        for (let i = 0; i < steps; i++) {
+          const topY = (i + 1) * riser;
+          const z = (i + 0.5) * tread;
+          addPart(group, new THREE.BoxGeometry(W, topY, tread + 0.005), treadMat, [0, topY * 0.5, z]);
+          centers.push(new THREE.Vector3(0, topY, z));
+          dirs.push(new THREE.Vector3(0, 0, 1));
+        }
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 06. L字階段
+      if (type === 'l-shape') {
+        const s1 = Math.max(2, Math.floor(steps * 0.5));
+        const s2 = steps - s1;
+        const lY = s1 * riser;
+        appendStraightFlight(group, new THREE.Vector3(0, 0, 0), 0, s1, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        const lz = s1 * tread + W * 0.5;
+        addPart(group, new THREE.BoxGeometry(W, Math.max(tThick * 1.4, 0.08), W), treadMat, [0, lY - Math.max(tThick * 0.7, 0.04), lz]);
+        appendStraightFlight(group, new THREE.Vector3(W * 0.5, lY, lz), Math.PI * 0.5, s2, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 07. U字階段
+      if (type === 'u-shape') {
+        const s1 = Math.max(2, Math.floor(steps * 0.5));
+        const s2 = steps - s1;
+        const gap = Math.max(0.14, W * 0.15);
+        const x1 = -(W * 0.5 + gap * 0.5);
+        const x2 = +(W * 0.5 + gap * 0.5);
+        const lY = s1 * riser;
+        appendStraightFlight(group, new THREE.Vector3(x1, 0, 0), 0, s1, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        const lz = s1 * tread + W * 0.5;
+        addPart(group, new THREE.BoxGeometry(W * 2 + gap, Math.max(tThick * 1.4, 0.08), W), treadMat, [0, lY - Math.max(tThick * 0.7, 0.04), lz]);
+        appendStraightFlight(group, new THREE.Vector3(x2, lY, s1 * tread), Math.PI, s2, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(x1, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 08. Z字クランク階段
+      if (type === 'z-crank') {
+        const s1 = Math.max(2, Math.floor(steps / 3));
+        const s2 = Math.max(2, Math.floor(steps / 3));
+        const s3 = Math.max(1, steps - s1 - s2);
+        appendStraightFlight(group, new THREE.Vector3(0, 0, 0), 0, s1, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        const y1 = s1 * riser;
+        const z1 = s1 * tread + W * 0.5;
+        addPart(group, new THREE.BoxGeometry(W, 0.08, W), treadMat, [0, y1 - 0.04, z1]);
+        appendStraightFlight(group, new THREE.Vector3(W * 0.5, y1, z1), Math.PI * 0.5, s2, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        const y2 = (s1 + s2) * riser;
+        const x2 = W + s2 * tread;
+        addPart(group, new THREE.BoxGeometry(W, 0.08, W), treadMat, [x2, y2 - 0.04, z1]);
+        appendStraightFlight(group, new THREE.Vector3(x2, y2, z1 + W * 0.5), 0, s3, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 09. T字（上部2分岐）
+      if (type === 't-split') {
+        const s1 = Math.max(2, Math.floor(steps * 0.5));
+        const s2 = steps - s1;
+        const lY = s1 * riser;
+        appendStraightFlight(group, new THREE.Vector3(0, 0, 0), 0, s1, riser, tread, W * 1.2, tThick, treadMat, railMat, centers, dirs);
+        const lz = s1 * tread + W * 0.5;
+        addPart(group, new THREE.BoxGeometry(W * 1.4, 0.09, W), treadMat, [0, lY - 0.045, lz]);
+        const cL = [], dL = [], cR = [], dR = [];
+        appendStraightFlight(group, new THREE.Vector3(W * 0.7, lY, lz), Math.PI * 0.5, s2, riser, tread, W, tThick, treadMat, railMat, cR, dR);
+        appendStraightFlight(group, new THREE.Vector3(-W * 0.7, lY, lz), -Math.PI * 0.5, s2, riser, tread, W, tThick, treadMat, railMat, cL, dL);
+        addHandrailsForCenters(group, centers, dirs, railMat, W * 1.2);
+        addHandrailsForCenters(group, cR, dR, railMat, W);
+        addHandrailsForCenters(group, cL, dL, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 10. 双方向合流大階段
+      if (type === 'y-merge') {
+        const s1 = Math.max(2, Math.floor(steps * 0.5));
+        const s2 = steps - s1;
+        const lY = s1 * riser;
+        const spread = W * 1.3;
+        const cL = [], dL = [], cR = [], dR = [];
+        appendStraightFlight(group, new THREE.Vector3(-spread, 0, 0), 0, s1, riser, tread, W, tThick, treadMat, railMat, cL, dL);
+        appendStraightFlight(group, new THREE.Vector3(spread, 0, 0), 0, s1, riser, tread, W, tThick, treadMat, railMat, cR, dR);
+        const lz = s1 * tread + W * 0.5;
+        addPart(group, new THREE.BoxGeometry(spread * 2 + W, 0.1, W), treadMat, [0, lY - 0.05, lz]);
+        appendStraightFlight(group, new THREE.Vector3(0, lY, lz + W * 0.5), 0, s2, riser, tread, W * 1.6, tThick, treadMat, railMat, centers, dirs);
+        addHandrailsForCenters(group, cL, dL, railMat, W);
+        addHandrailsForCenters(group, cR, dR, railMat, W);
+        addHandrailsForCenters(group, centers, dirs, railMat, W * 1.6);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 11. らせん（支柱あり） / 12. ヘリカル（支柱なし）
+      if (type === 'spiral' || type === 'helical') {
+        const isHelical = type === 'helical';
+        const coreR = isHelical ? Math.max(0.35, W * 0.45) : 0.16;
+        const outerR = coreR + W;
+        const totalRad = (state.angleDeg * Math.PI) / 180;
+        const stepAng = totalRad / steps;
+
+        if (!isHelical) {
+          const colH = state.totalHeight + 0.9;
+          addPart(group, new THREE.CylinderGeometry(coreR, coreR * 1.05, colH, 24), railMat, [0, colH * 0.5, 0]);
+        }
+
+        const outerPts = [], innerPts = [];
+        for (let i = 0; i < steps; i++) {
+          const a0 = i * stepAng;
+          const a1 = (i + 1) * stepAng * 0.96;
+          const topY = (i + 1) * riser;
+          const shape = new THREE.Shape();
+          const arcSegs = 6;
+          shape.moveTo(Math.cos(a0) * coreR, Math.sin(a0) * coreR);
+          for (let s = 0; s <= arcSegs; s++) {
+            const ang = THREE.MathUtils.lerp(a0, a1, s / arcSegs);
+            shape.lineTo(Math.cos(ang) * outerR, Math.sin(ang) * outerR);
+          }
+          for (let s = arcSegs; s >= 0; s--) {
+            const ang = THREE.MathUtils.lerp(a0, a1, s / arcSegs);
+            shape.lineTo(Math.cos(ang) * coreR, Math.sin(ang) * coreR);
+          }
+          shape.closePath();
+          const geo = new THREE.ExtrudeGeometry(shape, { depth: tThick, bevelEnabled: false });
+          geo.rotateX(-Math.PI / 2);
+          geo.computeVertexNormals();
+          addPart(group, geo, treadMat, [0, topY - tThick, 0]);
+
+          const midAng = (a0 + a1) * 0.5;
+          const op = new THREE.Vector3(Math.cos(midAng) * (outerR - 0.04), topY, Math.sin(midAng) * (outerR - 0.04));
+          const ip = new THREE.Vector3(Math.cos(midAng) * (coreR + 0.05), topY, Math.sin(midAng) * (coreR + 0.05));
+          outerPts.push(op.clone().add(new THREE.Vector3(0, 0.88, 0)));
+          innerPts.push(ip.clone().add(new THREE.Vector3(0, 0.88, 0)));
+
+          const spiralPostInt = Math.max(1, Math.floor(steps / 60));
+          if (state.handrail !== 'none' && (i === 0 || i === steps - 1 || i % spiralPostInt === 0)) {
+            if (state.handrail === 'both' || state.handrail === 'left') addPart(group, new THREE.CylinderGeometry(0.018, 0.018, 0.88, 8), railMat, [op.x, op.y + 0.44, op.z]);
+            if (state.handrail === 'both' || state.handrail === 'right') addPart(group, new THREE.CylinderGeometry(0.018, 0.018, 0.88, 8), railMat, [ip.x, ip.y + 0.44, ip.z]);
+          }
+        }
+        if (state.handrail === 'both' || state.handrail === 'left') addSmoothHandrail(group, outerPts, 0.026, railMat);
+        if (state.handrail === 'both' || state.handrail === 'right') addSmoothHandrail(group, innerPts, 0.024, railMat);
+        state.startAnchorLocal.set((coreR + outerR) * 0.5, 0, 0);
+        return group;
+      }
+
+      // 13. 扇形カーブ階段
+      if (type === 'curved-arc') {
+        const rad = Math.max(0.3, Math.min(Math.PI, (state.angleDeg * Math.PI) / 180 * 0.45));
+        const arcLen = steps * tread;
+        const R = Math.max(W * 1.1, arcLen / rad);
+        for (let i = 0; i < steps; i++) {
+          const theta = ((i + 0.5) / steps) * rad;
+          const topY = (i + 1) * riser;
+          const px = R - Math.cos(theta) * R;
+          const pz = Math.sin(theta) * R;
+          addPart(group, new THREE.BoxGeometry(W, tThick, tread * 1.2), treadMat, [px, topY - tThick * 0.5, pz], [0, -theta, 0]);
+          if (state.hasRiser) addPart(group, new THREE.BoxGeometry(W - 0.02, riser, 0.024), treadMat, [px, topY - riser * 0.5, pz], [0, -theta, 0]);
+          centers.push(new THREE.Vector3(px, topY, pz));
+          dirs.push(new THREE.Vector3(Math.sin(theta), 0, Math.cos(theta)));
+        }
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, 0);
+        return group;
+      }
+
+      // 14. S字ウェーブ階段
+      if (type === 's-curve') {
+        const amp = W * 0.85;
+        for (let i = 0; i < steps; i++) {
+          const f = i / Math.max(1, steps - 1);
+          const topY = (i + 1) * riser;
+          const px = Math.sin(f * Math.PI * 2) * amp;
+          const pz = i * tread;
+          const dx = Math.cos(f * Math.PI * 2) * amp * Math.PI * 2 / (steps * tread);
+          const yaw = Math.atan2(dx, 1);
+          addPart(group, new THREE.BoxGeometry(W, tThick, tread * 1.18), treadMat, [px, topY - tThick * 0.5, pz], [0, yaw, 0]);
+          centers.push(new THREE.Vector3(px, topY, pz));
+          dirs.push(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)));
+        }
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, 0);
+        return group;
+      }
+
+      // 15. まわり階段（三角段 Winder）
+      if (type === 'winder-turn') {
+        const s1 = Math.max(2, Math.floor((steps - 3) * 0.5));
+        const s3 = Math.max(2, steps - 3 - s1);
+        appendStraightFlight(group, new THREE.Vector3(0, 0, 0), 0, s1, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        const baseZ = s1 * tread;
+        const cornerX = W * 0.5;
+        for (let k = 0; k < 3; k++) {
+          const topY = (s1 + k + 1) * riser;
+          const ang = (k + 0.5) * (Math.PI / 6);
+          const px = cornerX - Math.cos(ang) * (W * 0.5);
+          const pz = baseZ + Math.sin(ang) * (W * 0.5);
+          addPart(group, new THREE.BoxGeometry(W * 0.95, tThick, W * 0.45), treadMat, [px, topY - tThick * 0.5, pz], [0, -ang, 0]);
+          centers.push(new THREE.Vector3(px, topY, pz));
+          dirs.push(new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)));
+        }
+        appendStraightFlight(group, new THREE.Vector3(W * 0.5, (s1 + 3) * riser, baseZ + W * 0.5), Math.PI * 0.5, s3, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      // 16. 互い違い階段（省スペース）
+      if (type === 'alternating') {
+        const altTread = tread * 0.72;
+        for (let i = 0; i < steps; i++) {
+          const topY = (i + 1) * riser;
+          const z = (i + 0.5) * altTread;
+          const isLeft = i % 2 === 0;
+          const sideX = isLeft ? -W * 0.25 : W * 0.25;
+          addPart(group, new THREE.BoxGeometry(W * 0.52, tThick, altTread * 1.45), treadMat, [sideX, topY - tThick * 0.5, z]);
+          centers.push(new THREE.Vector3(0, topY, z));
+          dirs.push(new THREE.Vector3(0, 0, 1));
+        }
+        addBeam(group, new THREE.Vector3(0, riser * 0.4, 0), new THREE.Vector3(0, steps * riser - 0.05, steps * altTread), 0.12, 0.18, railMat);
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -altTread * 0.5);
+        return group;
+      }
+
+      // 17. シアター大階段（幅広＋2段ごとベンチ段差）
+      if (type === 'amphitheater') {
+        const wideW = Math.max(W * 2.2, 2.8);
+        let curZ = 0;
+        for (let i = 0; i < steps; i++) {
+          const isBench = i % 3 === 1;
+          const d = isBench ? tread * 2.1 : tread;
+          const topY = (i + 1) * riser;
+          const zc = curZ + d * 0.5;
+          addPart(group, new THREE.BoxGeometry(wideW, topY, d + 0.01), treadMat, [0, topY * 0.5, zc]);
+          centers.push(new THREE.Vector3(0, topY, zc));
+          dirs.push(new THREE.Vector3(0, 0, 1));
+          curZ += d;
+        }
+        addHandrailsForCenters(group, centers, dirs, railMat, wideW);
+        state.startAnchorLocal.set(0, 0, 0);
+        return group;
+      }
+
+      // 18. 4面ピラミッド階段壇
+      if (type === 'pyramid-corner') {
+        const baseSpan = W + steps * tread * 2;
+        for (let i = 0; i < steps; i++) {
+          const topY = (i + 1) * riser;
+          const span = Math.max(0.5, baseSpan - i * tread * 2);
+          addPart(group, new THREE.BoxGeometry(span, riser, span), treadMat, [0, topY - riser * 0.5, 0]);
+        }
+        state.startAnchorLocal.set(0, 0, -baseSpan * 0.5);
+        return group;
+      }
+
+      // 19. 急勾配タラップ（船舶・ロフト用）
+      if (type === 'steep-ship') {
+        const steepTread = Math.max(0.14, tread * 0.55);
+        const shipW = Math.min(W, 0.85);
+        appendStraightFlight(group, new THREE.Vector3(0, 0, 0), 0, steps, riser, steepTread, shipW, tThick, treadMat, railMat, centers, dirs, true);
+        addHandrailsForCenters(group, centers, dirs, railMat, shipW);
+        state.startAnchorLocal.set(0, 0, -steepTread * 0.5);
+        return group;
+      }
+
+      // 20. スロープ併設階段
+      if (type === 'ramp-combo') {
+        const RW = Math.max(0.9, W * 0.9);
+        const totalZ = steps * tread;
+        const totalH = steps * riser;
+        const stairX = -RW * 0.55;
+        const rampX = W * 0.55;
+        appendStraightFlight(group, new THREE.Vector3(stairX, 0, 0), 0, steps, riser, tread, W, tThick, treadMat, railMat, centers, dirs);
+        const rShape = new THREE.Shape();
+        rShape.moveTo(0, 0);
+        rShape.lineTo(totalZ, 0);
+        rShape.lineTo(totalZ, totalH);
+        rShape.lineTo(0, 0.04);
+        rShape.closePath();
+        const rGeo = new THREE.ExtrudeGeometry(rShape, { depth: RW, bevelEnabled: false });
+        rGeo.rotateY(-Math.PI / 2);
+        rGeo.computeVertexNormals();
+        addPart(group, rGeo, treadMat, [rampX + RW * 0.5, 0, 0]);
+        addHandrailsForCenters(group, centers, dirs, railMat, W);
+        state.startAnchorLocal.set(0, 0, -tread * 0.5);
+        return group;
+      }
+
+      return group;
+    }
+
+    function getFacingYaw() {
+      if (state.facing === 'front') return Math.PI;
+      if (state.facing === 'right') return Math.PI * 0.5;
+      if (state.facing === 'left') return -Math.PI * 0.5;
+      return 0;
+    }
+
+    function applyOriginAlignment(group) {
+      const yaw = getFacingYaw();
+      group.rotation.set(0, yaw, 0);
+      group.position.set(0, 0, 0);
+      group.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(group);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+
+      if (state.originMode === 'bottom-center') {
+        group.position.set(-center.x, -box.min.y, -center.z);
+      } else if (state.originMode === 'start-front') {
+        const anchorWorld = state.startAnchorLocal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        group.position.set(-anchorWorld.x, -box.min.y, -anchorWorld.z);
+      } else if (state.originMode === 'bbox-center') {
+        group.position.set(-center.x, -center.y, -center.z);
+      }
+      group.updateMatrixWorld(true);
+    }
+
+    // ==========================================
+    // Three.js シーンセットアップ
+    // ==========================================
+    const viewportContainer = document.getElementById('viewport-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x131c2e);
+
+    const camera = new THREE.PerspectiveCamera(42, viewportContainer.clientWidth / viewportContainer.clientHeight, 0.05, 300);
+    camera.position.set(4.5, 3.6, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewportContainer.clientWidth, viewportContainer.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewportContainer.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x334155, 1.0));
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.05);
+    keyLight.position.set(6, 12, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    const sc = 65;
+    keyLight.shadow.camera.left = -sc;
+    keyLight.shadow.camera.right = sc;
+    keyLight.shadow.camera.top = sc;
+    keyLight.shadow.camera.bottom = -sc;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 1.1, 24);
+    rimLight.position.set(-5, 5, -5);
+    scene.add(rimLight);
+
+    const guidesGroup = new THREE.Group();
+    guidesGroup.add(new THREE.GridHelper(18, 36, 0x64748b, 0x1e293b));
+    guidesGroup.add(new THREE.AxesHelper(1.2));
+    scene.add(guidesGroup);
+
+    // ==========================================
+    // 再構築＆UI同期
+    // ==========================================
+    function updateMetrics() {
+      const steps = Math.max(2, Math.round(state.steps));
+      const riser = state.totalHeight / steps;
+      const tread = state.treadDepth;
+      const slopeDeg = (Math.atan2(riser, tread) * 180) / Math.PI;
+      document.getElementById('calc-riser').textContent = `${riser.toFixed(3)}m`;
+      document.getElementById('calc-tread').textContent = `${tread.toFixed(3)}m`;
+      document.getElementById('calc-slope').textContent = `${slopeDeg.toFixed(1)}°`;
+      return { steps, riser, tread, slopeDeg };
+    }
+
+    function clearExternalPreview() {
+      if (state.externalRoot) {
+        scene.remove(state.externalRoot);
+        disposeGroupGeometries(state.externalRoot);
+        state.externalRoot = null;
+      }
+      state.isExternalPreview = false;
+      const restoreBtn = document.getElementById('btn-restore-stair');
+      if (restoreBtn) restoreBtn.classList.add('hidden');
+    }
+
+    function rebuildStair(fitCam = false) {
+      clearExternalPreview();
+      if (state.stairGroup) {
+        scene.remove(state.stairGroup);
+        disposeGroupGeometries(state.stairGroup);
+        state.stairGroup = null;
+      }
+
+      const m = updateMetrics();
+      const treadMat = getMaterial(state.treadMatKey);
+      const railMat = getMaterial(state.railMatKey);
+
+      const built = buildStairGeometry(state.stairType, m, treadMat, railMat);
+      applyOriginAlignment(built);
+      state.stairGroup = built;
+      scene.add(built);
+
+      const box = new THREE.Box3().setFromObject(built);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+
+      let triCount = 0;
+      built.traverse((obj) => {
+        if (obj.isMesh && obj.geometry) {
+          const idx = obj.geometry.index;
+          triCount += idx ? idx.count / 3 : obj.geometry.attributes.position.count / 3;
+        }
+      });
+
+      document.getElementById('hud-dimensions').textContent = `W: ${size.x.toFixed(2)}m × H: ${size.y.toFixed(2)}m × D: ${size.z.toFixed(2)}m`;
+      document.getElementById('hud-triangles').textContent = `三角形: ${Math.round(triCount).toLocaleString()}`;
+
+      const item = STAIR_CATALOG.find((x) => x.id === state.stairType);
+      if (item) {
+        document.getElementById('hud-current-name').textContent = `${item.num}. ${item.name}`;
+      }
+
+      if (fitCam) fitCameraToStair(box);
+    }
+
+    function fitCameraToStair(box) {
+      if (!box) {
+        if (!state.stairGroup) return;
+        box = new THREE.Box3().setFromObject(state.stairGroup);
+      }
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.8);
+      const fov = camera.fov * (Math.PI / 180);
+      const dist = (maxDim / 2 / Math.tan(fov / 2)) * 1.65;
+      const dir = new THREE.Vector3(0.45, 0.52, 0.95).normalize();
+      controls.target.copy(center);
+      camera.position.copy(center).addScaledVector(dir, dist);
+      controls.update();
+    }
+
+    // 20種類グリッド描画
+    function renderStairGrid() {
+      const grid = document.getElementById('stair-type-grid');
+      const items = state.activeCategory === 'all'
+        ? STAIR_CATALOG
+        : STAIR_CATALOG.filter((x) => x.cat === state.activeCategory);
+
+      grid.innerHTML = items.map((item) => {
+        const active = item.id === state.stairType;
+        const cls = active
+          ? 'bg-sky-500 text-slate-950 font-bold border-sky-400 shadow'
+          : 'bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-medium border-slate-700/80';
+        return `<button type="button" data-stair="${item.id}" class="stair-pick-btn py-1.5 px-2.5 rounded-xl border text-left text-[11px] transition flex items-center gap-1.5 ${cls}">
+          <span class="shrink-0">${item.icon}</span>
+          <span class="truncate">${item.num}. ${item.name}</span>
+        </button>`;
+      }).join('');
+
+      grid.querySelectorAll('.stair-pick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.stairType = btn.dataset.stair;
+          const item = STAIR_CATALOG.find((x) => x.id === state.stairType);
+          document.getElementById('export-filename').value = `stair_${item ? item.num : '00'}_${state.stairType}`;
+          renderStairGrid();
+          rebuildStair(true);
+        });
+      });
+    }
+
+    document.querySelectorAll('.cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeCategory = btn.dataset.cat;
+        document.querySelectorAll('.cat-btn').forEach((b) => {
+          b.className = 'cat-btn flex-1 py-1 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition';
+        });
+        btn.className = 'cat-btn flex-1 py-1 px-2 rounded-lg text-[11px] font-semibold bg-sky-500 text-slate-950 transition';
+        renderStairGrid();
+      });
+    });
+
+    document.getElementById('btn-random-stair').addEventListener('click', () => {
+      const pick = STAIR_CATALOG[Math.floor(Math.random() * STAIR_CATALOG.length)];
+      state.stairType = pick.id;
+      document.getElementById('export-filename').value = `stair_${pick.num}_${pick.id}`;
+      renderStairGrid();
+      rebuildStair(true);
+      showToast(`${pick.num}. ${pick.name} を生成しました`, 'info');
+    });
+
+    function bindRange(id, labelId, key, fmt, fitCam = false) {
+      const el = document.getElementById(id);
+      const lbl = document.getElementById(labelId);
+      el.addEventListener('input', () => {
+        const val = parseFloat(el.value);
+        state[key] = val;
+        lbl.textContent = fmt(val);
+        rebuildStair(fitCam);
+      });
+    }
+
+    bindRange('param-total-height', 'val-total-height', 'totalHeight', (v) => `${v.toFixed(2)} m`, true);
+    bindRange('param-width', 'val-width', 'width', (v) => `${v.toFixed(2)} m`, false);
+    (() => {
+      const el = document.getElementById('param-steps');
+      const lbl = document.getElementById('val-steps');
+      el.addEventListener('input', () => {
+        const prevSteps = Math.max(1, state.steps);
+        const val = parseFloat(el.value);
+        const linkEl = document.getElementById('chk-spiral-link');
+        const isSpiral = state.stairType === 'spiral' || state.stairType === 'helical';
+        if (isSpiral && linkEl && linkEl.checked) {
+          const perStepH = state.totalHeight / prevSteps;
+          const perStepAng = state.angleDeg / prevSteps;
+          state.totalHeight = Math.min(100.0, Math.max(0.45, Math.round(perStepH * val * 20) / 20));
+          state.angleDeg = Math.min(36000, Math.max(45, Math.round((perStepAng * val) / 15) * 15));
+          document.getElementById('param-total-height').value = state.totalHeight;
+          document.getElementById('val-total-height').textContent = `${state.totalHeight.toFixed(2)} m`;
+          document.getElementById('param-angle').value = state.angleDeg;
+          document.getElementById('val-angle').textContent = `${Math.round(state.angleDeg)}°`;
+        }
+        state.steps = val;
+        lbl.textContent = `${Math.round(val)}段`;
+        rebuildStair(isSpiral && linkEl && linkEl.checked);
+      });
+    })();
+    bindRange('param-tread-depth', 'val-tread-depth', 'treadDepth', (v) => `${v.toFixed(2)} m`, false);
+    bindRange('param-tread-thick', 'val-tread-thick', 'treadThickness', (v) => `${v.toFixed(3)}m`, false);
+    bindRange('param-angle', 'val-angle', 'angleDeg', (v) => `${Math.round(v)}°`, false);
+
+    document.getElementById('chk-riser').addEventListener('change', (e) => {
+      state.hasRiser = e.target.checked;
+      rebuildStair(false);
+    });
+    document.getElementById('select-handrail').addEventListener('change', (e) => {
+      state.handrail = e.target.value;
+      rebuildStair(false);
+    });
+    document.getElementById('select-stringer').addEventListener('change', (e) => {
+      state.stringer = e.target.value;
+      rebuildStair(false);
+    });
+    document.getElementById('select-tread-mat').addEventListener('change', (e) => {
+      state.treadMatKey = e.target.value;
+      rebuildStair(false);
+    });
+    document.getElementById('select-rail-mat').addEventListener('change', (e) => {
+      state.railMatKey = e.target.value;
+      rebuildStair(false);
+    });
+    document.getElementById('select-facing').addEventListener('change', (e) => {
+      state.facing = e.target.value;
+      rebuildStair(true);
+      if (charState.enabled) resetCharacterToStart();
+      showToast('階段の向きを更新しました', 'info');
+    });
+    document.getElementById('select-origin').addEventListener('change', (e) => {
+      state.originMode = e.target.value;
+      rebuildStair(false);
+      if (charState.enabled) resetCharacterToStart();
+      showToast('原点モードを更新しました', 'info');
+    });
+
+    document.getElementById('btn-toggle-guides').addEventListener('click', (e) => {
+      state.showGuides = !state.showGuides;
+      guidesGroup.visible = state.showGuides;
+      e.currentTarget.classList.toggle('bg-sky-500/20', state.showGuides);
+      e.currentTarget.classList.toggle('text-sky-300', state.showGuides);
+    });
+
+    document.getElementById('btn-toggle-wireframe').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.currentTarget.classList.toggle('bg-sky-500/20', state.wireframe);
+      e.currentTarget.classList.toggle('text-sky-300', state.wireframe);
+      Object.values(state.materialsCache).forEach((m) => { m.wireframe = state.wireframe; });
+    });
+
+    document.getElementById('btn-reset-camera').addEventListener('click', () => fitCameraToStair());
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      Object.assign(state, DEFAULT_STATE);
+      document.getElementById('param-total-height').value = state.totalHeight;
+      document.getElementById('val-total-height').textContent = `${state.totalHeight.toFixed(2)} m`;
+      document.getElementById('param-width').value = state.width;
+      document.getElementById('val-width').textContent = `${state.width.toFixed(2)} m`;
+      document.getElementById('param-steps').value = state.steps;
+      document.getElementById('val-steps').textContent = `${state.steps}段`;
+      document.getElementById('param-tread-depth').value = state.treadDepth;
+      document.getElementById('val-tread-depth').textContent = `${state.treadDepth.toFixed(2)} m`;
+      document.getElementById('param-tread-thick').value = state.treadThickness;
+      document.getElementById('val-tread-thick').textContent = `${state.treadThickness.toFixed(3)}m`;
+      document.getElementById('param-angle').value = state.angleDeg;
+      document.getElementById('val-angle').textContent = `${state.angleDeg}°`;
+      document.getElementById('chk-riser').checked = state.hasRiser;
+      document.getElementById('select-handrail').value = state.handrail;
+      document.getElementById('select-stringer').value = state.stringer;
+      document.getElementById('select-tread-mat').value = state.treadMatKey;
+      document.getElementById('select-rail-mat').value = state.railMatKey;
+      document.getElementById('select-facing').value = state.facing;
+      document.getElementById('select-origin').value = state.originMode;
+      document.getElementById('export-filename').value = 'stair_01_straight';
+      renderStairGrid();
+      rebuildStair(true);
+      showToast('初期設定に戻しました', 'info');
+    });
+
+    // ==========================================
+    // .GLB / .OBJ 保存
+    // ==========================================
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    // ==========================================
+    // Draco 圧縮・展開エンジン（Encoder / Loader）
+    // ==========================================
+    // Draco高速圧縮（Web Worker + WASMエンコーダ + GLB直接解析）
+    // 処理手順:
+    //  1. ページ読み込み時にワーカーを起動し、WASMエンコーダを
+    //     先読みして初期化しておく（事前ウォームアップ）
+    //  2. GLTFExporterで生成した非圧縮GLBを、Transferable Objectsで
+    //     ゼロコピー転送してワーカーへ渡す
+    //  3. ワーカー内 compressGlbDirect がGLBを直接解析し、
+    //     シーン再構築や頂点重複チェックを行わずに圧縮する
+    //  4. Draco WASMで速度優先エンコード
+    //     (SEQUENTIAL / Speed 10,10 / 量子化 Pos14・Nor8・UV10・Col8)
+    //  5. 非ジオメトリデータ（テクスチャ等）を残して再パックし、
+    //     KHR_draco_mesh_compression付きGLBを返却する
+    // ==========================================
+    function dracoCompressWorkerMain() {
+      var draco = null;
+      var engineName = null;
+
+      var COMP_TYPE_SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+      var TYPE_NUM = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+
+      function accessorInfo(gltf, bin, accessorIndex) {
+        var acc = gltf.accessors[accessorIndex];
+        var bv = gltf.bufferViews[acc.bufferView];
+        var compSize = COMP_TYPE_SIZE[acc.componentType];
+        var numComp = TYPE_NUM[acc.type];
+        var packedSize = compSize * numComp;
+        return {
+          acc: acc,
+          count: acc.count,
+          numComp: numComp,
+          compSize: compSize,
+          stride: bv.byteStride ? bv.byteStride : packedSize,
+          base: (bv.byteOffset || 0) + (acc.byteOffset || 0)
+        };
+      }
+
+      function toFloat32Array(gltf, bin, accessorIndex) {
+        var info = accessorInfo(gltf, bin, accessorIndex);
+        var out = new Float32Array(info.count * info.numComp);
+        var dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+        for (var i = 0; i < info.count; i++) {
+          var off = info.base + i * info.stride;
+          for (var c = 0; c < info.numComp; c++) {
+            var o = off + c * info.compSize;
+            var v = 0;
+            switch (info.acc.componentType) {
+              case 5126: v = dv.getFloat32(o, true); break;
+              case 5121: v = info.acc.normalized ? dv.getUint8(o) / 255 : dv.getUint8(o); break;
+              case 5120: v = info.acc.normalized ? Math.max(dv.getInt8(o) / 127, -1) : dv.getInt8(o); break;
+              case 5123: v = info.acc.normalized ? dv.getUint16(o, true) / 65535 : dv.getUint16(o, true); break;
+              case 5122: v = info.acc.normalized ? Math.max(dv.getInt16(o, true) / 32767, -1) : dv.getInt16(o, true); break;
+              case 5125: v = info.acc.normalized ? dv.getUint32(o, true) / 4294967295 : dv.getUint32(o, true); break;
+            }
+            out[i * info.numComp + c] = v;
+          }
+        }
+        return { data: out, count: info.count, numComp: info.numComp };
+      }
+
+      function toIndexArray(gltf, bin, accessorIndex) {
+        var info = accessorInfo(gltf, bin, accessorIndex);
+        var out = new Uint32Array(info.count);
+        var dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+        for (var i = 0; i < info.count; i++) {
+          var off = info.base + i * info.stride;
+          if (info.acc.componentType === 5125) out[i] = dv.getUint32(off, true);
+          else if (info.acc.componentType === 5123) out[i] = dv.getUint16(off, true);
+          else if (info.acc.componentType === 5121) out[i] = dv.getUint8(off);
+        }
+        return out;
+      }
+
+      function encodePrimitive(gltf, bin, prim) {
+        var builder = new draco.MeshBuilder();
+        var mesh = new draco.Mesh();
+        var encoder = new draco.Encoder();
+        var outArr = new draco.DracoInt8Array();
+        try {
+          var attrIds = {};
+          var pos = toFloat32Array(gltf, bin, prim.attributes.POSITION);
+          attrIds.POSITION = builder.AddFloatAttributeToMesh(mesh, draco.POSITION, pos.count, 3, pos.data);
+          if (prim.attributes.NORMAL !== undefined) {
+            var nor = toFloat32Array(gltf, bin, prim.attributes.NORMAL);
+            attrIds.NORMAL = builder.AddFloatAttributeToMesh(mesh, draco.NORMAL, nor.count, 3, nor.data);
+          }
+          if (prim.attributes.TEXCOORD_0 !== undefined) {
+            var uv = toFloat32Array(gltf, bin, prim.attributes.TEXCOORD_0);
+            attrIds.TEXCOORD_0 = builder.AddFloatAttributeToMesh(mesh, draco.TEX_COORD, uv.count, 2, uv.data);
+          }
+          if (prim.attributes.COLOR_0 !== undefined) {
+            var col = toFloat32Array(gltf, bin, prim.attributes.COLOR_0);
+            attrIds.COLOR_0 = builder.AddFloatAttributeToMesh(mesh, draco.COLOR, col.count, col.numComp, col.data);
+          }
+          var indices;
+          if (prim.indices !== undefined) { indices = toIndexArray(gltf, bin, prim.indices); }
+          else { indices = new Uint32Array(pos.count); for (var ii = 0; ii < pos.count; ii++) indices[ii] = ii; }
+          builder.AddFacesToMesh(mesh, Math.floor(indices.length / 3), indices);
+
+          encoder.SetSpeedOptions(10, 10);
+          encoder.SetEncodingMethod(draco.MESH_SEQUENTIAL_ENCODING);
+          encoder.SetAttributeQuantization(draco.POSITION, 14);
+          encoder.SetAttributeQuantization(draco.NORMAL, 8);
+          encoder.SetAttributeQuantization(draco.TEX_COORD, 10);
+          encoder.SetAttributeQuantization(draco.COLOR, 8);
+
+          var len = encoder.EncodeMeshToDracoBuffer(mesh, outArr);
+          if (!len || len <= 0) throw new Error('Dracoエンコードに失敗しました');
+          var data = new Uint8Array(len);
+          for (var i = 0; i < len; i++) data[i] = outArr.GetValue(i);
+          return { data: data, attrIds: attrIds, vertexCount: pos.count };
+        } finally {
+          try { draco.destroy(outArr); } catch (e) {}
+          try { draco.destroy(encoder); } catch (e) {}
+          try { draco.destroy(mesh); } catch (e) {}
+          try { draco.destroy(builder); } catch (e) {}
+        }
+      }
+
+      function compressGlbDirect(glbBuffer) {
+        var bytes = new Uint8Array(glbBuffer);
+        var dv = new DataView(glbBuffer);
+        if (bytes.byteLength < 12 || dv.getUint32(0, true) !== 0x46546C67) {
+          throw new Error('GLBヘッダが不正です');
+        }
+        var gltf = null;
+        var bin = null;
+        var offset = 12;
+        while (offset + 8 <= bytes.byteLength) {
+          var chunkLen = dv.getUint32(offset, true);
+          var chunkType = dv.getUint32(offset + 4, true);
+          var start = offset + 8;
+          if (chunkType === 0x4E4F534A) {
+            gltf = JSON.parse(new TextDecoder('utf-8').decode(bytes.subarray(start, start + chunkLen)));
+          } else if (chunkType === 0x004E4942) {
+            bin = bytes.subarray(start, start + chunkLen);
+          }
+          offset = start + chunkLen;
+        }
+        if (!gltf || !bin) throw new Error('GLBのJSON/BINチャンクが見つかりません');
+
+        var SUPPORTED = { POSITION: true, NORMAL: true, TEXCOORD_0: true, COLOR_0: true };
+        var compressedAccessors = {};
+        var primResults = [];
+
+        (gltf.meshes || []).forEach(function (meshDef) {
+          (meshDef.primitives || []).forEach(function (prim) {
+            var mode = prim.mode === undefined ? 4 : prim.mode;
+            if (mode !== 4 || !prim.attributes) return;
+            if (prim.attributes.POSITION === undefined) return;
+            var names = Object.keys(prim.attributes);
+            for (var i = 0; i < names.length; i++) {
+              if (!SUPPORTED[names[i]]) return;
+            }
+            var res = encodePrimitive(gltf, bin, prim);
+            primResults.push({ prim: prim, data: res.data, attrIds: res.attrIds, vertexCount: res.vertexCount });
+            names.forEach(function (n) { compressedAccessors[prim.attributes[n]] = true; });
+            if (prim.indices !== undefined) compressedAccessors[prim.indices] = true;
+          });
+        });
+        if (primResults.length === 0) throw new Error('圧縮対象のプリミティブがありません');
+
+        // ---- 再パック: 旧ジオメトリ用bufferViewを除外し、残りとDracoデータを4バイト境界で再配置 ----
+        var keepBv = {};
+        (gltf.images || []).forEach(function (img) {
+          if (img.bufferView !== undefined) keepBv[img.bufferView] = true;
+        });
+        (gltf.accessors || []).forEach(function (acc, idx) {
+          if (!compressedAccessors[idx] && acc.bufferView !== undefined) keepBv[acc.bufferView] = true;
+        });
+
+        var segments = [];
+        var newBufferViews = [];
+        var bvRemap = {};
+        var cur = 0;
+        function pushSegment(data) {
+          var pad = (4 - (cur % 4)) % 4;
+          cur += pad;
+          var off = cur;
+          segments.push({ data: data, offset: off });
+          cur += data.byteLength;
+          return off;
+        }
+        Object.keys(keepBv).map(Number).sort(function (a, b) { return a - b; }).forEach(function (oldIdx) {
+          var bv = gltf.bufferViews[oldIdx];
+          var start = bv.byteOffset || 0;
+          var off = pushSegment(bin.subarray(start, start + bv.byteLength));
+          var nbv = { buffer: 0, byteOffset: off, byteLength: bv.byteLength };
+          if (bv.byteStride) nbv.byteStride = bv.byteStride;
+          if (bv.target) nbv.target = bv.target;
+          if (bv.name) nbv.name = bv.name;
+          bvRemap[oldIdx] = newBufferViews.length;
+          newBufferViews.push(nbv);
+        });
+        var dracoBvIndex = primResults.map(function (r) {
+          var off = pushSegment(r.data);
+          var idx = newBufferViews.length;
+          newBufferViews.push({ buffer: 0, byteOffset: off, byteLength: r.data.byteLength });
+          return idx;
+        });
+        var totalBin = cur;
+        var newBin = new Uint8Array(totalBin);
+        segments.forEach(function (s) { newBin.set(s.data, s.offset); });
+
+        (gltf.accessors || []).forEach(function (acc, idx) {
+          if (!compressedAccessors[idx] && acc.bufferView !== undefined) acc.bufferView = bvRemap[acc.bufferView];
+        });
+        (gltf.images || []).forEach(function (img) {
+          if (img.bufferView !== undefined) img.bufferView = bvRemap[img.bufferView];
+        });
+        gltf.bufferViews = newBufferViews;
+        if (gltf.buffers && gltf.buffers[0]) gltf.buffers[0].byteLength = totalBin;
+
+        primResults.forEach(function (r, i) {
+          Object.keys(r.prim.attributes).forEach(function (name) {
+            var acc = gltf.accessors[r.prim.attributes[name]];
+            delete acc.bufferView;
+            delete acc.byteOffset;
+          });
+          if (r.prim.indices === undefined) {
+            gltf.accessors.push({ componentType: 5125, count: r.vertexCount, type: 'SCALAR' });
+            r.prim.indices = gltf.accessors.length - 1;
+          } else {
+            var iacc = gltf.accessors[r.prim.indices];
+            delete iacc.bufferView;
+            delete iacc.byteOffset;
+          }
+          if (!r.prim.extensions) r.prim.extensions = {};
+          r.prim.extensions.KHR_draco_mesh_compression = {
+            bufferView: dracoBvIndex[i],
+            attributes: r.attrIds
+          };
+        });
+
+        gltf.extensionsUsed = gltf.extensionsUsed || [];
+        if (gltf.extensionsUsed.indexOf('KHR_draco_mesh_compression') < 0) {
+          gltf.extensionsUsed.push('KHR_draco_mesh_compression');
+        }
+        gltf.extensionsRequired = gltf.extensionsRequired || [];
+        if (gltf.extensionsRequired.indexOf('KHR_draco_mesh_compression') < 0) {
+          gltf.extensionsRequired.push('KHR_draco_mesh_compression');
+        }
+
+        // ---- GLB再組み立て ----
+        var jsonBytes = new TextEncoder().encode(JSON.stringify(gltf));
+        var jsonPad = (4 - (jsonBytes.byteLength % 4)) % 4;
+        var binPad = (4 - (totalBin % 4)) % 4;
+        var totalLen = 12 + 8 + jsonBytes.byteLength + jsonPad + 8 + totalBin + binPad;
+        var outBuf = new ArrayBuffer(totalLen);
+        var odv = new DataView(outBuf);
+        var obytes = new Uint8Array(outBuf);
+        odv.setUint32(0, 0x46546C67, true);
+        odv.setUint32(4, 2, true);
+        odv.setUint32(8, totalLen, true);
+        var p = 12;
+        odv.setUint32(p, jsonBytes.byteLength + jsonPad, true);
+        odv.setUint32(p + 4, 0x4E4F534A, true);
+        obytes.set(jsonBytes, p + 8);
+        for (var j = 0; j < jsonPad; j++) obytes[p + 8 + jsonBytes.byteLength + j] = 0x20;
+        p += 8 + jsonBytes.byteLength + jsonPad;
+        odv.setUint32(p, totalBin + binPad, true);
+        odv.setUint32(p + 4, 0x004E4942, true);
+        obytes.set(newBin, p + 8);
+        return outBuf;
+      }
+
+      function dummyEncode() {
+        var builder = new draco.MeshBuilder();
+        var mesh = new draco.Mesh();
+        var encoder = new draco.Encoder();
+        var outArr = new draco.DracoInt8Array();
+        try {
+          builder.AddFloatAttributeToMesh(mesh, draco.POSITION, 3, 3,
+            new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]));
+          builder.AddFacesToMesh(mesh, 1, new Uint32Array([0, 1, 2]));
+          encoder.SetSpeedOptions(10, 10);
+          encoder.SetEncodingMethod(draco.MESH_SEQUENTIAL_ENCODING);
+          encoder.SetAttributeQuantization(draco.POSITION, 14);
+          encoder.EncodeMeshToDracoBuffer(mesh, outArr);
+        } finally {
+          try { draco.destroy(outArr); } catch (e) {}
+          try { draco.destroy(encoder); } catch (e) {}
+          try { draco.destroy(mesh); } catch (e) {}
+          try { draco.destroy(builder); } catch (e) {}
+        }
+      }
+
+      self.onmessage = function (e) {
+        var msg = e.data || {};
+        if (msg.type === 'init') {
+          (async function () {
+            try {
+              try {
+                importScripts(msg.wasmJs);
+                var mod = self.DracoEncoderModule({
+                  locateFile: function (f) { return msg.wasmBase + f; }
+                });
+                if (mod && typeof mod.then === 'function') mod = await mod;
+                draco = mod;
+                engineName = 'wasm';
+              } catch (wasmErr) {
+                importScripts(msg.fallbackJs);
+                var mod2 = self.DracoEncoderModule({});
+                if (mod2 && typeof mod2.then === 'function') mod2 = await mod2;
+                draco = mod2;
+                engineName = 'asmjs';
+              }
+              dummyEncode();
+              self.postMessage({ type: 'ready', engine: engineName });
+            } catch (err) {
+              self.postMessage({ type: 'init-error', message: String((err && err.message) || err) });
+            }
+          })();
+        } else if (msg.type === 'compress') {
+          try {
+            var out = compressGlbDirect(msg.glb);
+            self.postMessage({ type: 'result', id: msg.id, glb: out }, [out]);
+          } catch (err) {
+            self.postMessage({ type: 'error', id: msg.id, message: String((err && err.message) || err) });
+          }
+        }
+      };
+    }
+
+    const DRACO_WASM_JS_URL = 'https://cdn.jsdelivr.net/npm/draco3d@1.5.7/draco_encoder_nodejs.js';
+    const DRACO_WASM_BASE_URL = 'https://cdn.jsdelivr.net/npm/draco3d@1.5.7/';
+    const DRACO_FALLBACK_JS_URL = 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/draco_encoder.js';
+
+    const dracoFastState = { ready: false, error: null, engine: null };
+    window.__dracoWarmup = dracoFastState;
+
+    let dracoWorker = null;
+    let dracoWorkerReadyPromise = null;
+    let dracoRequestSeq = 0;
+    const dracoPendingRequests = new Map();
+
+    function ensureDracoWorker() {
+      if (!dracoWorkerReadyPromise) {
+        dracoWorkerReadyPromise = new Promise((resolve) => {
+          try {
+            const workerSource = '(' + dracoCompressWorkerMain.toString() + ')();';
+            dracoWorker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+            dracoWorker.onmessage = (e) => {
+              const msg = e.data || {};
+              if (msg.type === 'ready') {
+                dracoFastState.ready = true;
+                dracoFastState.engine = msg.engine;
+                resolve(true);
+              } else if (msg.type === 'init-error') {
+                dracoFastState.error = msg.message;
+                resolve(false);
+              } else if (msg.type === 'result') {
+                const pending = dracoPendingRequests.get(msg.id);
+                if (pending) {
+                  dracoPendingRequests.delete(msg.id);
+                  pending.resolve(msg.glb);
+                }
+              } else if (msg.type === 'error') {
+                const pending = dracoPendingRequests.get(msg.id);
+                if (pending) {
+                  dracoPendingRequests.delete(msg.id);
+                  pending.reject(new Error(msg.message));
+                }
+              }
+            };
+            dracoWorker.onerror = (err) => {
+              dracoFastState.error = String((err && err.message) || 'worker error');
+              resolve(false);
+            };
+            dracoWorker.postMessage({
+              type: 'init',
+              wasmJs: DRACO_WASM_JS_URL,
+              wasmBase: DRACO_WASM_BASE_URL,
+              fallbackJs: DRACO_FALLBACK_JS_URL
+            });
+          } catch (err) {
+            dracoFastState.error = String((err && err.message) || err);
+            resolve(false);
+          }
+        });
+      }
+      return dracoWorkerReadyPromise;
+    }
+
+    function compressGlbWithWorker(glbArrayBuffer) {
+      return ensureDracoWorker().then((ready) => {
+        if (!ready || !dracoWorker) {
+          throw new Error('Draco圧縮ワーカーを初期化できませんでした');
+        }
+        return new Promise((resolve, reject) => {
+          const id = ++dracoRequestSeq;
+          dracoPendingRequests.set(id, { resolve, reject });
+          dracoWorker.postMessage({ type: 'compress', id: id, glb: glbArrayBuffer }, [glbArrayBuffer]);
+        });
+      });
+    }
+
+
+    function formatKB(bytes) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    // Draco圧縮GLB（高速手順: Worker + draco3d WASM + GLB直接解析）
+    async function compressGlbWithDraco(glbBuffer) {
+      const copy = glbBuffer.slice(0);
+      const out = await compressGlbWithWorker(copy);
+      return new Uint8Array(out);
+    }
+
+    // ページ表示後にDracoワーカーを先読み初期化
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(() => { ensureDracoWorker(); }, { timeout: 5000 });
+    } else {
+      setTimeout(() => { ensureDracoWorker(); }, 1500);
+    }
+
+    function createLightweightExportGroup(targetRoot, optimizeTextures = true) {
+      targetRoot.updateMatrixWorld(true);
+      const buckets = new Map();
+      const matCache = new Map();
+
+      function getLightMaterial(srcMat) {
+        if (matCache.has(srcMat)) return matCache.get(srcMat);
+        const cloned = srcMat.clone();
+        cloned.wireframe = false;
+        if (optimizeTextures && cloned.map && cloned.map.image) {
+          try {
+            const img = cloned.map.image;
+            const sz = 256;
+            const c = document.createElement('canvas');
+            c.width = sz;
+            c.height = sz;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, sz, sz);
+            const smallTex = new THREE.CanvasTexture(c);
+            smallTex.wrapS = cloned.map.wrapS;
+            smallTex.wrapT = cloned.map.wrapT;
+            smallTex.repeat.copy(cloned.map.repeat);
+            smallTex.colorSpace = cloned.map.colorSpace;
+            cloned.map = smallTex;
+          } catch (_) {}
+        }
+        matCache.set(srcMat, cloned);
+        return cloned;
+      }
+
+      targetRoot.traverse((child) => {
+        if (!child.isMesh || !child.geometry || !child.material) return;
+        const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+        const lightMat = getLightMaterial(mat);
+        let g = child.geometry.clone();
+        if (g.index) g = g.toNonIndexed();
+        g.applyMatrix4(child.matrixWorld);
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (!g.attributes.uv) {
+          const count = g.attributes.position.count;
+          g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+        }
+        for (const key of Object.keys(g.attributes)) {
+          if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+            g.deleteAttribute(key);
+          }
+        }
+        if (!buckets.has(lightMat)) buckets.set(lightMat, []);
+        buckets.get(lightMat).push(g);
+      });
+
+      const mergedGroup = new THREE.Group();
+      mergedGroup.name = targetRoot.name || 'IndoorStair';
+      let idx = 0;
+      for (const [mat, geos] of buckets.entries()) {
+        if (geos.length === 0) continue;
+        const merged = mergeGeometries(geos, false);
+        geos.forEach((g) => g.dispose());
+        if (merged) {
+          const mesh = new THREE.Mesh(merged, mat);
+          mesh.name = `StairPart_${idx++}`;
+          mergedGroup.add(mesh);
+        }
+      }
+      return mergedGroup;
+    }
+
+    document.getElementById('btn-export-glb').addEventListener('click', () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.stairGroup;
+      if (!targetRoot) return;
+      const baseName = (document.getElementById('export-filename').value || 'stair_model').trim().replace(/\.glb$/i, '');
+      const useDraco = document.getElementById('chk-draco-glb').checked;
+      const statsEl = document.getElementById('draco-stats');
+
+      const exportClone = createLightweightExportGroup(targetRoot, true);
+
+      if (useDraco) statsEl.textContent = 'Draco圧縮エンコード中...';
+      showToast(useDraco ? 'Draco圧縮 .GLB を生成中...' : '階段単体 .GLB を生成中...', 'info');
+
+      new GLTFExporter().parse(
+        exportClone,
+        async (result) => {
+          const rawBytes = result.byteLength;
+          if (!useDraco) {
+            triggerDownload(new Blob([result], { type: 'model/gltf-binary' }), `${baseName}.glb`);
+            statsEl.textContent = `非圧縮GLB: ${formatKB(rawBytes)}`;
+            showToast(`「${baseName}.glb」を保存しました（非圧縮 ${formatKB(rawBytes)}）`, 'success');
+            return;
+          }
+          try {
+            const compressed = await compressGlbWithDraco(result);
+            const compBytes = compressed.byteLength;
+            const ratio = ((1 - compBytes / rawBytes) * 100).toFixed(1);
+            const fname = `${baseName}.draco.glb`;
+            triggerDownload(new Blob([compressed], { type: 'model/gltf-binary' }), fname);
+            statsEl.textContent = `GLB: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%)`;
+            showToast(`Draco圧縮保存: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%)`, 'success');
+          } catch (err) {
+            console.error(err);
+            statsEl.textContent = `Draco圧縮エラー: 非圧縮で保存 (${formatKB(rawBytes)})`;
+            triggerDownload(new Blob([result], { type: 'model/gltf-binary' }), `${baseName}.glb`);
+            showToast('Draco圧縮に失敗したため通常GLBで保存しました', 'error');
+          }
+        },
+        (err) => {
+          console.error(err);
+          showToast('GLBの出力に失敗しました', 'error');
+        },
+        { binary: true }
+      );
+    });
+
+    // 単体 .drc 書き出し（Three.js DRACOExporter）
+    document.getElementById('btn-export-drc').addEventListener('click', async () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.stairGroup;
+      if (!targetRoot) return;
+      const baseName = (document.getElementById('export-filename').value || 'stair_model').trim().replace(/\.drc$/i, '');
+      const statsEl = document.getElementById('draco-stats');
+      try {
+        // DRACOExporterはグローバルDracoEncoderModuleを同期利用（thenable待ちは固まるため行わない）
+        targetRoot.updateMatrixWorld(true);
+        const geos = [];
+        targetRoot.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry) return;
+          let g = obj.geometry.clone();
+          if (g.index) g = g.toNonIndexed();
+          g.applyMatrix4(obj.matrixWorld);
+          if (!g.attributes.normal) g.computeVertexNormals();
+          for (const key of Object.keys(g.attributes)) {
+            if (key !== 'position' && key !== 'normal') g.deleteAttribute(key);
+          }
+          geos.push(g);
+        });
+        if (geos.length === 0) throw new Error('結合可能なメッシュがありません');
+        const mergedGeo = mergeGeometries(geos, false);
+        geos.forEach((g) => g.dispose());
+        if (!mergedGeo) throw new Error('ジオメトリ結合に失敗しました');
+
+        const mergedMesh = new THREE.Mesh(mergedGeo);
+        const exporter = new DRACOExporter();
+        const preset = document.getElementById('select-draco-preset').value;
+        const opts = {
+          decodeSpeed: preset === 'fast' ? 10 : (preset === 'max' ? 0 : 5),
+          encodeSpeed: preset === 'fast' ? 8 : (preset === 'max' ? 0 : 5),
+          encoderMethod: preset === 'fast' ? DRACOExporter.MESH_SEQUENTIAL_ENCODING : DRACOExporter.MESH_EDGEBREAKER_ENCODING,
+          quantization: preset === 'max' ? [11, 8, 10, 8, 8] : [14, 10, 12, 8, 8],
+          exportUvs: false,
+          exportNormals: true,
+          exportColor: false
+        };
+        const drcData = typeof exporter.parseAsync === 'function'
+          ? await exporter.parseAsync(mergedMesh, opts)
+          : exporter.parse(mergedMesh, opts);
+        mergedGeo.dispose();
+
+        const fname = `${baseName}.drc`;
+        triggerDownload(new Blob([drcData], { type: 'application/octet-stream' }), fname);
+        statsEl.textContent = `DRC単体保存: ${formatKB(drcData.byteLength)}`;
+        showToast(`「${fname}」(${formatKB(drcData.byteLength)}) を保存しました`, 'success');
+      } catch (err) {
+        console.error(err);
+        statsEl.textContent = 'DRC出力失敗';
+        showToast(`DRC出力失敗: ${err.message || err}`, 'error');
+      }
+    });
+
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.stairGroup;
+      if (!targetRoot) return;
+      const baseName = (document.getElementById('export-filename').value || 'stair_model').trim().replace(/\.obj$/i, '');
+      showToast('軽量 .OBJ を生成中...', 'info');
+      try {
+        const lightGroup = createLightweightExportGroup(targetRoot, false);
+        const objText = new OBJExporter().parse(lightGroup);
+        disposeGroupGeometries(lightGroup);
+        const bytes = new Blob([objText], { type: 'text/plain;charset=utf-8' });
+        triggerDownload(bytes, `${baseName}.obj`);
+        document.getElementById('draco-stats').textContent = `軽量OBJ保存: ${formatKB(bytes.size)}`;
+        showToast(`「${baseName}.obj」(${formatKB(bytes.size)}) を保存しました！`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('OBJの出力に失敗しました', 'error');
+      }
+    });
+
+    // Draco / GLB 読み込み検証（DRACOLoader + GLTFLoader）
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function displayExternalModel(object3d, filename) {
+      clearExternalPreview();
+      if (state.stairGroup) state.stairGroup.visible = false;
+
+      const box = new THREE.Box3().setFromObject(object3d);
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+
+      const wrapper = new THREE.Group();
+      object3d.position.sub(center);
+      object3d.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
+      });
+      wrapper.add(object3d);
+      const fittedBox = new THREE.Box3().setFromObject(wrapper);
+      wrapper.position.y -= fittedBox.min.y;
+
+      let triCount = 0;
+      wrapper.traverse((c) => {
+        if (c.isMesh && c.geometry?.attributes?.position) {
+          const idx = c.geometry.index;
+          triCount += idx ? idx.count / 3 : c.geometry.attributes.position.count / 3;
+        }
+      });
+
+      scene.add(wrapper);
+      state.externalRoot = wrapper;
+      state.isExternalPreview = true;
+      document.getElementById('btn-restore-stair').classList.remove('hidden');
+
+      const finalBox = new THREE.Box3().setFromObject(wrapper);
+      finalBox.getSize(size);
+      document.getElementById('hud-current-name').textContent = `🔍 Draco検証: ${filename}`;
+      document.getElementById('hud-dimensions').textContent = `W: ${size.x.toFixed(2)}m × H: ${size.y.toFixed(2)}m × D: ${size.z.toFixed(2)}m`;
+      document.getElementById('hud-triangles').textContent = `三角形: ${Math.round(triCount).toLocaleString()}`;
+      document.getElementById('draco-stats').textContent = `読込成功: ${Math.round(triCount).toLocaleString()} tris`;
+      fitCameraToStair(finalBox);
+      showToast(`${filename} をDracoデコードして表示しました`, 'success');
+    }
+
+    async function loadModelFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const buffer = await file.arrayBuffer();
+      try {
+        if (ext === 'drc') {
+          const url = URL.createObjectURL(new Blob([buffer]));
+          dracoLoader.load(url, (geometry) => {
+            URL.revokeObjectURL(url);
+            if (!geometry.attributes.normal) geometry.computeVertexNormals();
+            const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.45, metalness: 0.3, wireframe: state.wireframe });
+            displayExternalModel(new THREE.Mesh(geometry, mat), file.name);
+          }, undefined, (err) => {
+            URL.revokeObjectURL(url);
+            console.error(err);
+            showToast('DRCファイルのデコードに失敗しました', 'error');
+          });
+        } else if (ext === 'glb' || ext === 'gltf') {
+          gltfLoader.parse(buffer, '', (gltf) => {
+            displayExternalModel(gltf.scene, file.name);
+          }, (err) => {
+            console.error(err);
+            showToast('GLB/GLTFの読み込みに失敗しました', 'error');
+          });
+        } else {
+          showToast('対応形式は .glb / .gltf / .drc です', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('モデル読み込み中にエラーが発生しました', 'error');
+      }
+    }
+
+    const importInput = document.getElementById('input-import-model');
+    document.getElementById('btn-import-model').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', (e) => {
+      if (e.target.files?.[0]) loadModelFile(e.target.files[0]);
+      e.target.value = '';
+    });
+    document.getElementById('btn-restore-stair').addEventListener('click', () => {
+      rebuildStair(true);
+      showToast('階段ジェネレーターに戻りました', 'info');
+    });
+
+    viewportContainer.addEventListener('dragover', (e) => { e.preventDefault(); });
+    viewportContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadModelFile(file);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = viewportContainer.clientWidth / viewportContainer.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewportContainer.clientWidth, viewportContainer.clientHeight);
+    });
+
+    // ==========================================
+    // キャラクター歩行システム（保存対象外・当たり判定・キーボード/コントローラー対応）
+    // ==========================================
+    const objLoader = new OBJLoader();
+    const charState = {
+      enabled: false,
+      followCamera: true,
+      speed: 2.4,
+      pos: new THREE.Vector3(0, 0, -1.2),
+      velY: 0,
+      onGround: true,
+      yaw: 0,
+      walkPhase: 0,
+      radius: 0.22,
+      mixer: null,
+      walkAction: null,
+      customModel: null,
+      defaultRig: null,
+      keys: {},
+      vpad: { up: false, down: false, left: false, right: false, jump: false },
+      jumpPressedPrev: false
+    };
+
+    const charRoot = new THREE.Group();
+    charRoot.name = '__PreviewCharacter_ExcludedFromExport__';
+    charRoot.visible = false;
+    scene.add(charRoot);
+
+    const charVisualPivot = new THREE.Group();
+    charRoot.add(charVisualPivot);
+
+    function createDefaultCharacterRig() {
+      const rig = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.45, metalness: 0.1 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5, metalness: 0.05 });
+      const limbMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.1 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.56, 0.22), bodyMat);
+      torso.position.y = 1.02;
+      torso.castShadow = true;
+      rig.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 14), headMat);
+      head.position.y = 1.46;
+      head.castShadow = true;
+      rig.add(head);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.08), limbMat);
+      visor.position.set(0, 1.47, 0.11);
+      rig.add(visor);
+
+      const makeLimb = (w, h, d, x, y, mat) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, y, 0);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.y = -h * 0.5;
+        mesh.castShadow = true;
+        pivot.add(mesh);
+        rig.add(pivot);
+        return pivot;
+      };
+
+      rig.userData.leftArm = makeLimb(0.11, 0.48, 0.11, -0.25, 1.26, bodyMat);
+      rig.userData.rightArm = makeLimb(0.11, 0.48, 0.11, 0.25, 1.26, bodyMat);
+      rig.userData.leftLeg = makeLimb(0.14, 0.72, 0.15, -0.10, 0.74, limbMat);
+      rig.userData.rightLeg = makeLimb(0.14, 0.72, 0.15, 0.10, 0.74, limbMat);
+      return rig;
+    }
+
+    function setDefaultCharacter() {
+      if (charState.mixer) {
+        charState.mixer.stopAllAction();
+        charState.mixer = null;
+        charState.walkAction = null;
+      }
+      while (charVisualPivot.children.length > 0) {
+        const child = charVisualPivot.children[0];
+        charVisualPivot.remove(child);
+      }
+      charState.customModel = null;
+      charState.defaultRig = createDefaultCharacterRig();
+      charVisualPivot.add(charState.defaultRig);
+      document.getElementById('char-model-name').textContent = '使用中: 標準3Dキャラクター（保存には含まれません）';
+    }
+    setDefaultCharacter();
+
+    function normalizeAndAttachCharacter(object3d, filename, animations = []) {
+      if (charState.mixer) {
+        charState.mixer.stopAllAction();
+        charState.mixer = null;
+        charState.walkAction = null;
+      }
+      while (charVisualPivot.children.length > 0) {
+        charVisualPivot.remove(charVisualPivot.children[0]);
+      }
+      charState.defaultRig = null;
+
+      object3d.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+          if (!c.material) {
+            c.material = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55, metalness: 0.15 });
+          }
+        }
+      });
+
+      const box = new THREE.Box3().setFromObject(object3d);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const targetHeight = 1.65;
+      const scale = size.y > 0.01 ? targetHeight / size.y : 1.0;
+      object3d.scale.multiplyScalar(scale);
+      object3d.updateMatrixWorld(true);
+
+      const scaledBox = new THREE.Box3().setFromObject(object3d);
+      const scaledCenter = new THREE.Vector3();
+      scaledBox.getCenter(scaledCenter);
+      object3d.position.x -= scaledCenter.x;
+      object3d.position.z -= scaledCenter.z;
+      object3d.position.y -= scaledBox.min.y;
+
+      charVisualPivot.add(object3d);
+      charState.customModel = object3d;
+
+      if (animations && animations.length > 0) {
+        charState.mixer = new THREE.AnimationMixer(object3d);
+        const walkClip = animations.find((a) => /walk|run|move/i.test(a.name)) || animations[0];
+        charState.walkAction = charState.mixer.clipAction(walkClip);
+        charState.walkAction.play();
+        charState.walkAction.paused = true;
+      }
+
+      document.getElementById('char-model-name').textContent = `使用中: ${filename}（保存対象外）`;
+      if (!charState.enabled) setCharacterEnabled(true);
+      showToast(`キャラクター「${filename}」を読み込みました`, 'success');
+    }
+
+    function resetCharacterToStart() {
+      const activeStair = state.isExternalPreview ? state.externalRoot : state.stairGroup;
+      if (activeStair && !state.isExternalPreview) {
+        activeStair.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(activeStair);
+        const yaw = getFacingYaw();
+        const climbDir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        const anchorWorld = state.startAnchorLocal.clone().applyMatrix4(activeStair.matrixWorld);
+        charState.pos.set(
+          anchorWorld.x - climbDir.x * 0.85,
+          Math.max(0, box.min.y),
+          anchorWorld.z - climbDir.z * 0.85
+        );
+        charState.yaw = yaw;
+      } else if (activeStair) {
+        const box = new THREE.Box3().setFromObject(activeStair);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        charState.pos.set(center.x, Math.max(0, box.min.y), box.max.z + 0.8);
+        charState.yaw = Math.PI;
+      } else {
+        charState.pos.set(0, 0, 1.2);
+        charState.yaw = Math.PI;
+      }
+      charState.velY = 0;
+      charState.onGround = true;
+      charRoot.position.copy(charState.pos);
+      charRoot.rotation.y = charState.yaw;
+      if (charState.enabled && charState.followCamera) {
+        const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+        controls.target.set(charState.pos.x, charState.pos.y + 1.0, charState.pos.z);
+        camera.position.copy(controls.target).add(offset);
+        controls.update();
+      }
+    }
+
+    function setCharacterEnabled(flag) {
+      charState.enabled = flag;
+      charRoot.visible = flag;
+      const chk = document.getElementById('chk-char-enabled');
+      if (chk) chk.checked = flag;
+      const btn = document.getElementById('btn-toggle-char');
+      if (btn) {
+        btn.textContent = flag ? '🚶 キャラ: ON' : '🚶 キャラ: OFF';
+        btn.classList.toggle('bg-sky-500/20', flag);
+        btn.classList.toggle('text-sky-300', flag);
+        btn.classList.toggle('border-sky-400/40', flag);
+      }
+      const overlay = document.getElementById('char-hud-overlay');
+      if (overlay) overlay.classList.toggle('hidden', !flag);
+      if (flag) resetCharacterToStart();
+    }
+
+    document.getElementById('btn-toggle-char').addEventListener('click', () => setCharacterEnabled(!charState.enabled));
+    document.getElementById('chk-char-enabled').addEventListener('change', (e) => setCharacterEnabled(e.target.checked));
+    document.getElementById('chk-char-follow').addEventListener('change', (e) => { charState.followCamera = e.target.checked; });
+    document.getElementById('param-char-speed').addEventListener('input', (e) => {
+      charState.speed = parseFloat(e.target.value);
+      document.getElementById('val-char-speed').textContent = `${charState.speed.toFixed(1)} m/s`;
+    });
+    document.getElementById('btn-char-reset-pos').addEventListener('click', () => {
+      resetCharacterToStart();
+      showToast('キャラクターを登り口へ戻しました', 'info');
+    });
+    document.getElementById('btn-vpad-reset').addEventListener('click', resetCharacterToStart);
+    document.getElementById('btn-char-default').addEventListener('click', () => {
+      setDefaultCharacter();
+      showToast('標準キャラクターに戻しました', 'info');
+    });
+
+    const charImportInput = document.getElementById('input-import-char');
+    document.getElementById('btn-import-char').addEventListener('click', () => charImportInput.click());
+    charImportInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      try {
+        if (ext === 'glb' || ext === 'gltf') {
+          const buf = await file.arrayBuffer();
+          gltfLoader.parse(buf, '', (gltf) => {
+            normalizeAndAttachCharacter(gltf.scene, file.name, gltf.animations || []);
+          }, (err) => {
+            console.error(err);
+            showToast('キャラクターGLB/GLTFの読み込みに失敗しました', 'error');
+          });
+        } else if (ext === 'obj') {
+          const text = await file.text();
+          const obj = objLoader.parse(text);
+          normalizeAndAttachCharacter(obj, file.name, []);
+        } else {
+          showToast('キャラクターは .glb / .gltf / .obj に対応しています', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('キャラクター読み込み中にエラーが発生しました', 'error');
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      charState.keys[e.code] = true;
+      if (charState.enabled && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      charState.keys[e.code] = false;
+    });
+
+    document.querySelectorAll('.vpad-btn').forEach((btn) => {
+      const key = btn.dataset.vkey;
+      const setV = (val) => { charState.vpad[key] = val; };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setV(true); });
+      btn.addEventListener('pointerup', () => setV(false));
+      btn.addEventListener('pointerleave', () => setV(false));
+      btn.addEventListener('pointercancel', () => setV(false));
+    });
+
+    window.addEventListener('gamepadconnected', () => {
+      document.getElementById('char-gamepad-status').textContent = '🎮 接続済み';
+      document.getElementById('char-gamepad-status').className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      showToast('コントローラーを検出しました', 'success');
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      document.getElementById('char-gamepad-status').textContent = '🎮 未接続';
+      document.getElementById('char-gamepad-status').className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700';
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const downDir = new THREE.Vector3(0, -1, 0);
+    const camForwardXZ = new THREE.Vector3();
+    const camRightXZ = new THREE.Vector3();
+    const moveDirWorld = new THREE.Vector3();
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    function sampleGroundHeight(x, z, currentY, maxStepUp, collidableObjects, floorY) {
+      let bestY = floorY;
+      const offsets = [
+        [0, 0],
+        [charState.radius * 0.65, 0],
+        [-charState.radius * 0.65, 0],
+        [0, charState.radius * 0.65],
+        [0, -charState.radius * 0.65]
+      ];
+      if (collidableObjects.length > 0) {
+        for (const [ox, oz] of offsets) {
+          raycaster.set(new THREE.Vector3(x + ox, currentY + maxStepUp, z + oz), downDir);
+          raycaster.far = maxStepUp + 4.0;
+          const hits = raycaster.intersectObjects(collidableObjects, true);
+          for (const hit of hits) {
+            if (hit.point.y <= currentY + maxStepUp + 0.02 && hit.point.y > bestY) {
+              bestY = hit.point.y;
+            }
+          }
+        }
+      }
+      return bestY;
+    }
+
+    function updateCharacter(dt) {
+      if (!charState.enabled) return;
+
+      let inX = 0;
+      let inZ = 0;
+      let wantJump = false;
+      let dash = !!(charState.keys['ShiftLeft'] || charState.keys['ShiftRight']);
+
+      if (charState.keys['KeyW'] || charState.keys['ArrowUp'] || charState.vpad.up) inZ += 1;
+      if (charState.keys['KeyS'] || charState.keys['ArrowDown'] || charState.vpad.down) inZ -= 1;
+      if (charState.keys['KeyA'] || charState.keys['ArrowLeft'] || charState.vpad.left) inX -= 1;
+      if (charState.keys['KeyD'] || charState.keys['ArrowRight'] || charState.vpad.right) inX += 1;
+      if (charState.keys['Space'] || charState.vpad.jump) wantJump = true;
+
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const pad of pads) {
+        if (!pad) continue;
+        const ax = Math.abs(pad.axes[0] || 0) > 0.18 ? pad.axes[0] : 0;
+        const ay = Math.abs(pad.axes[1] || 0) > 0.18 ? pad.axes[1] : 0;
+        inX += ax;
+        inZ -= ay;
+        if (pad.buttons[12]?.pressed) inZ += 1;
+        if (pad.buttons[13]?.pressed) inZ -= 1;
+        if (pad.buttons[14]?.pressed) inX -= 1;
+        if (pad.buttons[15]?.pressed) inX += 1;
+        if (pad.buttons[0]?.pressed) wantJump = true;
+        if (pad.buttons[2]?.pressed || pad.buttons[7]?.pressed) dash = true;
+        const statusEl = document.getElementById('char-gamepad-status');
+        if (statusEl && statusEl.textContent !== '🎮 接続済み') {
+          statusEl.textContent = '🎮 接続済み';
+          statusEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        }
+        break;
+      }
+
+      const activeStair = state.isExternalPreview ? state.externalRoot : state.stairGroup;
+      const collidables = activeStair ? [activeStair] : [];
+      let floorY = 0;
+      if (activeStair) {
+        const sBox = new THREE.Box3().setFromObject(activeStair);
+        floorY = Math.min(0, sBox.min.y);
+      }
+
+      const riserEst = state.totalHeight / Math.max(2, state.steps);
+      const maxStepUp = Math.max(0.45, riserEst * 1.9);
+
+      camera.getWorldDirection(camForwardXZ);
+      camForwardXZ.y = 0;
+      if (camForwardXZ.lengthSq() < 1e-5) camForwardXZ.set(0, 0, 1);
+      camForwardXZ.normalize();
+      camRightXZ.crossVectors(camForwardXZ, upVec).normalize();
+
+      moveDirWorld.set(0, 0, 0);
+      moveDirWorld.addScaledVector(camForwardXZ, inZ);
+      moveDirWorld.addScaledVector(camRightXZ, inX);
+      const mag = moveDirWorld.length();
+      const isMoving = mag > 0.05;
+      if (mag > 1) moveDirWorld.divideScalar(mag);
+
+      const moveSpeed = charState.speed * (dash ? 1.65 : 1.0);
+      const prevPos = charState.pos.clone();
+
+      if (isMoving) {
+        const stepVec = moveDirWorld.clone().multiplyScalar(moveSpeed * dt);
+        const dirNorm = moveDirWorld.clone().normalize();
+        let blocked = false;
+
+        if (collidables.length > 0) {
+          for (const hOff of [maxStepUp + 0.12, 1.05]) {
+            raycaster.set(new THREE.Vector3(charState.pos.x, charState.pos.y + hOff, charState.pos.z), dirNorm);
+            raycaster.far = charState.radius + stepVec.length() + 0.04;
+            const wallHits = raycaster.intersectObjects(collidables, true);
+            if (wallHits.length > 0) {
+              const hit = wallHits[0];
+              if (hit.face) {
+                const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+                n.y = 0;
+                if (n.lengthSq() > 0.01) {
+                  n.normalize();
+                  const dot = stepVec.dot(n);
+                  if (dot < 0) stepVec.addScaledVector(n, -dot);
+                } else {
+                  blocked = true;
+                }
+              } else {
+                blocked = true;
+              }
+            }
+          }
+        }
+
+        if (!blocked) {
+          charState.pos.x += stepVec.x;
+          charState.pos.z += stepVec.z;
+        }
+
+        const targetYaw = Math.atan2(dirNorm.x, dirNorm.z);
+        let diff = targetYaw - charState.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        charState.yaw += diff * Math.min(1, dt * 12);
+      }
+
+      if (wantJump && !charState.jumpPressedPrev && charState.onGround) {
+        charState.velY = 6.2;
+        charState.onGround = false;
+      }
+      charState.jumpPressedPrev = wantJump;
+
+      charState.velY -= 18.0 * dt;
+      charState.pos.y += charState.velY * dt;
+
+      const groundY = sampleGroundHeight(charState.pos.x, charState.pos.z, charState.pos.y, maxStepUp, collidables, floorY);
+      if (charState.pos.y <= groundY) {
+        charState.pos.y = groundY;
+        charState.velY = 0;
+        charState.onGround = true;
+      } else {
+        charState.onGround = false;
+      }
+
+      charRoot.position.copy(charState.pos);
+      charRoot.rotation.y = charState.yaw;
+
+      if (charState.mixer && charState.walkAction) {
+        charState.walkAction.paused = !isMoving;
+        charState.mixer.timeScale = isMoving ? (moveSpeed / 2.4) : 1.0;
+        charState.mixer.update(dt);
+      } else if (charState.defaultRig) {
+        const { leftArm, rightArm, leftLeg, rightLeg } = charState.defaultRig.userData;
+        if (isMoving) {
+          charState.walkPhase += dt * moveSpeed * 4.2;
+          const swing = Math.sin(charState.walkPhase) * 0.65;
+          leftLeg.rotation.x = swing;
+          rightLeg.rotation.x = -swing;
+          leftArm.rotation.x = -swing * 0.8;
+          rightArm.rotation.x = swing * 0.8;
+        } else {
+          leftLeg.rotation.x *= 0.85;
+          rightLeg.rotation.x *= 0.85;
+          leftArm.rotation.x *= 0.85;
+          rightArm.rotation.x *= 0.85;
+        }
+      }
+
+      if (charState.followCamera) {
+        const deltaMove = new THREE.Vector3().subVectors(charState.pos, prevPos);
+        controls.target.add(deltaMove);
+        camera.position.add(deltaMove);
+      }
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      updateCharacter(dt);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderStairGrid();
+      rebuildStair(true);
+      animate();
+    });
+  </script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
+
+</body>
+</html>
