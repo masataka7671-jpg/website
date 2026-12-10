@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>島つなぎジェネレーター 特設サイト | DREM PLAY</title>
+<meta name="description" content="海の上の台地を、階段・はしご・橋（全30種）でつないで登る地形を作る3Dジェネレーターです。地面は30種類、無限モードでは歩くほど地形が生成されます。キャラクターで歩いて登れて、GLB／OBJ／Draco圧縮GLBで書き出せます。インストール不要で、ブラウザでそのまま使えます。PC・スマホ対応。">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:linear-gradient(135deg,#e11d48,#6d28d9,#06b6d4); background-size:220% 220%; animation:umgrad 16s ease infinite; color:#16233f; overflow-x:hidden; }
+  @keyframes umgrad { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  .topbar { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:10px 18px; background:rgba(2,6,23,.82); backdrop-filter:blur(6px); }
+  .topbar .logo { color:#fff; font-weight:900; letter-spacing:.35em; font-size:13px; }
+  .topbar nav a { color:#fff; text-decoration:none; font-weight:700; font-size:13px; margin-left:8px; padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.16); }
+  .topbar nav a.buy { background:linear-gradient(90deg,#f43f5e,#d946ef,#6366f1); }
+  .hero { position:relative; padding:120px 20px 70px; text-align:center; background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.16) 0%, rgba(0,0,0,.30) 55%, rgba(0,0,0,.55) 100%); color:#fff; overflow:hidden; }
+  .kicker { display:inline-block; transform:rotate(-3deg); background:linear-gradient(90deg,#f43f5e,#d946ef,#6366f1); color:#fff; font-weight:900; letter-spacing:.3em; font-size:12px; padding:6px 16px; border-radius:4px; }
+  .hero h1 { font-size:clamp(34px,8vw,72px); font-weight:900; line-height:1.15; margin:22px 0 8px; text-shadow:6px 6px 0 rgba(244,63,94,.4); letter-spacing:.02em; }
+  .hero .catch { font-size:clamp(15px,3.4vw,22px); font-weight:700; opacity:.95; }
+  .hero .shot { margin:34px auto 0; width:min(560px,88vw); transform:rotate(-2deg); border:6px solid #fff; border-radius:18px; box-shadow:0 24px 50px rgba(0,0,0,.45); display:block; }
+  .secttl { text-align:center; padding:58px 20px 6px; color:#fff; }
+  .secttl .kick { color:#67e8f9; font-weight:900; letter-spacing:.45em; font-size:12px; }
+  .secttl h2 { font-size:clamp(26px,6vw,42px); font-weight:900; margin-top:8px; }
+  .gallery { max-width:1020px; margin:0 auto; padding:26px 20px 8px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .gallery img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:14px; border:5px solid #fff; box-shadow:0 16px 36px rgba(0,0,0,.35); display:block; }
+  .band { padding:56px 20px; background:rgba(255,255,255,.93); margin-top:44px; }
+  .band .inner { max-width:820px; margin:0 auto; }
+  .band .kick { color:#e11d48; font-weight:900; letter-spacing:.45em; font-size:12px; }
+  .band h2 { font-size:clamp(24px,5vw,36px); font-weight:900; line-height:1.35; margin:10px 0 14px; }
+  .band p { font-size:15.5px; line-height:1.95; }
+  .feats { max-width:1020px; margin:0 auto; padding:30px 20px 64px; display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:20px; }
+  .feat { background:#eef3ff; border-radius:18px; padding:22px 18px 18px; box-shadow:0 14px 30px rgba(0,0,0,.3); }
+  .feat h3 { font-size:18px; font-weight:900; margin-bottom:8px; }
+  .feat .role { color:#2f6bff; font-weight:900; font-size:12px; letter-spacing:.15em; }
+  .feat p { font-size:13.5px; line-height:1.8; margin-top:6px; }
+  .movieprep { max-width:720px; margin:26px auto 62px; padding:52px 20px; text-align:center; border:3px dashed rgba(255,255,255,.65); border-radius:16px; color:#fff; font-weight:900; font-size:17px; background:rgba(2,6,23,.35); width:calc(100% - 40px); }
+  .buyband { background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.16) 0%, rgba(0,0,0,.30) 55%, rgba(0,0,0,.55) 100%); color:#fff; text-align:center; padding:70px 20px; }
+  .buyband h2 { font-size:clamp(26px,6vw,44px); font-weight:900; margin-bottom:8px; }
+  .buyband p { opacity:.92; font-weight:700; margin-bottom:26px; }
+  .btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .btns a { text-decoration:none; font-weight:900; font-size:17px; padding:16px 34px; border-radius:999px; }
+  .btns a.free { background:#fff; color:#16233f; }
+  .btns a.buy { background:linear-gradient(90deg,#f43f5e,#d946ef,#6366f1); color:#fff; box-shadow:0 10px 0 rgba(0,0,0,.25); }
+  .spec { text-align:center; padding:26px 16px 40px; font-size:12.5px; opacity:.75; line-height:2; color:#e6eeff; }
+  .backlink { display:block; text-align:center; padding:0 0 44px; }
+  .backlink a { color:#67e8f9; font-weight:900; text-decoration:none; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">DREM PLAY</div>
+  <nav>
+    <a href="https://website.dreamplayumeshibai09.workers.dev/">公式サイト</a>
+    <a href="tool-3dgame.html">3Dツール一覧</a>
+    <a href="trials/trial-shima.zip" download>体験版ダウンロード</a>
+    <!-- STORES_URL_PLACEHOLDER --><a class="buy" href="https://dreamplay.stores.jp/" target="_blank" rel="noopener">STORESで買う</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <span class="kicker">海上の崖道ジェネレーター ― ¥4,000</span>
+  <h1>島つなぎジェネレーター</h1>
+  <p class="catch">階段・はしご・橋で、島と島をつないで登る。</p>
+  <img class="shot" src="img/card-shima.webp" alt="島つなぎジェネレーター">
+</section>
+
+<div class="secttl"><div class="kick">GALLERY</div><h2>紹介画像</h2></div>
+<div class="gallery">
+  <img src="img/card-shima.webp" alt="島つなぎジェネレーター 紹介画像1">
+  <img src="img/card-shima-2.webp" alt="島つなぎジェネレーター 紹介画像2">
+  <img src="img/card-shima-3.webp" alt="島つなぎジェネレーター 紹介画像3">
+</div>
+
+<section class="band"><div class="inner"><div class="kick">ABOUT</div><h2>島つなぎジェネレーターについて</h2><p>海の上の台地を、階段・はしご・橋でつないで登る地形を作る3Dジェネレーターです。つなぎは階段10種・はしご10種・橋10種の全30種で、「登りを作る」を押すたびに1つずつ伸びていきます。地面は30種類から選べて、段数・1段の高さ・幅・大地の広さも調整できます。有限モードと無限モードがあり、無限モードでは歩くと周囲の地形が次々に生成され続けます。キャラクター操作モードでは、作った地形の中を歩いて登れます（キーボード／ゲームパッド／スマホのタッチ操作対応）。GLB／OBJのキャラクターや置物を読み込んで使うこともできます。作った地形は軽量OBJや一括ZIP（GLB＋OBJ）で書き出せ、Draco圧縮GLBの書き出しにも対応しています。インストール不要で、ブラウザでそのまま使えます。PC・スマホ対応。</p></div></section>
+
+<div class="secttl"><div class="kick">FEATURE</div><h2>特徴</h2></div>
+<div class="feats">
+  <div class="feat">
+    <div class="role">CONNECT</div>
+    <h3>つなぎ全30種</h3>
+    <p>階段10種・はしご10種・橋10種。「登りを作る」を押すたびに台地と台地がつながり、地形が上へ伸びていきます。</p>
+  </div>
+  <div class="feat">
+    <div class="role">INFINITE</div>
+    <h3>無限モードと地面30種</h3>
+    <p>無限モードでは、歩いた周囲の地形が次々に生成され続けます。地面は30種類から選べて、場所ごとに変えられます。</p>
+  </div>
+  <div class="feat">
+    <div class="role">WALK</div>
+    <h3>キャラで歩いて登れる</h3>
+    <p>作った地形をキャラクターで歩けます。GLB／OBJのキャラや置物の読み込み、Draco圧縮GLBの書き出しにも対応しています。</p>
+  </div>
+</div>
+
+<div class="secttl"><div class="kick">PR MOVIE</div><h2>PR動画</h2></div>
+<video src="videos/tool-shima.mp4" controls playsinline preload="metadata" style="width:100%;border-radius:14px;display:block"></video>
+
+<section class="buyband">
+  <h2>いますぐ使えます</h2>
+  <p>価格 ¥4,000 ／ 無料体験版で試せます（体験版では書き出しはできません。書き出しは製品版で）</p>
+  <div class="btns"><a class="free" href="trials/trial-shima.zip" download>体験版ダウンロード（¥0）</a><!-- STORES_URL_PLACEHOLDER --><a class="buy" href="https://dreamplay.stores.jp/" target="_blank" rel="noopener">STORESで買う（¥4,000）</a></div>
+</section>
+<div class="spec">対応：PC / スマートフォン（ブラウザ）　書き出し形式：Draco圧縮GLB / OBJ / ZIP（GLB+OBJ）<br>制作：夢芝居（DREM PLAY）</div>
+<div class="backlink"><a href="tool-3dgame.html#shop">← 3Dゲームツール公式サイトへもどる</a></div>
+</body>
+</html>
