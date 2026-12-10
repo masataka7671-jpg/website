@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1280">
-  <title>134種類 リアル＆創作剣 3Dジェネレーター（GLB / OBJ 出力）</title>
+  <title>134種類 リアル＆創作剣 3Dジェネレーター（GLB / OBJ / FBX 出力）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script>
@@ -59,7 +59,7 @@
           </div>
           <div>
             <h1 class="text-sm font-bold tracking-tight text-white leading-tight">134種類 リアル＆創作剣 3Dジェネレーター</h1>
-            <p class="text-[11px] text-slate-300 leading-tight">実在30種＋創作名刀・大剣・聖剣・魔剣104種 / GLB・OBJ出力</p>
+            <p class="text-[11px] text-slate-300 leading-tight">実在30種＋創作名刀・大剣・聖剣・魔剣104種 / GLB・OBJ・FBX出力</p>
           </div>
         </div>
 
@@ -243,7 +243,7 @@
       <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-          4. 3Dモデル保存 (GLB / OBJ)
+          4. 3Dモデル保存 (GLB / OBJ / FBX)
         </h2>
 
         <div>
@@ -251,15 +251,18 @@
           <input id="export-filename" type="text" value="house_01_medieval_cottage_2026" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button id="btn-export-glb" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-xs shadow-lg transition">⚔🗿 剣＋台座 .GLB（1ファイル）</button>
-          <button id="btn-export-obj" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-xs shadow-lg transition">⚔🗿 剣＋台座 .OBJ（1ファイル）</button>
-          <button id="btn-export-sword-glb" class="py-2 px-3 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">剣のみ .GLB</button>
-          <button id="btn-export-sword-obj" class="py-2 px-3 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">剣のみ .OBJ</button>
-          <button id="btn-export-ped-glb" class="py-2 px-3 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">台座のみ .GLB</button>
-          <button id="btn-export-ped-obj" class="py-2 px-3 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">台座のみ .OBJ</button>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button id="btn-export-glb" class="py-2.5 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-xs shadow-lg transition">⚔🗿 剣＋台座 .GLB</button>
+          <button id="btn-export-obj" class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-xs shadow-lg transition">⚔🗿 剣＋台座 .OBJ</button>
+          <button id="btn-export-fbx" class="py-2.5 px-2 rounded-xl bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white font-semibold text-xs shadow-lg transition">⚔🗿 剣＋台座 .FBX</button>
+          <button id="btn-export-sword-glb" class="py-2 px-2 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">剣のみ .GLB</button>
+          <button id="btn-export-sword-obj" class="py-2 px-2 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">剣のみ .OBJ</button>
+          <button id="btn-export-sword-fbx" class="py-2 px-2 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">剣のみ .FBX</button>
+          <button id="btn-export-ped-glb" class="py-2 px-2 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">台座のみ .GLB</button>
+          <button id="btn-export-ped-obj" class="py-2 px-2 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">台座のみ .OBJ</button>
+          <button id="btn-export-ped-fbx" class="py-2 px-2 rounded-xl bg-slate-600 hover:bg-slate-500 active:bg-slate-700 text-white font-medium text-[11px] transition">台座のみ .FBX</button>
         </div>
-        <p class="text-[11px] text-slate-400 leading-snug">「剣＋台座」ボタンで、剣が台座に刺さった状態のまま1つのファイルに保存されます（これが基本です）。部品だけ欲しい時は「剣のみ」「台座のみ」（ファイル名末尾に _sword / _pedestal）も使えます。</p>
+        <p class="text-[11px] text-slate-400 leading-snug">「剣＋台座」ボタンで、剣が台座に刺さった状態のまま1つのファイルに保存されます（これが基本です）。剣のみ・台座のみのボタンは、部品だけ欲しい時用です。</p>
         <div class="pt-2 border-t border-slate-800/80 space-y-2">
           <div class="text-[11px] font-semibold text-slate-300">外部 3Dモデル読込 (Draco圧縮 GLB / GLTF 対応)</div>
           <div class="grid grid-cols-2 gap-2">
@@ -1692,7 +1695,7 @@
     }
 
     function getBaseName() {
-      return (document.getElementById('export-filename').value || 'sword_model').trim().replace(/\.(glb|obj)$/i, '');
+      return (document.getElementById('export-filename').value || 'sword_model').trim().replace(/\.(glb|obj|fbx)$/i, '');
     }
     function exportGLB(target, suffix) {
       if (!target) return;
@@ -1735,6 +1738,389 @@
     document.getElementById('btn-export-ped-obj').addEventListener('click', () => exportOBJ(state.pedestalGroup, '_pedestal'));
     document.getElementById('btn-export-glb').addEventListener('click', () => exportGLB(state.buildingGroup, ''));
     document.getElementById('btn-export-obj').addEventListener('click', () => exportOBJ(state.buildingGroup, ''));
+
+    // ==========================================
+    // Binary FBX (7.4) エクスポート処理
+    // ==========================================
+    async function textureToPngBytes(texture) {
+      if (!texture || !texture.image) return null;
+      const img = texture.image;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width || img.naturalWidth || 256;
+      canvas.height = img.height || img.naturalHeight || 256;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) return null;
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
+    function createFbxBinaryWriter() {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let totalLen = 0;
+      function pushBytes(u8) { chunks.push(u8); totalLen += u8.byteLength; }
+      function writeU8(v) { pushBytes(new Uint8Array([v & 0xff])); }
+      function writeU32(v) { const b = new ArrayBuffer(4); new DataView(b).setUint32(0, v >>> 0, true); pushBytes(new Uint8Array(b)); }
+      function writeI16(v) { const b = new ArrayBuffer(2); new DataView(b).setInt16(0, v, true); pushBytes(new Uint8Array(b)); }
+      function writeI32(v) { const b = new ArrayBuffer(4); new DataView(b).setInt32(0, v | 0, true); pushBytes(new Uint8Array(b)); }
+      function writeI64(v) { const b = new ArrayBuffer(8); new DataView(b).setBigInt64(0, BigInt(v), true); pushBytes(new Uint8Array(b)); }
+      function writeF64(v) { const b = new ArrayBuffer(8); new DataView(b).setFloat64(0, v, true); pushBytes(new Uint8Array(b)); }
+      function propSize(prop) {
+        switch (prop.t) {
+          case 'C': return 2;
+          case 'Y': return 3;
+          case 'I': return 5;
+          case 'F': return 5;
+          case 'D': return 9;
+          case 'L': return 9;
+          case 'S': return 5 + encoder.encode(prop.v).byteLength;
+          case 'R': return 5 + prop.v.byteLength;
+          case 'i': return 13 + prop.v.length * 4;
+          case 'd': return 13 + prop.v.length * 8;
+          default: return 1;
+        }
+      }
+      function writeProp(prop) {
+        writeU8(prop.t.charCodeAt(0));
+        switch (prop.t) {
+          case 'C': writeU8(prop.v ? 1 : 0); break;
+          case 'Y': writeI16(prop.v); break;
+          case 'I': writeI32(prop.v); break;
+          case 'L': writeI64(prop.v); break;
+          case 'D': writeF64(prop.v); break;
+          case 'S': {
+            const bytes = encoder.encode(prop.v);
+            writeU32(bytes.byteLength);
+            pushBytes(bytes);
+            break;
+          }
+          case 'R': {
+            writeU32(prop.v.byteLength);
+            pushBytes(prop.v);
+            break;
+          }
+          case 'i': {
+            const arr = prop.v instanceof Int32Array ? prop.v : Int32Array.from(prop.v);
+            writeU32(arr.length); writeU32(0); writeU32(arr.byteLength);
+            pushBytes(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength));
+            break;
+          }
+          case 'd': {
+            const arr = prop.v instanceof Float64Array ? prop.v : Float64Array.from(prop.v);
+            writeU32(arr.length); writeU32(0); writeU32(arr.byteLength);
+            pushBytes(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength));
+            break;
+          }
+        }
+      }
+      function writeNode(node) {
+        const nameBytes = encoder.encode(node.name);
+        const props = node.props || [];
+        const children = node.children || [];
+        const propListLen = props.reduce((acc, p) => acc + propSize(p), 0);
+        const endOffsetBuf = new ArrayBuffer(4);
+        pushBytes(new Uint8Array(endOffsetBuf));
+        writeU32(props.length);
+        writeU32(propListLen);
+        writeU8(nameBytes.byteLength);
+        pushBytes(nameBytes);
+        for (let i = 0; i < props.length; i++) writeProp(props[i]);
+        if (children.length > 0 || props.length === 0) {
+          for (let j = 0; j < children.length; j++) writeNode(children[j]);
+          pushBytes(new Uint8Array(13));
+        }
+        new DataView(endOffsetBuf).setUint32(0, totalLen, true);
+      }
+      return {
+        build(topNodes) {
+          pushBytes(encoder.encode('Kaydara FBX Binary  \0'));
+          pushBytes(new Uint8Array([0x1a, 0x00]));
+          writeU32(7400);
+          for (let i = 0; i < topNodes.length; i++) writeNode(topNodes[i]);
+          pushBytes(new Uint8Array(13));
+          pushBytes(new Uint8Array([0xfa, 0xbc, 0xab, 0x09, 0xd0, 0xc8, 0xd4, 0x66, 0xb1, 0x76, 0xfb, 0x83, 0x1c, 0xf7, 0x26, 0x7e]));
+          const pad = (16 - (totalLen % 16)) % 16;
+          if (pad > 0) pushBytes(new Uint8Array(pad));
+          writeU32(0); writeU32(7400); pushBytes(new Uint8Array(120));
+          pushBytes(new Uint8Array([0xf8, 0x5a, 0x8c, 0x6a, 0xde, 0xf5, 0xd9, 0x7e, 0xec, 0xe9, 0x0c, 0xe3, 0x75, 0x8f, 0x29, 0x0b]));
+          const out = new Uint8Array(totalLen);
+          let offset = 0;
+          for (let k = 0; k < chunks.length; k++) {
+            out.set(chunks[k], offset);
+            offset += chunks[k].byteLength;
+          }
+          return out;
+        }
+      };
+    }
+
+    async function exportGroupToFBXBinary(group) {
+      let nextId = 1000000;
+      function genId() { return nextId++; }
+      function P(name, type1, type2, flags, ...vals) {
+        return { name, props: [{ t: 'S', v: name }, { t: 'S', v: type1 }, { t: 'S', v: type2 }, { t: 'S', v: flags }, ...vals] };
+      }
+      const meshes = [];
+      if (state.buildingGroup) state.buildingGroup.updateMatrixWorld(true);
+      group.updateMatrixWorld(true);
+      group.traverse((obj) => { if (obj.isMesh && obj.geometry) meshes.push(obj); });
+
+      const objectNodes = [], connectionNodes = [];
+      const matIdMap = new Map(), texIdMap = new Map();
+      let geomCount = 0, modelCount = 0, matCount = 0, texCount = 0, videoCount = 0;
+
+      function connOO(src, dst) { connectionNodes.push({ name: 'C', props: [{ t: 'S', v: 'OO' }, { t: 'L', v: src }, { t: 'L', v: dst }] }); }
+      function connOP(src, dst, prop) { connectionNodes.push({ name: 'C', props: [{ t: 'S', v: 'OP' }, { t: 'L', v: src }, { t: 'L', v: dst }, { t: 'S', v: prop }] }); }
+
+      async function ensureTexture(tex) {
+        if (!tex) return null;
+        if (texIdMap.has(tex)) return texIdMap.get(tex);
+        const pngBytes = await textureToPngBytes(tex);
+        if (!pngBytes) { texIdMap.set(tex, null); return null; }
+        const videoId = genId(), texId = genId();
+        videoCount++; texCount++;
+        const texName = 'Tex_' + texCount, fileName = texName + '.png';
+        objectNodes.push({
+          name: 'Video',
+          props: [{ t: 'L', v: videoId }, { t: 'S', v: texName + '\0\x01Video' }, { t: 'S', v: 'Clip' }],
+          children: [
+            { name: 'Type', props: [{ t: 'S', v: 'Clip' }] },
+            { name: 'Properties70', children: [P('Path', 'KString', 'XRefUrl', '', { t: 'S', v: fileName })] },
+            { name: 'UseMipMap', props: [{ t: 'I', v: 0 }] },
+            { name: 'Filename', props: [{ t: 'S', v: fileName }] },
+            { name: 'RelativeFilename', props: [{ t: 'S', v: fileName }] },
+            { name: 'Content', props: [{ t: 'R', v: pngBytes }] }
+          ]
+        });
+        objectNodes.push({
+          name: 'Texture',
+          props: [{ t: 'L', v: texId }, { t: 'S', v: texName + '\0\x01Texture' }, { t: 'S', v: '' }],
+          children: [
+            { name: 'Type', props: [{ t: 'S', v: 'TextureVideoClip' }] },
+            { name: 'Version', props: [{ t: 'I', v: 202 }] },
+            { name: 'TextureName', props: [{ t: 'S', v: texName + '\0\x01Texture' }] },
+            { name: 'Properties70', children: [P('UVSet', 'KString', '', '', { t: 'S', v: 'UVMap' }), P('UseMaterial', 'bool', '', '', { t: 'I', v: 1 })] },
+            { name: 'Media', props: [{ t: 'S', v: texName + '\0\x01Video' }] },
+            { name: 'FileName', props: [{ t: 'S', v: fileName }] },
+            { name: 'RelativeFilename', props: [{ t: 'S', v: fileName }] },
+            { name: 'ModelUVTranslation', props: [{ t: 'D', v: 0.0 }, { t: 'D', v: 0.0 }] },
+            { name: 'ModelUVScaling', props: [{ t: 'D', v: 1.0 }, { t: 'D', v: 1.0 }] },
+            { name: 'Texture_Alpha_Source', props: [{ t: 'S', v: 'None' }] }
+          ]
+        });
+        connOO(videoId, texId);
+        texIdMap.set(tex, texId);
+        return texId;
+      }
+
+      async function ensureMaterial(material) {
+        const mat = Array.isArray(material) ? material[0] : material;
+        if (!mat) return null;
+        if (matIdMap.has(mat)) return matIdMap.get(mat);
+        const matId = genId(); matCount++;
+        const matName = 'SwordMat_' + matCount;
+        const col = mat.color || new THREE.Color(0xffffff);
+        const em = mat.emissive || new THREE.Color(0x000000);
+        const emInt = mat.emissiveIntensity != null ? mat.emissiveIntensity : 0;
+        const transp = mat.transparent ? Math.max(0, Math.min(1, 1 - (mat.opacity != null ? mat.opacity : 1))) : 0.0;
+        const shininess = mat.roughness !== undefined ? Math.max(2, (1 - mat.roughness) * 40) : 12.0;
+        const props70 = [
+          P('DiffuseColor', 'Color', '', 'A', { t: 'D', v: col.r }, { t: 'D', v: col.g }, { t: 'D', v: col.b }),
+          P('SpecularColor', 'Color', '', 'A', { t: 'D', v: 0.25 }, { t: 'D', v: 0.25 }, { t: 'D', v: 0.25 }),
+          P('Shininess', 'Number', '', 'A', { t: 'D', v: shininess }),
+          P('TransparencyFactor', 'Number', '', 'A', { t: 'D', v: transp })
+        ];
+        if (emInt > 0 && (em.r > 0 || em.g > 0 || em.b > 0)) {
+          props70.push(P('EmissiveColor', 'Color', '', 'A', { t: 'D', v: em.r }, { t: 'D', v: em.g }, { t: 'D', v: em.b }));
+          props70.push(P('EmissiveFactor', 'Number', '', 'A', { t: 'D', v: Math.min(1.0, emInt) }));
+        }
+        objectNodes.push({
+          name: 'Material',
+          props: [{ t: 'L', v: matId }, { t: 'S', v: matName + '\0\x01Material' }, { t: 'S', v: '' }],
+          children: [
+            { name: 'Version', props: [{ t: 'I', v: 102 }] },
+            { name: 'ShadingModel', props: [{ t: 'S', v: 'phong' }] },
+            { name: 'MultiLayer', props: [{ t: 'I', v: 0 }] },
+            { name: 'Properties70', children: props70 }
+          ]
+        });
+        if (mat.map) {
+          const texId = await ensureTexture(mat.map);
+          if (texId) connOP(texId, matId, 'DiffuseColor');
+        }
+        matIdMap.set(mat, matId);
+        return matId;
+      }
+
+      const vTmp = new THREE.Vector3(), nTmp = new THREE.Vector3();
+      for (let mIdx = 0; mIdx < meshes.length; mIdx++) {
+        const meshObj = meshes[mIdx];
+        const name = (meshObj.name || 'SwordPart_' + mIdx).replace(/[\0\x01]/g, '_');
+        const geo = meshObj.geometry;
+        const posAttr = geo.attributes.position;
+        if (!posAttr || posAttr.count === 0) continue;
+        const normAttr = geo.attributes.normal;
+        const uvAttr = geo.attributes.uv;
+        const colAttr = geo.attributes.color;
+        const indexAttr = geo.index;
+        const worldMat = meshObj.matrixWorld;
+        const normalMat = new THREE.Matrix3().getNormalMatrix(worldMat);
+
+        const vertCount = posAttr.count;
+        const vertices = new Float64Array(vertCount * 3);
+        for (let i = 0; i < vertCount; i++) {
+          vTmp.fromBufferAttribute(posAttr, i).applyMatrix4(worldMat);
+          vertices[i * 3] = vTmp.x; vertices[i * 3 + 1] = vTmp.y; vertices[i * 3 + 2] = vTmp.z;
+        }
+        const triCount = indexAttr ? Math.floor(indexAttr.count / 3) : Math.floor(vertCount / 3);
+        if (triCount === 0) continue;
+
+        const polyIdx = new Int32Array(triCount * 3);
+        const normals = new Float64Array(triCount * 9);
+        const uvs = uvAttr ? new Float64Array(triCount * 6) : null;
+        const colors = colAttr ? new Float64Array(triCount * 12) : null;
+
+        for (let t = 0; t < triCount; t++) {
+          const i0 = indexAttr ? indexAttr.getX(t * 3) : t * 3;
+          const i1 = indexAttr ? indexAttr.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = indexAttr ? indexAttr.getX(t * 3 + 2) : t * 3 + 2;
+          polyIdx[t * 3] = i0; polyIdx[t * 3 + 1] = i1; polyIdx[t * 3 + 2] = ~i2;
+          const tv = [i0, i1, i2];
+          for (let k = 0; k < 3; k++) {
+            const vi = tv[k], pv = t * 3 + k;
+            if (normAttr) {
+              nTmp.fromBufferAttribute(normAttr, vi).applyMatrix3(normalMat).normalize();
+              normals[pv * 3] = nTmp.x; normals[pv * 3 + 1] = nTmp.y; normals[pv * 3 + 2] = nTmp.z;
+            } else {
+              normals[pv * 3 + 1] = 1.0;
+            }
+            if (uvs) { uvs[pv * 2] = uvAttr.getX(vi); uvs[pv * 2 + 1] = uvAttr.getY(vi); }
+            if (colors) {
+              colors[pv * 4] = colAttr.getX(vi);
+              colors[pv * 4 + 1] = colAttr.getY(vi);
+              colors[pv * 4 + 2] = colAttr.getZ(vi);
+              colors[pv * 4 + 3] = 1.0;
+            }
+          }
+        }
+
+        const geomId = genId(), modelId = genId();
+        geomCount++; modelCount++;
+        const geomChildren = [
+          { name: 'Vertices', props: [{ t: 'd', v: vertices }] },
+          { name: 'PolygonVertexIndex', props: [{ t: 'i', v: polyIdx }] },
+          { name: 'GeometryVersion', props: [{ t: 'I', v: 124 }] },
+          {
+            name: 'LayerElementNormal', props: [{ t: 'I', v: 0 }], children: [
+              { name: 'Version', props: [{ t: 'I', v: 102 }] }, { name: 'Name', props: [{ t: 'S', v: '' }] },
+              { name: 'MappingInformationType', props: [{ t: 'S', v: 'ByPolygonVertex' }] },
+              { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'Direct' }] },
+              { name: 'Normals', props: [{ t: 'd', v: normals }] }
+            ]
+          }
+        ];
+        const layerChildren = [
+          { name: 'Version', props: [{ t: 'I', v: 100 }] },
+          { name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementNormal' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] }
+        ];
+        if (colors) {
+          geomChildren.push({
+            name: 'LayerElementColor', props: [{ t: 'I', v: 0 }], children: [
+              { name: 'Version', props: [{ t: 'I', v: 101 }] }, { name: 'Name', props: [{ t: 'S', v: 'Col' }] },
+              { name: 'MappingInformationType', props: [{ t: 'S', v: 'ByPolygonVertex' }] },
+              { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'Direct' }] },
+              { name: 'Colors', props: [{ t: 'd', v: colors }] }
+            ]
+          });
+          layerChildren.push({ name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementColor' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] });
+        }
+        if (uvs) {
+          geomChildren.push({
+            name: 'LayerElementUV', props: [{ t: 'I', v: 0 }], children: [
+              { name: 'Version', props: [{ t: 'I', v: 101 }] }, { name: 'Name', props: [{ t: 'S', v: 'UVMap' }] },
+              { name: 'MappingInformationType', props: [{ t: 'S', v: 'ByPolygonVertex' }] },
+              { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'Direct' }] },
+              { name: 'UV', props: [{ t: 'd', v: uvs }] }
+            ]
+          });
+          layerChildren.push({ name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementUV' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] });
+        }
+        geomChildren.push({
+          name: 'LayerElementMaterial', props: [{ t: 'I', v: 0 }], children: [
+            { name: 'Version', props: [{ t: 'I', v: 101 }] }, { name: 'Name', props: [{ t: 'S', v: '' }] },
+            { name: 'MappingInformationType', props: [{ t: 'S', v: 'AllSame' }] },
+            { name: 'ReferenceInformationType', props: [{ t: 'S', v: 'IndexToDirect' }] },
+            { name: 'Materials', props: [{ t: 'i', v: new Int32Array([0]) }] }
+          ]
+        });
+        layerChildren.push({ name: 'LayerElement', children: [{ name: 'Type', props: [{ t: 'S', v: 'LayerElementMaterial' }] }, { name: 'TypedIndex', props: [{ t: 'I', v: 0 }] }] });
+        geomChildren.push({ name: 'Layer', props: [{ t: 'I', v: 0 }], children: layerChildren });
+
+        objectNodes.push({ name: 'Geometry', props: [{ t: 'L', v: geomId }, { t: 'S', v: name + '_' + mIdx + '\0\x01Geometry' }, { t: 'S', v: 'Mesh' }], children: geomChildren });
+        objectNodes.push({
+          name: 'Model', props: [{ t: 'L', v: modelId }, { t: 'S', v: name + '_' + mIdx + '\0\x01Model' }, { t: 'S', v: 'Mesh' }], children: [
+            { name: 'Version', props: [{ t: 'I', v: 232 }] },
+            { name: 'Properties70', children: [P('ScalingMax', 'Vector3D', 'Vector', '', { t: 'D', v: 0 }, { t: 'D', v: 0 }, { t: 'D', v: 0 }), P('DefaultAttributeIndex', 'int', 'Integer', '', { t: 'I', v: 0 })] },
+            { name: 'Shading', props: [{ t: 'C', v: 1 }] }, { name: 'Culling', props: [{ t: 'S', v: 'CullingOff' }] }
+          ]
+        });
+        connOO(modelId, 0); connOO(geomId, modelId);
+        const matId = await ensureMaterial(meshObj.material);
+        if (matId) connOO(matId, modelId);
+      }
+
+      const defNodes = [
+        { name: 'Version', props: [{ t: 'I', v: 100 }] },
+        { name: 'Count', props: [{ t: 'I', v: 1 + modelCount + geomCount + matCount + texCount + videoCount }] },
+        { name: 'ObjectType', props: [{ t: 'S', v: 'GlobalSettings' }], children: [{ name: 'Count', props: [{ t: 'I', v: 1 }] }] }
+      ];
+      if (modelCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Model' }], children: [{ name: 'Count', props: [{ t: 'I', v: modelCount }] }] });
+      if (geomCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Geometry' }], children: [{ name: 'Count', props: [{ t: 'I', v: geomCount }] }] });
+      if (matCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Material' }], children: [{ name: 'Count', props: [{ t: 'I', v: matCount }] }] });
+      if (texCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Texture' }], children: [{ name: 'Count', props: [{ t: 'I', v: texCount }] }] });
+      if (videoCount) defNodes.push({ name: 'ObjectType', props: [{ t: 'S', v: 'Video' }], children: [{ name: 'Count', props: [{ t: 'I', v: videoCount }] }] });
+
+      return createFbxBinaryWriter().build([
+        { name: 'FBXHeaderExtension', children: [{ name: 'FBXHeaderVersion', props: [{ t: 'I', v: 1003 }] }, { name: 'FBXVersion', props: [{ t: 'I', v: 7400 }] }, { name: 'EncryptionType', props: [{ t: 'I', v: 0 }] }, { name: 'Creator', props: [{ t: 'S', v: 'Sword 3D Generator (Binary FBX 7.4)' }] }] },
+        {
+          name: 'GlobalSettings', children: [
+            { name: 'Version', props: [{ t: 'I', v: 1000 }] },
+            {
+              name: 'Properties70', children: [
+                P('UpAxis', 'int', 'Integer', '', { t: 'I', v: 1 }), P('UpAxisSign', 'int', 'Integer', '', { t: 'I', v: 1 }),
+                P('FrontAxis', 'int', 'Integer', '', { t: 'I', v: 2 }), P('FrontAxisSign', 'int', 'Integer', '', { t: 'I', v: 1 }),
+                P('CoordAxis', 'int', 'Integer', '', { t: 'I', v: 0 }), P('CoordAxisSign', 'int', 'Integer', '', { t: 'I', v: 1 }),
+                P('UnitScaleFactor', 'double', 'Number', '', { t: 'D', v: 100.0 }), P('OriginalUnitScaleFactor', 'double', 'Number', '', { t: 'D', v: 100.0 })
+              ]
+            }
+          ]
+        },
+        { name: 'Documents', children: [{ name: 'Count', props: [{ t: 'I', v: 1 }] }, { name: 'Document', props: [{ t: 'L', v: genId() }, { t: 'S', v: 'Scene' }, { t: 'S', v: 'Scene' }], children: [{ name: 'Properties70', children: [] }, { name: 'RootNode', props: [{ t: 'L', v: 0 }] }] }] },
+        { name: 'References', children: [] },
+        { name: 'Definitions', children: defNodes },
+        { name: 'Objects', children: objectNodes },
+        { name: 'Connections', children: connectionNodes },
+        { name: 'Takes', children: [{ name: 'Current', props: [{ t: 'S', v: '' }] }] }
+      ]);
+    }
+
+    async function exportFBX(target, suffix) {
+      if (!target) return;
+      const name = getBaseName() + suffix;
+      showToast('Binary .FBX (7.4) を生成中...', 'info');
+      try {
+        const fbxBytes = await exportGroupToFBXBinary(target);
+        triggerDownload(new Blob([fbxBytes], { type: 'application/octet-stream' }), `${name}.fbx`);
+        showToast(`「${name}.fbx」を保存しました！`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('FBXの出力中にエラーが発生しました。', 'error');
+      }
+    }
+    document.getElementById('btn-export-sword-fbx').addEventListener('click', () => exportFBX(state.swordGroup, '_sword'));
+    document.getElementById('btn-export-ped-fbx').addEventListener('click', () => exportFBX(state.pedestalGroup, '_pedestal'));
+    document.getElementById('btn-export-fbx').addEventListener('click', () => exportFBX(state.buildingGroup, ''));
+
 
     // ==========================================
     // Draco対応 GLB / GLTF 読み込み処理
