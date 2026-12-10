@@ -74,11 +74,37 @@
           <button id="btn-reset-camera" title="階段全体にカメラを合わせる" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
             全体表示
           </button>
+          <button id="btn-toggle-char" title="キャラクター歩行テストのON/OFF" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            🚶 キャラ: OFF
+          </button>
         </div>
       </div>
 
       <!-- 3Dキャンバスコンテナ -->
       <div id="viewport-container" class="relative w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <!-- キャラクター操作オーバーレイ（ON時のみ表示） -->
+      <div id="char-hud-overlay" class="hidden absolute bottom-14 right-3 z-20 flex flex-col items-end gap-2 pointer-events-none select-none">
+        <div class="bg-slate-900/85 backdrop-blur-xl border border-emerald-500/40 px-3 py-1.5 rounded-xl text-[10px] text-slate-200 shadow-lg pointer-events-auto">
+          <span class="text-emerald-300 font-semibold">WASD / 矢印</span>: 移動 ・ <span class="text-emerald-300 font-semibold">Space</span>: ジャンプ ・ <span class="text-emerald-300 font-semibold">Shift</span>: ダッシュ ・ <span class="text-sky-300">コントローラー対応</span>
+        </div>
+        <div class="flex items-center gap-3 bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 p-2.5 rounded-2xl shadow-xl pointer-events-auto">
+          <div class="grid grid-cols-3 gap-1 w-24 h-24">
+            <div></div>
+            <button type="button" data-vkey="up" class="vpad-btn bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 active:bg-emerald-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">▲</button>
+            <div></div>
+            <button type="button" data-vkey="left" class="vpad-btn bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 active:bg-emerald-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">◀</button>
+            <button type="button" id="btn-vpad-reset" title="登り口に戻る" class="bg-slate-950 hover:bg-slate-700 text-amber-300 rounded-lg text-[10px] font-bold border border-slate-700 flex items-center justify-center">↺</button>
+            <button type="button" data-vkey="right" class="vpad-btn bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 active:bg-emerald-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">▶</button>
+            <div></div>
+            <button type="button" data-vkey="down" class="vpad-btn bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 active:bg-emerald-400 text-slate-200 rounded-lg text-xs font-bold border border-slate-700 flex items-center justify-center">▼</button>
+            <div></div>
+          </div>
+          <button type="button" data-vkey="jump" class="vpad-btn w-14 h-14 rounded-full bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 active:bg-emerald-400 text-emerald-300 border border-emerald-400/50 text-xs font-bold shadow-inner flex items-center justify-center">
+            JUMP
+          </button>
+        </div>
+      </div>
 
       <!-- ボトムHUD -->
       <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
@@ -163,14 +189,14 @@
               <span class="text-slate-300 font-medium">高低差 (Height)</span>
               <span id="val-total-height" class="font-mono font-semibold text-emerald-400">1.80 m</span>
             </div>
-            <input id="param-total-height" type="range" min="0.45" max="6.0" step="0.05" value="1.8" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            <input id="param-total-height" type="range" min="0.45" max="100.0" step="0.05" value="1.8" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
           </div>
           <div>
             <div class="flex justify-between text-xs mb-1">
               <span class="text-slate-300 font-medium">階段幅 (Width)</span>
               <span id="val-width" class="font-mono font-semibold text-emerald-400">2.00 m</span>
             </div>
-            <input id="param-width" type="range" min="0.7" max="4.5" step="0.1" value="2.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            <input id="param-width" type="range" min="0.7" max="10.0" step="0.1" value="2.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
           </div>
         </div>
 
@@ -180,7 +206,7 @@
               <span class="text-slate-300 font-medium">ステップ数</span>
               <span id="val-steps" class="font-mono font-semibold text-emerald-400">12段</span>
             </div>
-            <input id="param-steps" type="range" min="3" max="32" step="1" value="12" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            <input id="param-steps" type="range" min="3" max="1000" step="1" value="12" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
           </div>
           <div>
             <div class="flex justify-between text-xs mb-1">
@@ -197,7 +223,7 @@
               <span class="text-slate-300 font-medium">回転/カーブ角</span>
               <span id="val-angle" class="font-mono font-semibold text-amber-300">270°</span>
             </div>
-            <input id="param-angle" type="range" min="45" max="540" step="15" value="270" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            <input id="param-angle" type="range" min="45" max="36000" step="15" value="270" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
           </div>
           <div>
             <div class="flex justify-between text-xs mb-1">
@@ -216,6 +242,10 @@
           <label class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 cursor-pointer select-none">
             <span class="text-[11px] font-medium text-slate-200">段鼻滑り止めノーズ</span>
             <input id="chk-nosing" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+          </label>
+          <label class="col-span-2 flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 cursor-pointer select-none">
+            <span class="text-[11px] font-medium text-emerald-300">🌀 らせん連結連動（段数に高さ・回転角を追従）</span>
+            <input id="chk-spiral-link" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
           </label>
         </div>
       </section>
@@ -346,6 +376,52 @@
         </div>
       </section>
 
+      <!-- 5. キャラクター歩行テスト（保存対象外） -->
+      <section class="bg-slate-900/75 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 shadow-lg space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            5. キャラクター歩行テスト (階段のみ保存)
+          </h2>
+          <span id="char-gamepad-status" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">🎮 未接続</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 cursor-pointer select-none">
+            <span class="text-[11px] font-medium text-emerald-300">🚶 キャラクター表示</span>
+            <input id="chk-char-enabled" type="checkbox" class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+          </label>
+          <label class="flex items-center justify-between bg-slate-950/60 border border-slate-800/80 rounded-xl px-2.5 py-2 cursor-pointer select-none">
+            <span class="text-[11px] font-medium text-slate-200">🎥 カメラ追従</span>
+            <input id="chk-char-follow" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500" />
+          </label>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">歩く速度 (Walk Speed)</span>
+            <span id="val-char-speed" class="font-mono font-semibold text-sky-400">2.4 m/s</span>
+          </div>
+          <input id="param-char-speed" type="range" min="0.5" max="8.0" step="0.1" value="2.4" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+
+        <div class="flex gap-2">
+          <input id="input-import-char" type="file" accept=".glb,.gltf,.obj" class="hidden" />
+          <button id="btn-import-char" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-medium bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition">
+            🧍 キャラ読込 (.GLB/.OBJ)
+          </button>
+          <button id="btn-char-default" type="button" class="py-2 px-2.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            標準に戻す
+          </button>
+          <button id="btn-char-reset-pos" type="button" class="py-2 px-2.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+            登り口へ
+          </button>
+        </div>
+        <div id="char-model-name" class="text-[11px] font-mono text-slate-400 bg-slate-950/70 border border-slate-800 rounded-lg px-2.5 py-1.5 truncate">
+          使用中: 標準3Dキャラクター（保存には含まれません）
+        </div>
+      </section>
+
     </aside>
   </div>
 
@@ -360,6 +436,7 @@
     import { DRACOExporter } from 'three/addons/exporters/DRACOExporter.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
     import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
     // ==========================================
@@ -637,7 +714,8 @@
       }
       if (clean.length < 2) return;
       const curve = new THREE.CatmullRomCurve3(clean, false, 'catmullrom', 0.2);
-      addPart(parent, new THREE.TubeGeometry(curve, Math.max(16, clean.length * 4), radius, 10, false), material);
+      const tubularSegs = Math.min(480, Math.max(16, clean.length * 2));
+      addPart(parent, new THREE.TubeGeometry(curve, tubularSegs, radius, 8, false), material);
     }
 
     function addExtHandrails(group, centers, dirs, railMat, width, curbOffset = 0) {
@@ -656,7 +734,8 @@
           const forward = dirs[i].clone().normalize();
           const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
           const base = centers[i].clone().addScaledVector(right, off);
-          if (i === 0 || i === centers.length - 1 || i % 3 === 0) {
+          const postInterval = Math.max(3, Math.floor(centers.length / 60));
+          if (i === 0 || i === centers.length - 1 || i % postInterval === 0) {
             addPart(group, new THREE.CylinderGeometry(0.022, 0.022, railH, 8), railMat, [base.x, base.y + railH * 0.5, base.z]);
           }
           topPts.push(base.clone().add(new THREE.Vector3(0, railH, 0)));
@@ -1143,7 +1222,7 @@
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    const sc = 11;
+    const sc = 65;
     sunLight.shadow.camera.left = -sc;
     sunLight.shadow.camera.right = sc;
     sunLight.shadow.camera.top = sc;
@@ -1345,7 +1424,28 @@
 
     bindRange('param-total-height', 'val-total-height', 'totalHeight', (v) => `${v.toFixed(2)} m`, true);
     bindRange('param-width', 'val-width', 'width', (v) => `${v.toFixed(2)} m`, false);
-    bindRange('param-steps', 'val-steps', 'steps', (v) => `${Math.round(v)}段`, false);
+    (() => {
+      const el = document.getElementById('param-steps');
+      const lbl = document.getElementById('val-steps');
+      el.addEventListener('input', () => {
+        const prevSteps = Math.max(1, state.steps);
+        const val = parseFloat(el.value);
+        const linkEl = document.getElementById('chk-spiral-link');
+        if (state.stairType === 'outdoor-spiral' && linkEl && linkEl.checked) {
+          const perStepH = state.totalHeight / prevSteps;
+          const perStepAng = state.angleDeg / prevSteps;
+          state.totalHeight = Math.min(100.0, Math.max(0.45, Math.round(perStepH * val * 20) / 20));
+          state.angleDeg = Math.min(36000, Math.max(45, Math.round((perStepAng * val) / 15) * 15));
+          document.getElementById('param-total-height').value = state.totalHeight;
+          document.getElementById('val-total-height').textContent = `${state.totalHeight.toFixed(2)} m`;
+          document.getElementById('param-angle').value = state.angleDeg;
+          document.getElementById('val-angle').textContent = `${Math.round(state.angleDeg)}°`;
+        }
+        state.steps = val;
+        lbl.textContent = `${Math.round(val)}段`;
+        rebuildStair(state.stairType === 'outdoor-spiral' && linkEl && linkEl.checked);
+      });
+    })();
     bindRange('param-tread-depth', 'val-tread-depth', 'treadDepth', (v) => `${v.toFixed(2)} m`, false);
     bindRange('param-angle', 'val-angle', 'angleDeg', (v) => `${Math.round(v)}°`, false);
     bindRange('param-weathering', 'val-weathering', 'weathering', (v) => `${Math.round(v)}%`, false);
@@ -1497,6 +1597,73 @@
       return await io.writeBinary(doc);
     }
 
+    function createLightweightExportGroup(targetRoot, optimizeTextures = true) {
+      targetRoot.updateMatrixWorld(true);
+      const buckets = new Map();
+      const matCache = new Map();
+
+      function getLightMaterial(srcMat) {
+        if (matCache.has(srcMat)) return matCache.get(srcMat);
+        const cloned = srcMat.clone();
+        cloned.wireframe = false;
+        if (optimizeTextures && cloned.map && cloned.map.image) {
+          try {
+            const img = cloned.map.image;
+            const sz = 256;
+            const c = document.createElement('canvas');
+            c.width = sz;
+            c.height = sz;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, sz, sz);
+            const smallTex = new THREE.CanvasTexture(c);
+            smallTex.wrapS = cloned.map.wrapS;
+            smallTex.wrapT = cloned.map.wrapT;
+            smallTex.repeat.copy(cloned.map.repeat);
+            smallTex.colorSpace = cloned.map.colorSpace;
+            cloned.map = smallTex;
+          } catch (_) {}
+        }
+        matCache.set(srcMat, cloned);
+        return cloned;
+      }
+
+      targetRoot.traverse((child) => {
+        if (!child.isMesh || !child.geometry || !child.material) return;
+        const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+        const lightMat = getLightMaterial(mat);
+        let g = child.geometry.clone();
+        if (g.index) g = g.toNonIndexed();
+        g.applyMatrix4(child.matrixWorld);
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (!g.attributes.uv) {
+          const count = g.attributes.position.count;
+          g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+        }
+        for (const key of Object.keys(g.attributes)) {
+          if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+            g.deleteAttribute(key);
+          }
+        }
+        if (!buckets.has(lightMat)) buckets.set(lightMat, []);
+        buckets.get(lightMat).push(g);
+      });
+
+      const mergedGroup = new THREE.Group();
+      mergedGroup.name = targetRoot.name || 'ExteriorStair';
+      let idx = 0;
+      for (const [mat, geos] of buckets.entries()) {
+        if (geos.length === 0) continue;
+        const merged = mergeGeometries(geos, false);
+        geos.forEach((g) => g.dispose());
+        if (merged) {
+          const mesh = new THREE.Mesh(merged, mat);
+          mesh.name = `StairPart_${idx++}`;
+          mergedGroup.add(mesh);
+        }
+      }
+      return mergedGroup;
+    }
+
     document.getElementById('btn-export-glb').addEventListener('click', () => {
       const targetRoot = state.isExternalPreview ? state.externalRoot : state.stairGroup;
       if (!targetRoot) return;
@@ -1504,13 +1671,7 @@
       const useDraco = document.getElementById('chk-draco-glb').checked;
       const statsEl = document.getElementById('draco-stats');
 
-      const exportClone = targetRoot.clone(true);
-      exportClone.traverse((child) => {
-        if (child.isMesh && child.material) {
-          child.material = child.material.clone();
-          child.material.wireframe = false;
-        }
-      });
+      const exportClone = createLightweightExportGroup(targetRoot, true);
 
       if (useDraco) statsEl.textContent = 'Draco圧縮エンコード中...';
       showToast(useDraco ? 'Draco圧縮 .GLB を生成中...' : '屋外階段 .GLB を生成中...', 'info');
@@ -1606,11 +1767,15 @@
       const targetRoot = state.isExternalPreview ? state.externalRoot : state.stairGroup;
       if (!targetRoot) return;
       const baseName = (document.getElementById('export-filename').value || 'ext_stair').trim().replace(/\.obj$/i, '');
-      showToast('屋外階段 .OBJ を生成中...', 'info');
+      showToast('軽量 .OBJ を生成中...', 'info');
       try {
-        const objText = new OBJExporter().parse(targetRoot);
-        triggerDownload(new Blob([objText], { type: 'text/plain;charset=utf-8' }), `${baseName}.obj`);
-        showToast(`「${baseName}.obj」を保存しました！`, 'success');
+        const lightGroup = createLightweightExportGroup(targetRoot, false);
+        const objText = new OBJExporter().parse(lightGroup);
+        disposeGroupGeometries(lightGroup);
+        const bytes = new Blob([objText], { type: 'text/plain;charset=utf-8' });
+        triggerDownload(bytes, `${baseName}.obj`);
+        document.getElementById('draco-stats').textContent = `軽量OBJ保存: ${formatKB(bytes.size)}`;
+        showToast(`「${baseName}.obj」(${formatKB(bytes.size)}) を保存しました！`, 'success');
       } catch (err) {
         console.error(err);
         showToast('OBJの出力に失敗しました', 'error');
@@ -1725,8 +1890,462 @@
       renderer.setSize(viewportContainer.clientWidth, viewportContainer.clientHeight);
     });
 
+    // ==========================================
+    // キャラクター歩行システム（保存対象外・当たり判定・キーボード/コントローラー対応）
+    // ==========================================
+    const objLoader = new OBJLoader();
+    const charState = {
+      enabled: false,
+      followCamera: true,
+      speed: 2.4,
+      pos: new THREE.Vector3(0, 0, -1.2),
+      velY: 0,
+      onGround: true,
+      yaw: 0,
+      walkPhase: 0,
+      radius: 0.22,
+      mixer: null,
+      walkAction: null,
+      customModel: null,
+      defaultRig: null,
+      keys: {},
+      vpad: { up: false, down: false, left: false, right: false, jump: false },
+      jumpPressedPrev: false
+    };
+
+    const charRoot = new THREE.Group();
+    charRoot.name = '__PreviewCharacter_ExcludedFromExport__';
+    charRoot.visible = false;
+    scene.add(charRoot);
+
+    const charVisualPivot = new THREE.Group();
+    charRoot.add(charVisualPivot);
+
+    function createDefaultCharacterRig() {
+      const rig = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45, metalness: 0.1 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5, metalness: 0.05 });
+      const limbMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6, metalness: 0.1 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.56, 0.22), bodyMat);
+      torso.position.y = 1.02;
+      torso.castShadow = true;
+      rig.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 14), headMat);
+      head.position.y = 1.46;
+      head.castShadow = true;
+      rig.add(head);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.08), limbMat);
+      visor.position.set(0, 1.47, 0.11);
+      rig.add(visor);
+
+      const makeLimb = (w, h, d, x, y, mat) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, y, 0);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.y = -h * 0.5;
+        mesh.castShadow = true;
+        pivot.add(mesh);
+        rig.add(pivot);
+        return pivot;
+      };
+
+      rig.userData.leftArm = makeLimb(0.11, 0.48, 0.11, -0.25, 1.26, bodyMat);
+      rig.userData.rightArm = makeLimb(0.11, 0.48, 0.11, 0.25, 1.26, bodyMat);
+      rig.userData.leftLeg = makeLimb(0.14, 0.72, 0.15, -0.10, 0.74, limbMat);
+      rig.userData.rightLeg = makeLimb(0.14, 0.72, 0.15, 0.10, 0.74, limbMat);
+      return rig;
+    }
+
+    function setDefaultCharacter() {
+      if (charState.mixer) {
+        charState.mixer.stopAllAction();
+        charState.mixer = null;
+        charState.walkAction = null;
+      }
+      while (charVisualPivot.children.length > 0) {
+        const child = charVisualPivot.children[0];
+        charVisualPivot.remove(child);
+      }
+      charState.customModel = null;
+      charState.defaultRig = createDefaultCharacterRig();
+      charVisualPivot.add(charState.defaultRig);
+      document.getElementById('char-model-name').textContent = '使用中: 標準3Dキャラクター（保存には含まれません）';
+    }
+    setDefaultCharacter();
+
+    function normalizeAndAttachCharacter(object3d, filename, animations = []) {
+      if (charState.mixer) {
+        charState.mixer.stopAllAction();
+        charState.mixer = null;
+        charState.walkAction = null;
+      }
+      while (charVisualPivot.children.length > 0) {
+        charVisualPivot.remove(charVisualPivot.children[0]);
+      }
+      charState.defaultRig = null;
+
+      object3d.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+          if (!c.material) {
+            c.material = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55, metalness: 0.15 });
+          }
+        }
+      });
+
+      const box = new THREE.Box3().setFromObject(object3d);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const targetHeight = 1.65;
+      const scale = size.y > 0.01 ? targetHeight / size.y : 1.0;
+      object3d.scale.multiplyScalar(scale);
+      object3d.updateMatrixWorld(true);
+
+      const scaledBox = new THREE.Box3().setFromObject(object3d);
+      const scaledCenter = new THREE.Vector3();
+      scaledBox.getCenter(scaledCenter);
+      object3d.position.x -= scaledCenter.x;
+      object3d.position.z -= scaledCenter.z;
+      object3d.position.y -= scaledBox.min.y;
+
+      charVisualPivot.add(object3d);
+      charState.customModel = object3d;
+
+      if (animations && animations.length > 0) {
+        charState.mixer = new THREE.AnimationMixer(object3d);
+        const walkClip = animations.find((a) => /walk|run|move/i.test(a.name)) || animations[0];
+        charState.walkAction = charState.mixer.clipAction(walkClip);
+        charState.walkAction.play();
+        charState.walkAction.paused = true;
+      }
+
+      document.getElementById('char-model-name').textContent = `使用中: ${filename}（保存対象外）`;
+      if (!charState.enabled) setCharacterEnabled(true);
+      showToast(`キャラクター「${filename}」を読み込みました`, 'success');
+    }
+
+    function resetCharacterToStart() {
+      const activeStair = state.isExternalPreview ? state.externalRoot : state.stairGroup;
+      if (activeStair) {
+        const box = new THREE.Box3().setFromObject(activeStair);
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        const startZ = box.min.z - 0.8;
+        charState.pos.set(center.x, Math.max(0, box.min.y), startZ);
+        charState.yaw = 0;
+      } else {
+        charState.pos.set(0, 0, -1.2);
+        charState.yaw = 0;
+      }
+      charState.velY = 0;
+      charState.onGround = true;
+      charRoot.position.copy(charState.pos);
+      charRoot.rotation.y = charState.yaw;
+      if (charState.enabled && charState.followCamera) {
+        const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+        controls.target.set(charState.pos.x, charState.pos.y + 1.0, charState.pos.z);
+        camera.position.copy(controls.target).add(offset);
+        controls.update();
+      }
+    }
+
+    function setCharacterEnabled(flag) {
+      charState.enabled = flag;
+      charRoot.visible = flag;
+      const chk = document.getElementById('chk-char-enabled');
+      if (chk) chk.checked = flag;
+      const btn = document.getElementById('btn-toggle-char');
+      if (btn) {
+        btn.textContent = flag ? '🚶 キャラ: ON' : '🚶 キャラ: OFF';
+        btn.classList.toggle('bg-emerald-500/20', flag);
+        btn.classList.toggle('text-emerald-300', flag);
+        btn.classList.toggle('border-emerald-400/40', flag);
+      }
+      const overlay = document.getElementById('char-hud-overlay');
+      if (overlay) overlay.classList.toggle('hidden', !flag);
+      if (flag) resetCharacterToStart();
+    }
+
+    document.getElementById('btn-toggle-char').addEventListener('click', () => setCharacterEnabled(!charState.enabled));
+    document.getElementById('chk-char-enabled').addEventListener('change', (e) => setCharacterEnabled(e.target.checked));
+    document.getElementById('chk-char-follow').addEventListener('change', (e) => { charState.followCamera = e.target.checked; });
+    document.getElementById('param-char-speed').addEventListener('input', (e) => {
+      charState.speed = parseFloat(e.target.value);
+      document.getElementById('val-char-speed').textContent = `${charState.speed.toFixed(1)} m/s`;
+    });
+    document.getElementById('btn-char-reset-pos').addEventListener('click', () => {
+      resetCharacterToStart();
+      showToast('キャラクターを登り口へ戻しました', 'info');
+    });
+    document.getElementById('btn-vpad-reset').addEventListener('click', resetCharacterToStart);
+    document.getElementById('btn-char-default').addEventListener('click', () => {
+      setDefaultCharacter();
+      showToast('標準キャラクターに戻しました', 'info');
+    });
+
+    const charImportInput = document.getElementById('input-import-char');
+    document.getElementById('btn-import-char').addEventListener('click', () => charImportInput.click());
+    charImportInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      try {
+        if (ext === 'glb' || ext === 'gltf') {
+          const buf = await file.arrayBuffer();
+          gltfLoader.parse(buf, '', (gltf) => {
+            normalizeAndAttachCharacter(gltf.scene, file.name, gltf.animations || []);
+          }, (err) => {
+            console.error(err);
+            showToast('キャラクターGLB/GLTFの読み込みに失敗しました', 'error');
+          });
+        } else if (ext === 'obj') {
+          const text = await file.text();
+          const obj = objLoader.parse(text);
+          normalizeAndAttachCharacter(obj, file.name, []);
+        } else {
+          showToast('キャラクターは .glb / .gltf / .obj に対応しています', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('キャラクター読み込み中にエラーが発生しました', 'error');
+      }
+    });
+
+    // キーボード入力
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      charState.keys[e.code] = true;
+      if (charState.enabled && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      charState.keys[e.code] = false;
+    });
+
+    // 仮想コントローラー入力
+    document.querySelectorAll('.vpad-btn').forEach((btn) => {
+      const key = btn.dataset.vkey;
+      const setV = (val) => { charState.vpad[key] = val; };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setV(true); });
+      btn.addEventListener('pointerup', () => setV(false));
+      btn.addEventListener('pointerleave', () => setV(false));
+      btn.addEventListener('pointercancel', () => setV(false));
+    });
+
+    // ゲームパッド接続通知
+    window.addEventListener('gamepadconnected', () => {
+      document.getElementById('char-gamepad-status').textContent = '🎮 接続済み';
+      document.getElementById('char-gamepad-status').className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      showToast('コントローラーを検出しました', 'success');
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      document.getElementById('char-gamepad-status').textContent = '🎮 未接続';
+      document.getElementById('char-gamepad-status').className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700';
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const downDir = new THREE.Vector3(0, -1, 0);
+    const camForwardXZ = new THREE.Vector3();
+    const camRightXZ = new THREE.Vector3();
+    const moveDirWorld = new THREE.Vector3();
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    function sampleGroundHeight(x, z, currentY, maxStepUp, collidableObjects, floorY) {
+      let bestY = floorY;
+      const offsets = [
+        [0, 0],
+        [charState.radius * 0.65, 0],
+        [-charState.radius * 0.65, 0],
+        [0, charState.radius * 0.65],
+        [0, -charState.radius * 0.65]
+      ];
+      if (collidableObjects.length > 0) {
+        for (const [ox, oz] of offsets) {
+          raycaster.set(new THREE.Vector3(x + ox, currentY + maxStepUp, z + oz), downDir);
+          raycaster.far = maxStepUp + 4.0;
+          const hits = raycaster.intersectObjects(collidableObjects, true);
+          for (const hit of hits) {
+            if (hit.point.y <= currentY + maxStepUp + 0.02 && hit.point.y > bestY) {
+              bestY = hit.point.y;
+            }
+          }
+        }
+      }
+      return bestY;
+    }
+
+    function updateCharacter(dt) {
+      if (!charState.enabled) return;
+
+      let inX = 0;
+      let inZ = 0;
+      let wantJump = false;
+      let dash = !!(charState.keys['ShiftLeft'] || charState.keys['ShiftRight']);
+
+      if (charState.keys['KeyW'] || charState.keys['ArrowUp'] || charState.vpad.up) inZ += 1;
+      if (charState.keys['KeyS'] || charState.keys['ArrowDown'] || charState.vpad.down) inZ -= 1;
+      if (charState.keys['KeyA'] || charState.keys['ArrowLeft'] || charState.vpad.left) inX -= 1;
+      if (charState.keys['KeyD'] || charState.keys['ArrowRight'] || charState.vpad.right) inX += 1;
+      if (charState.keys['Space'] || charState.vpad.jump) wantJump = true;
+
+      // Web Gamepad API 読み取り
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const pad of pads) {
+        if (!pad) continue;
+        const ax = Math.abs(pad.axes[0] || 0) > 0.18 ? pad.axes[0] : 0;
+        const ay = Math.abs(pad.axes[1] || 0) > 0.18 ? pad.axes[1] : 0;
+        inX += ax;
+        inZ -= ay;
+        if (pad.buttons[12]?.pressed) inZ += 1; // D-pad Up
+        if (pad.buttons[13]?.pressed) inZ -= 1; // D-pad Down
+        if (pad.buttons[14]?.pressed) inX -= 1; // D-pad Left
+        if (pad.buttons[15]?.pressed) inX += 1; // D-pad Right
+        if (pad.buttons[0]?.pressed) wantJump = true; // A / Cross
+        if (pad.buttons[2]?.pressed || pad.buttons[7]?.pressed) dash = true; // X / R2
+        const statusEl = document.getElementById('char-gamepad-status');
+        if (statusEl && statusEl.textContent !== '🎮 接続済み') {
+          statusEl.textContent = '🎮 接続済み';
+          statusEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        }
+        break;
+      }
+
+      const activeStair = state.isExternalPreview ? state.externalRoot : state.stairGroup;
+      const collidables = activeStair ? [activeStair] : [];
+      let floorY = 0;
+      if (activeStair) {
+        const sBox = new THREE.Box3().setFromObject(activeStair);
+        floorY = Math.min(0, sBox.min.y);
+      }
+
+      const riserEst = state.totalHeight / Math.max(2, state.steps);
+      const maxStepUp = Math.max(0.45, riserEst * 1.9);
+
+      camera.getWorldDirection(camForwardXZ);
+      camForwardXZ.y = 0;
+      if (camForwardXZ.lengthSq() < 1e-5) camForwardXZ.set(0, 0, 1);
+      camForwardXZ.normalize();
+      camRightXZ.crossVectors(camForwardXZ, upVec).normalize();
+
+      moveDirWorld.set(0, 0, 0);
+      moveDirWorld.addScaledVector(camForwardXZ, inZ);
+      moveDirWorld.addScaledVector(camRightXZ, inX);
+      const mag = moveDirWorld.length();
+      const isMoving = mag > 0.05;
+      if (mag > 1) moveDirWorld.divideScalar(mag);
+
+      const moveSpeed = charState.speed * (dash ? 1.65 : 1.0);
+      const prevPos = charState.pos.clone();
+
+      if (isMoving) {
+        const stepVec = moveDirWorld.clone().multiplyScalar(moveSpeed * dt);
+        const dirNorm = moveDirWorld.clone().normalize();
+        let blocked = false;
+
+        // 腰〜胸の高さで壁・手すり・高い段差との水平当たり判定
+        if (collidables.length > 0) {
+          for (const hOff of [maxStepUp + 0.12, 1.05]) {
+            raycaster.set(new THREE.Vector3(charState.pos.x, charState.pos.y + hOff, charState.pos.z), dirNorm);
+            raycaster.far = charState.radius + stepVec.length() + 0.04;
+            const wallHits = raycaster.intersectObjects(collidables, true);
+            if (wallHits.length > 0) {
+              const hit = wallHits[0];
+              if (hit.face) {
+                const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+                n.y = 0;
+                if (n.lengthSq() > 0.01) {
+                  n.normalize();
+                  const dot = stepVec.dot(n);
+                  if (dot < 0) stepVec.addScaledVector(n, -dot);
+                } else {
+                  blocked = true;
+                }
+              } else {
+                blocked = true;
+              }
+            }
+          }
+        }
+
+        if (!blocked) {
+          charState.pos.x += stepVec.x;
+          charState.pos.z += stepVec.z;
+        }
+
+        const targetYaw = Math.atan2(dirNorm.x, dirNorm.z);
+        let diff = targetYaw - charState.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        charState.yaw += diff * Math.min(1, dt * 12);
+      }
+
+      // ジャンプ＆重力＆階段段差の上り下り
+      if (wantJump && !charState.jumpPressedPrev && charState.onGround) {
+        charState.velY = 6.2;
+        charState.onGround = false;
+      }
+      charState.jumpPressedPrev = wantJump;
+
+      charState.velY -= 18.0 * dt;
+      charState.pos.y += charState.velY * dt;
+
+      const groundY = sampleGroundHeight(charState.pos.x, charState.pos.z, charState.pos.y, maxStepUp, collidables, floorY);
+      if (charState.pos.y <= groundY) {
+        charState.pos.y = groundY;
+        charState.velY = 0;
+        charState.onGround = true;
+      } else {
+        charState.onGround = false;
+      }
+
+      charRoot.position.copy(charState.pos);
+      charRoot.rotation.y = charState.yaw;
+
+      // 歩行アニメーション
+      if (charState.mixer && charState.walkAction) {
+        charState.walkAction.paused = !isMoving;
+        charState.mixer.timeScale = isMoving ? (moveSpeed / 2.4) : 1.0;
+        charState.mixer.update(dt);
+      } else if (charState.defaultRig) {
+        const { leftArm, rightArm, leftLeg, rightLeg } = charState.defaultRig.userData;
+        if (isMoving) {
+          charState.walkPhase += dt * moveSpeed * 4.2;
+          const swing = Math.sin(charState.walkPhase) * 0.65;
+          leftLeg.rotation.x = swing;
+          rightLeg.rotation.x = -swing;
+          leftArm.rotation.x = -swing * 0.8;
+          rightArm.rotation.x = swing * 0.8;
+        } else {
+          leftLeg.rotation.x *= 0.85;
+          rightLeg.rotation.x *= 0.85;
+          leftArm.rotation.x *= 0.85;
+          rightArm.rotation.x *= 0.85;
+        }
+      }
+
+      // カメラ追従
+      if (charState.followCamera) {
+        const deltaMove = new THREE.Vector3().subVectors(charState.pos, prevPos);
+        controls.target.add(deltaMove);
+        camera.position.add(deltaMove);
+      }
+    }
+
+    const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      updateCharacter(dt);
       controls.update();
       renderer.render(scene, camera);
     }
