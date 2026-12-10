@@ -2,7 +2,7 @@
 <html lang="ja" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=1280">
   <title>30種類 地面・地形 3Dジェネレーター (GLB / OBJ出力)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -244,6 +244,18 @@
             <span>.OBJ 保存</span>
           </button>
         </div>
+        <div class="pt-2 border-t border-slate-800/80 space-y-2">
+          <div class="text-[11px] font-semibold text-slate-300">外部 3Dモデル読込 (Draco圧縮 GLB / GLTF 対応)</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="input-import-glb" type="file" accept=".glb,.gltf" class="hidden" />
+            <button id="btn-import-glb" type="button" class="py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white font-semibold text-xs shadow transition">
+              📂 GLB/GLTF 読込
+            </button>
+            <button id="btn-clear-imported-glb" type="button" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs transition">
+              🗑️ 読込クリア
+            </button>
+          </div>
+        </div>
       </section>
 
     </aside>
@@ -257,6 +269,8 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
     // ==========================================
     // 30種類の地面・地形カタログ
@@ -365,6 +379,7 @@
     const state = {
       ...DEFAULT_STATE,
       groundGroup: null,
+      importedGroup: null,
       materialsCache: {}
     };
 
@@ -1134,6 +1149,72 @@
       }
     });
 
+    // ==========================================
+    // Draco対応 GLB / GLTF 読み込み処理
+    // ==========================================
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function clearImportedModel() {
+      if (!state.importedGroup) return;
+      scene.remove(state.importedGroup);
+      state.importedGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry) obj.geometry.dispose();
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
+        }
+      });
+      state.importedGroup = null;
+    }
+
+    const inputImportGlb = document.getElementById('input-import-glb');
+    document.getElementById('btn-import-glb').addEventListener('click', () => {
+      inputImportGlb.value = '';
+      inputImportGlb.click();
+    });
+    document.getElementById('btn-clear-imported-glb').addEventListener('click', () => {
+      if (!state.importedGroup) {
+        showToast('読み込まれた外部モデルはありません', 'info');
+        return;
+      }
+      clearImportedModel();
+      showToast('読み込んだ外部モデルを削除しました', 'info');
+    });
+    inputImportGlb.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      showToast(`「${file.name}」を読み込み中 (Draco対応)...`, 'info');
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          URL.revokeObjectURL(url);
+          clearImportedModel();
+          const imported = gltf.scene || gltf.scenes[0];
+          imported.name = 'ImportedGLTF';
+          imported.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+          state.importedGroup = imported;
+          scene.add(imported);
+          fitCameraToGround(new THREE.Box3().setFromObject(imported));
+          showToast(`「${file.name}」を読み込みました！`, 'success');
+        },
+        undefined,
+        (err) => {
+          URL.revokeObjectURL(url);
+          console.error(err);
+          showToast('GLB/GLTFの読み込みに失敗しました', 'error');
+        }
+      );
+    });
+
     window.addEventListener('resize', () => {
       camera.aspect = viewportContainer.clientWidth / viewportContainer.clientHeight;
       camera.updateProjectionMatrix();
@@ -1152,5 +1233,74 @@
       animate();
     });
   </script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
 </body>
 </html>
