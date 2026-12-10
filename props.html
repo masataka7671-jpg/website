@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280">
+  <title>ファンタジー小物 3Dジェネレーター（Draco対応・GLB/DRC/OBJ保存）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <!-- Draco Encoder は高速化のため Web Worker 内で読み込む（メインスレッドでは読み込まない） -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    canvas { display: block; outline: none; }
+    input[type="range"] { accent-color: #f59e0b; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
+  <div class="flex flex-col lg:flex-row min-h-screen lg:h-screen w-full lg:overflow-hidden">
+    <!-- 左コントロールパネル -->
+    <aside class="w-full lg:w-[410px] xl:w-[440px] shrink-0 bg-slate-900/95 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:h-full z-20 shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-bold text-lg shrink-0">
+            🪙
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold tracking-tight text-white truncate">ファンタジー小物 3Dジェネレーター</h1>
+            <p class="text-[11px] text-slate-400 truncate">焚き火・革袋・金貨銀貨・結晶・水晶玉（全11種）</p>
+          </div>
+        </div>
+        <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition shrink-0">
+          🎥 視点
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- 1. 小物カタログ (11種類) -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              1. 小物カタログ（全11種類）
+            </h2>
+            <span id="item-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">#01</span>
+          </div>
+          <div id="item-grid" class="grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- 2. サイズ・ディテール・色調整 -->
+        <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              2. サイズ・数量・カラー調整
+            </h2>
+            <button id="btn-reset-params" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              ↺ 初期化
+            </button>
+          </div>
+          <div class="space-y-2.5 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">全体の大きさ</span>
+                <span id="val-scale" class="font-mono text-amber-400">1.00x</span>
+              </div>
+              <input id="slider-scale" type="range" min="0.5" max="2.5" step="0.05" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">ディテール密度（コイン枚数・炎勢など）</span>
+                <span id="val-density" class="font-mono text-emerald-400">1.00x</span>
+              </div>
+              <input id="slider-density" type="range" min="0.5" max="1.6" step="0.1" value="1.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <label class="flex items-center justify-between bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer">
+                <span class="text-[11px] text-slate-300">メイン色</span>
+                <input id="color-main" type="color" value="#eab308" class="w-8 h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+              </label>
+              <label class="flex items-center justify-between bg-slate-900/80 p-2 rounded-lg border border-slate-800 cursor-pointer">
+                <span class="text-[11px] text-slate-300">発光・アクセント</span>
+                <input id="color-accent" type="color" value="#38bdf8" class="w-8 h-6 rounded cursor-pointer bg-transparent border-0 p-0" />
+              </label>
+            </div>
+            <button id="btn-reset-color" class="w-full py-1.5 rounded-lg text-[11px] bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-800 transition">
+              ↺ 標準カラーに戻す
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. 表示設定 -->
+        <section class="space-y-2 pt-2 border-t border-slate-800/80">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+            3. ライティング・表示
+          </h2>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btn-lighting" class="px-2 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+              ☀️ 昼間
+            </button>
+            <button id="btn-wireframe" class="px-2 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              🕸️ ワイヤー
+            </button>
+            <button id="btn-autorotate" class="px-2 py-2 rounded-xl text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+              🔄 回転ON
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. Draco圧縮 & 3D書き出し -->
+        <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            4. Draco圧縮＆3Dモデル書き出し
+          </h2>
+          <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="chk-draco-glb" class="flex items-center gap-2 text-xs font-semibold text-emerald-300 cursor-pointer select-none">
+                <input id="chk-draco-glb" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-500 cursor-pointer" />
+                <span>🗜️ GLBにDraco圧縮を適用</span>
+              </label>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">KHR_draco</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400 shrink-0">圧縮プリセット</span>
+              <select id="select-draco-preset" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-amber-400">
+                <option value="balanced" selected>バランス (Edgebreaker Lv.5)</option>
+                <option value="max">最高圧縮 (Edgebreaker Lv.0)</option>
+                <option value="fast">高速デコード (Sequential Lv.10)</option>
+              </select>
+            </div>
+            <div id="draco-stats" class="text-[11px] font-mono text-slate-400 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 truncate">
+              Draco準備完了（GLB/DRC書き出しで圧縮率表示）
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-export-glb" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              📦 GLB 保存
+            </button>
+            <button id="btn-export-drc" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              🗜️ DRC 保存
+            </button>
+            <button id="btn-export-obj" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+              📄 OBJ 保存
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="input-import-model" type="file" accept=".glb,.gltf,.drc" class="hidden" />
+            <button id="btn-import-model" class="flex-1 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+              📂 Draco / GLB 読込検証
+            </button>
+            <button id="btn-restore-prop" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition">
+              ↩️ 小物に戻る
+            </button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 右3Dビューポート -->
+    <main class="relative flex-1 h-[58vh] lg:h-full bg-slate-950 overflow-hidden">
+      <div id="viewport-container" class="w-full h-full"></div>
+
+      <!-- 上部HUD -->
+      <div class="pointer-events-none absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-2">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl px-4 py-2.5 shadow-xl max-w-md">
+          <div class="flex items-center gap-2">
+            <span id="hud-icon" class="text-lg">🔥</span>
+            <span id="hud-title" class="text-sm font-bold text-white">冒険者の焚き火</span>
+            <span id="hud-cat" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              キャンプ・炎
+            </span>
+          </div>
+          <p id="hud-desc" class="text-xs text-slate-300 mt-1">焦げた割薪を井桁に組み、炎と火の粉が舞い上がる焚き火</p>
+        </div>
+      </div>
+
+      <!-- 下部操作ヒント -->
+      <div class="pointer-events-none absolute bottom-4 left-4 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 text-[11px] text-slate-400">
+        左ドラッグ: 回転 ｜ 右ドラッグ: 移動 ｜ ホイール: 拡大縮小
+      </div>
+
+      <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+    import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    // ==========================================
+    // 11種類の小物カタログ（最初の8種は添付画像8枚に忠実対応）
+    // ==========================================
+    const PROP_CATALOG = [
+      { id: 'campfire',       icon: '🔥', cat: 'キャンプ', name: '冒険者の焚き火', desc: '焦げた割薪を井桁に組み、炎と火の粉が舞い上がる焚き火', colors: ['#7c4a24', '#f97316'] },
+      { id: 'money-bag',      icon: '💰', cat: '財宝', name: '金貨の革巾着袋', desc: 'ステッチ入り茶革袋と革紐の口から星紋章の金貨が溢れる', colors: ['#7c3f1d', '#eab308'] },
+      { id: 'rune-gold',      icon: '🪙', cat: '通貨', name: 'ルーン八芒星金貨', desc: '縄目縁・ルーン文字リング・八芒星ケルト紋章の精巧な金貨', colors: ['#eab308', '#fef08a'] },
+      { id: 'prism-crystal',  icon: '💎', cat: '魔法鉱石', name: '虹色プリズム結晶', desc: '両端尖塔の六角柱に虹色のオーロラ光が揺らめく魔法結晶', colors: ['#ffffff', '#38bdf8'] },
+      { id: 'astral-orb',     icon: '🔮', cat: '魔法具', name: '星雲の水晶オーブ', desc: '透き通る水晶球の中に青い星雲と光の筋が輝く魔法球', colors: ['#e0f2fe', '#3b82f6'] },
+      { id: 'silver-pile',    icon: '🥈', cat: '財宝', name: '刻印入り銀貨の山', desc: 'ドラゴン・城・三日月・鷲の刻印入り銀貨が重なるコインの山', colors: ['#cbd5e1', '#94a3b8'] },
+      { id: 'griffin-silver', icon: '🦅', cat: '通貨', name: 'グリフィン紋章銀貨', desc: 'ケルト組紐とルーン文字・中央にグリフィンを刻んだ銀貨', colors: ['#e2e8f0', '#64748b'] },
+      { id: 'gold-pile',      icon: '👑', cat: '財宝', name: '刻印入り金貨の山', desc: 'ドラゴン・城・三日月・星の刻印入り金貨が重なる財宝の山', colors: ['#f59e0b', '#fbbf24'] },
+      { id: 'potion',         icon: '🧪', cat: '消耗品', name: '回復の秘薬瓶', desc: 'コルク栓付き丸フラスコに発光する赤い霊薬を満たした瓶', colors: ['#ef4444', '#fca5a5'] },
+      { id: 'lantern',        icon: '🏮', cat: '装備', name: '真鍮の冒険ランタン', desc: '保護格子とガラス窓の中で小さな炎が揺れる携帯ランタン', colors: ['#b45309', '#f59e0b'] },
+      { id: 'golden-key',     icon: '🗝️', cat: '重要品', name: '王宮の黄金の鍵', desc: '王冠と宝玉をあしらった精巧な彫金のマスターキー', colors: ['#fbbf24', '#38bdf8'] }
+    ];
+
+    const state = {
+      propId: 'campfire',
+      scale: 1.0,
+      density: 1.0,
+      colorCustom: false,
+      mainColor: '#7c4a24',
+      accentColor: '#f97316',
+      lighting: 'day',
+      wireframe: false,
+      autoRotate: true,
+      propRoot: null,
+      externalRoot: null,
+      isExternalPreview: false,
+      flames: [],
+      floaters: [],
+      texCache: {}
+    };
+
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-600/60 text-emerald-200'
+        : type === 'error'
+          ? 'bg-rose-950/95 border-rose-600/60 text-rose-200'
+          : 'bg-slate-900/95 border-slate-700 text-slate-100';
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-medium shadow-2xl backdrop-blur-md transition-all duration-300 ${cls}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0'; el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2200);
+    }
+
+    // ==========================================
+    // Three.js シーン構築
+    // ==========================================
+    const viewport = document.getElementById('viewport-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(40, viewport.clientWidth / viewport.clientHeight, 0.05, 100);
+    camera.position.set(2.4, 1.9, 3.0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewport.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.2;
+    controls.target.set(0, 0.55, 0);
+
+    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.3);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    keyLight.position.set(4, 7, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
+    rimLight.position.set(-4, 4, -4);
+    scene.add(rimLight);
+
+    // 台座ステージ
+    const stageMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.2, 2.4, 0.14, 48),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.15 })
+    );
+    stageMesh.position.y = -0.07;
+    stageMesh.receiveShadow = true;
+    scene.add(stageMesh);
+
+    // ==========================================
+    // 高精細プロシージャルテクスチャ群（コイン・革袋・薪・星雲・虹色）
+    // ==========================================
+    function makeCoinTextures(motif, baseHex, darkHex) {
+      const key = `coin_${motif}_${baseHex}`;
+      if (state.texCache[key]) return state.texCache[key];
+
+      const colCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      colCanvas.width = bumpCanvas.width = 512;
+      colCanvas.height = bumpCanvas.height = 512;
+      const cCtx = colCanvas.getContext('2d');
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const drawBoth = (fn) => { fn(cCtx, false); fn(bCtx, true); };
+
+      drawBoth((ctx, isBump) => {
+        const grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 256);
+        grad.addColorStop(0, isBump ? '#808080' : baseHex);
+        grad.addColorStop(1, isBump ? '#666666' : darkHex);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const fg = isBump ? '#ffffff' : '#fef08a';
+        const md = isBump ? '#cccccc' : baseHex;
+
+        // 縄目外縁
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(256, 256, 238, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(256, 256, 212, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(256, 256, 168, 0, Math.PI * 2); ctx.stroke();
+
+        // 縄目ツイスト
+        ctx.lineWidth = 4;
+        for (let a = 0; a < 36; a++) {
+          const th = (a / 36) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(256 + Math.cos(th) * 214, 256 + Math.sin(th) * 214);
+          ctx.lineTo(256 + Math.cos(th + 0.12) * 236, 256 + Math.sin(th + 0.12) * 236);
+          ctx.stroke();
+        }
+
+        // ルーン文字リング
+        const runes = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+        ctx.fillStyle = fg;
+        ctx.font = 'bold 26px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2;
+          ctx.save();
+          ctx.translate(256 + Math.cos(ang) * 190, 256 + Math.sin(ang) * 190);
+          ctx.rotate(ang + Math.PI / 2);
+          ctx.fillText(runes[i % runes.length], 0, 0);
+          ctx.restore();
+        }
+
+        // 中央紋章
+        ctx.save();
+        ctx.translate(256, 256);
+        ctx.fillStyle = fg;
+        ctx.strokeStyle = fg;
+
+        if (motif === 'rune-star') {
+          // 八芒星＋ケルト組紐
+          for (let p = 0; p < 8; p++) {
+            ctx.save();
+            ctx.rotate((p / 8) * Math.PI * 2);
+            ctx.beginPath();
+            ctx.moveTo(0, -135); ctx.lineTo(24, -40); ctx.lineTo(0, 0); ctx.lineTo(-24, -40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = md;
+          ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = fg; ctx.lineWidth = 6; ctx.stroke();
+        } else if (motif === 'griffin') {
+          // グリフィン立体レリーフ
+          ctx.beginPath(); ctx.ellipse(0, 15, 28, 44, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-10, -55, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-26, -62); ctx.lineTo(-54, -52); ctx.lineTo(-28, -42); ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(10, -18); ctx.quadraticCurveTo(85, -105, 102, -62);
+          ctx.quadraticCurveTo(90, -20, 24, 14); ctx.closePath(); ctx.fill();
+          ctx.lineWidth = 12; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-18, -10); ctx.lineTo(-65, -28); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-14, 48); ctx.lineTo(-38, 98); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(18, 48); ctx.lineTo(42, 98); ctx.stroke();
+        } else if (motif === 'moon') {
+          ctx.beginPath(); ctx.arc(0, 0, 88, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = md;
+          ctx.beginPath(); ctx.arc(34, -18, 72, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = fg;
+          for (const [sx, sy, r] of [[42, -32, 16], [68, 18, 12]]) {
+            ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (motif === 'castle') {
+          ctx.fillRect(-68, -10, 136, 90);
+          for (const tx of [-68, -22, 34]) ctx.fillRect(tx, -60, 34, 60);
+          ctx.fillStyle = md;
+          ctx.fillRect(-18, 28, 36, 52);
+        } else if (motif === 'dragon') {
+          ctx.lineWidth = 22; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-50, -60); ctx.bezierCurveTo(60, -90, 75, 0, -40, 25);
+          ctx.bezierCurveTo(-80, 40, 50, 95, 65, 60); ctx.stroke();
+          ctx.beginPath(); ctx.arc(-55, -62, 20, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // コンパス星
+          for (let p = 0; p < 8; p++) {
+            ctx.save(); ctx.rotate((p / 8) * Math.PI * 2);
+            ctx.beginPath(); ctx.moveTo(0, -120); ctx.lineTo(18, 0); ctx.lineTo(-18, 0); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      });
+
+      const map = new THREE.CanvasTexture(colCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      state.texCache[key] = { map, bumpMap };
+      return state.texCache[key];
+    }
+
+    function getLeatherTexture(baseHex) {
+      const key = `leather_${baseHex}`;
+      if (state.texCache[key]) return state.texCache[key];
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 3500; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,210,170,0.06)';
+        ctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3);
+      }
+      // ステッチライン
+      ctx.strokeStyle = '#3e1e0d';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(18, 18, 476, 476);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      state.texCache[key] = tex;
+      return tex;
+    }
+
+    function getPrismTexture() {
+      if (state.texCache.prism) return state.texCache.prism;
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0.0, '#ef4444');
+      grad.addColorStop(0.25, '#f59e0b');
+      grad.addColorStop(0.5, '#22c55e');
+      grad.addColorStop(0.75, '#38bdf8');
+      grad.addColorStop(1.0, '#a855f7');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+      // オーロラの波筋
+      for (let i = 0; i < 12; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, i * 44);
+        ctx.bezierCurveTo(180, i * 44 - 50, 340, i * 44 + 50, 512, i * 44);
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 8;
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      state.texCache.prism = tex;
+      return tex;
+    }
+
+    function getNebulaTexture(accentHex) {
+      const key = `nebula_${accentHex}`;
+      if (state.texCache[key]) return state.texCache[key];
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0b1938';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 14; i++) {
+        const cx = (i * 97) % 512, cy = (i * 151) % 512;
+        const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 130);
+        g.addColorStop(0, i % 2 === 0 ? 'rgba(186,230,253,0.65)' : 'rgba(56,189,248,0.45)');
+        g.addColorStop(1, 'rgba(11,25,56,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+      }
+      ctx.fillStyle = '#ffffff';
+      for (let s = 0; s < 160; s++) {
+        ctx.fillRect((s * 83) % 512, (s * 199) % 512, (s % 3) + 1, (s % 3) + 1);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      state.texCache[key] = tex;
+      return tex;
+    }
+
+    // ==========================================
+    // 11種類の小物 3Dビルダー
+    // ==========================================
+    function addCoinMesh(parent, radius, thick, motif, hex, darkHex, x, y, z, rx = 0, ry = 0, rz = 0) {
+      const { map, bumpMap } = makeCoinTextures(motif, hex, darkHex);
+      const sideMat = new THREE.MeshStandardMaterial({ color: hex, metalness: 0.9, roughness: 0.24, wireframe: state.wireframe });
+      const faceMat = new THREE.MeshStandardMaterial({
+        map, bumpMap, bumpScale: 0.025, metalness: 0.9, roughness: 0.22, wireframe: state.wireframe
+      });
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, thick, 40), [sideMat, faceMat, faceMat]);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function buildProp(cfg) {
+      const root = new THREE.Group();
+      state.flames = [];
+      state.floaters = [];
+
+      const wf = state.wireframe;
+      const mainHex = state.colorCustom ? state.mainColor : cfg.colors[0];
+      const accHex = state.colorCustom ? state.accentColor : cfg.colors[1];
+      const id = cfg.id;
+
+      // 1. 冒険者の焚き火 (image_20261001_183108.jpg)
+      if (id === 'campfire') {
+        const barkMat = new THREE.MeshStandardMaterial({ color: mainHex, roughness: 0.88, wireframe: wf });
+        const charMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.95, emissive: 0x7c2d12, emissiveIntensity: 0.35, wireframe: wf });
+        const cutMat = new THREE.MeshStandardMaterial({ color: 0xd6a670, roughness: 0.8, wireframe: wf });
+        const emberMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: accHex, emissiveIntensity: 2.2, roughness: 0.4, wireframe: wf });
+
+        // 割薪を井桁＆組木に配置
+        const logs = [
+          [0, 0.11, -0.35, 0.05, 0.1, 0], [0, 0.11, 0.35, -0.04, -0.12, 0],
+          [-0.36, 0.26, 0, 0, 1.48, 0.15], [0.36, 0.26, 0, 0, -1.52, -0.14],
+          [0, 0.40, -0.18, 0.18, 0.45, 0.22], [0, 0.40, 0.20, -0.22, -0.35, -0.18],
+          [-0.12, 0.48, 0.05, 0.35, 0.8, 0.45]
+        ];
+        for (const [lx, ly, lz, rx, ry, rz] of logs) {
+          const g = new THREE.Group();
+          g.position.set(lx, ly, lz);
+          g.rotation.set(rx, ry, rz);
+          const log = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.15, 7, 1, false, 0, Math.PI * 1.4), [barkMat, cutMat, cutMat]);
+          log.rotation.z = Math.PI / 2;
+          log.castShadow = true; log.receiveShadow = true;
+          g.add(log);
+          // 焦げた炭部
+          const coal = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.42, 7), charMat);
+          coal.rotation.z = Math.PI / 2;
+          g.add(coal);
+          root.add(g);
+        }
+
+        // 赤熱する炭床
+        for (let e = 0; e < 8; e++) {
+          const em = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08 + (e % 3) * 0.03, 0), emberMat);
+          em.position.set(Math.sin(e * 1.7) * 0.24, 0.08, Math.cos(e * 2.1) * 0.22);
+          root.add(em);
+        }
+
+        // 揺らめく多層の炎＋火の粉
+        const flameCount = Math.round(7 * state.density);
+        for (let f = 0; f < flameCount; f++) {
+          const isInner = f % 2 === 0;
+          const fMat = new THREE.MeshStandardMaterial({
+            color: isInner ? 0xfef08a : accHex,
+            emissive: isInner ? 0xfbbf24 : accHex,
+            emissiveIntensity: isInner ? 2.8 : 2.0,
+            transparent: true, opacity: 0.88, roughness: 0.2, wireframe: wf
+          });
+          const fh = isInner ? 0.55 : 0.78;
+          const fl = new THREE.Mesh(new THREE.ConeGeometry(isInner ? 0.14 : 0.20, fh, 10), fMat);
+          const a = (f / flameCount) * Math.PI * 2;
+          const rad = f === 0 ? 0 : 0.16;
+          fl.position.set(Math.cos(a) * rad, 0.35 + fh * 0.4, Math.sin(a) * rad);
+          fl.userData = { baseY: fl.position.y, phase: f * 0.9, baseS: 1 };
+          root.add(fl);
+          state.flames.push(fl);
+        }
+        for (let s = 0; s < Math.round(10 * state.density); s++) {
+          const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.025, 0), emberMat);
+          sp.position.set(Math.sin(s * 2.4) * 0.32, 0.7 + (s % 5) * 0.15, Math.cos(s * 1.9) * 0.32);
+          sp.userData = { baseY: sp.position.y, phase: s * 0.8 };
+          root.add(sp);
+          state.floaters.push(sp);
+        }
+        const flLight = new THREE.PointLight(accHex, 3.2, 6);
+        flLight.position.set(0, 0.7, 0);
+        root.add(flLight);
+      }
+
+      // 2. 金貨の革巾着袋 (money_bag2.jpg)
+      else if (id === 'money-bag') {
+        const leatherTex = getLeatherTexture(mainHex);
+        const leatherMat = new THREE.MeshStandardMaterial({ map: leatherTex, roughness: 0.72, metalness: 0.05, side: THREE.DoubleSide, wireframe: wf });
+        // 巾着のプロファイル
+        const pts = [
+          new THREE.Vector2(0.00, 0.00), new THREE.Vector2(0.45, 0.02),
+          new THREE.Vector2(0.58, 0.16), new THREE.Vector2(0.54, 0.45),
+          new THREE.Vector2(0.44, 0.75), new THREE.Vector2(0.48, 0.92),
+          new THREE.Vector2(0.43, 0.94)
+        ];
+        const bag = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), leatherMat);
+        bag.castShadow = true; bag.receiveShadow = true;
+        root.add(bag);
+
+        // 革紐と結び目
+        const cord = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.032, 10, 32), leatherMat);
+        cord.rotation.x = Math.PI / 2; cord.position.y = 0.78;
+        root.add(cord);
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), leatherMat);
+        knot.position.set(0, 0.98, -0.42);
+        root.add(knot);
+        for (const sx of [-1, 1]) {
+          const loop = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 8, 16), leatherMat);
+          loop.position.set(sx * 0.09, 1.06, -0.42);
+          loop.rotation.set(0.3, 0.4 * sx, 0.5 * sx);
+          root.add(loop);
+        }
+
+        // 袋の口から溢れる金貨の山
+        const coinCount = Math.round(16 * state.density);
+        for (let c = 0; c < coinCount; c++) {
+          const a = (c * 2.39996);
+          const rad = Math.sqrt(c / coinCount) * 0.34;
+          const cy = 0.76 + (1 - rad / 0.38) * 0.16 + (c % 3) * 0.02;
+          addCoinMesh(root, 0.13, 0.024, c % 2 ? 'rune-star' : 'griffin', accHex, '#b45309',
+            Math.cos(a) * rad, cy, Math.sin(a) * rad, 0.4 + (c % 3) * 0.35, a, (c % 2 - 0.5) * 0.4);
+        }
+      }
+
+      // 3. ルーン八芒星金貨 (mithril_gold.jpg)
+      else if (id === 'rune-gold') {
+        addCoinMesh(root, 0.72, 0.09, 'rune-star', mainHex, '#92400e', 0, 0.76, 0, Math.PI / 2, 0, 0);
+      }
+
+      // 4. 虹色プリズム結晶 (image_20261020_112739.webp)
+      else if (id === 'prism-crystal') {
+        const prismTex = getPrismTexture();
+        const coreMat = new THREE.MeshStandardMaterial({
+          map: prismTex, emissiveMap: prismTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.95,
+          roughness: 0.2, wireframe: wf
+        });
+        const shellMat = new THREE.MeshPhysicalMaterial({
+          color: mainHex, transmission: 0.72, transparent: true, opacity: 0.78,
+          roughness: 0.08, metalness: 0.05, ior: 1.55, iridescence: 1.0, clearcoat: 1.0, wireframe: wf
+        });
+
+        const grp = new THREE.Group();
+        grp.position.y = 0.85;
+        // 外側六角柱＋上下尖塔
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.95, 6), shellMat);
+        const topC = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.46, 6), shellMat);
+        topC.position.y = 0.705;
+        const botC = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.46, 6), shellMat);
+        botC.rotation.x = Math.PI; botC.position.y = -0.705;
+        grp.add(body, topC, botC);
+
+        // 内部の虹色オーロラ結晶コア
+        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.86, 6), coreMat);
+        grp.add(inner);
+        grp.userData = { baseY: 0.85, phase: 0 };
+        root.add(grp);
+        state.floaters.push(grp);
+
+        const pLight = new THREE.PointLight(accHex, 2.5, 5);
+        pLight.position.set(0, 0.85, 0);
+        root.add(pLight);
+      }
+
+      // 5. 星雲の水晶オーブ (image_20261020_112740_2 (1).jpg)
+      else if (id === 'astral-orb') {
+        const nebTex = getNebulaTexture(accHex);
+        const coreMat = new THREE.MeshStandardMaterial({
+          map: nebTex, emissiveMap: nebTex, emissive: new THREE.Color(accHex), emissiveIntensity: 0.9,
+          roughness: 0.25, wireframe: wf
+        });
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: mainHex, transmission: 0.82, transparent: true, opacity: 0.75,
+          roughness: 0.05, ior: 1.5, clearcoat: 1.0, iridescence: 0.7, wireframe: wf
+        });
+        const orbGroup = new THREE.Group();
+        orbGroup.position.y = 0.78;
+        orbGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.56, 36, 28), glassMat));
+        const innerOrb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 22), coreMat);
+        orbGroup.add(innerOrb);
+        orbGroup.userData = { baseY: 0.78, phase: 0.5 };
+        root.add(orbGroup);
+        state.floaters.push(orbGroup);
+
+        const oLight = new THREE.PointLight(accHex, 2.4, 5);
+        oLight.position.set(0, 0.78, 0);
+        root.add(oLight);
+      }
+
+      // 6. 刻印入り銀貨の山 (silver_pile.jpg) / 8. 刻印入り金貨の山 (media-generation-gold-coin-pile...)
+      else if (id === 'silver-pile' || id === 'gold-pile') {
+        const motifs = ['dragon', 'castle', 'moon', 'griffin', 'rune-star'];
+        const count = Math.round(32 * state.density);
+        for (let i = 0; i < count; i++) {
+          const layer = Math.floor(i / 8);
+          const a = i * 2.39996;
+          const maxR = Math.max(0.1, 0.82 - layer * 0.16);
+          const r = ((i % 8) / 8) * maxR;
+          const cx = Math.cos(a) * r;
+          const cz = Math.sin(a) * r;
+          const cy = 0.025 + layer * 0.038 + (i % 3) * 0.012;
+          const tilt = (i % 4) * 0.07 - 0.1;
+          addCoinMesh(root, 0.21, 0.026, motifs[i % motifs.length], mainHex, accHex, cx, cy, cz, tilt, a, tilt * 0.6);
+        }
+      }
+
+      // 7. グリフィン紋章銀貨 (silver_coin2.jpg)
+      else if (id === 'griffin-silver') {
+        addCoinMesh(root, 0.72, 0.09, 'griffin', mainHex, accHex, 0, 0.76, 0, Math.PI / 2, 0, 0);
+      }
+
+      // 9. 回復の秘薬瓶 (potion)
+      else if (id === 'potion') {
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0.75, transparent: true, opacity: 0.6, roughness: 0.1, wireframe: wf });
+        const liqMat = new THREE.MeshStandardMaterial({ color: mainHex, emissive: mainHex, emissiveIntensity: 0.55, roughness: 0.2, wireframe: wf });
+        const corkMat = new THREE.MeshStandardMaterial({ color: 0xb47b44, roughness: 0.9, wireframe: wf });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), glassMat); body.position.y = 0.44;
+        const liq = new THREE.Mesh(new THREE.SphereGeometry(0.37, 24, 16, 0, Math.PI * 2, Math.PI * 0.25, Math.PI * 0.75), liqMat); liq.position.y = 0.44;
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.34, 16), glassMat); neck.position.y = 0.95;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 8, 18), glassMat); rim.rotation.x = Math.PI / 2; rim.position.y = 1.12;
+        const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.22, 14), corkMat); cork.position.y = 1.18;
+        root.add(body, liq, neck, rim, cork);
+      }
+
+      // 10. 真鍮の冒険ランタン (lantern)
+      else if (id === 'lantern') {
+        const brass = new THREE.MeshStandardMaterial({ color: mainHex, metalness: 0.85, roughness: 0.28, wireframe: wf });
+        const darkBrass = new THREE.MeshStandardMaterial({ color: 0x3b2610, metalness: 0.75, roughness: 0.45, wireframe: wf });
+        const glass = new THREE.MeshPhysicalMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.26, roughness: 0.08, transmission: 0.4, depthWrite: false, wireframe: wf });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.14, 20), brass); base.position.y = 0.07;
+        const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, 0.08, 16), darkBrass); burner.position.y = 0.18;
+        const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.95 })); wick.position.y = 0.24;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.24, 20), brass); cap.position.y = 0.88;
+        const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.62, 20), glass); cage.position.y = 0.45;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.02, 8, 16), brass); ring.position.y = 1.08;
+
+        // リアルな雫型の多層炎（青い炎根・白熱コア・橙色の外炎・柔らかいハロー）
+        const teardropPts = [];
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16;
+          const r = Math.sin(Math.pow(t, 0.62) * Math.PI) * 0.068 * (1 - t * 0.35);
+          teardropPts.push(new THREE.Vector2(Math.max(0.001, r), t * 0.24));
+        }
+        const flameGeo = new THREE.LatheGeometry(teardropPts, 18);
+
+        const flameGrp = new THREE.Group();
+        flameGrp.position.y = 0.24;
+
+        const blueBase = new THREE.Mesh(
+          new THREE.SphereGeometry(0.042, 14, 12),
+          new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: wf })
+        );
+        blueBase.scale.set(1.0, 0.75, 1.0);
+        blueBase.position.y = 0.025;
+
+        const innerCore = new THREE.Mesh(
+          flameGeo,
+          new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.95, wireframe: wf })
+        );
+        innerCore.scale.set(0.55, 0.72, 0.55);
+        innerCore.position.y = 0.02;
+
+        const outerFlame = new THREE.Mesh(
+          flameGeo,
+          new THREE.MeshStandardMaterial({
+            color: accHex, emissive: accHex, emissiveIntensity: 2.4,
+            transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: wf
+          })
+        );
+
+        const glowHalo = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 16, 14),
+          new THREE.MeshBasicMaterial({ color: accHex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        glowHalo.position.y = 0.11;
+
+        const lanLight = new THREE.PointLight(accHex, 2.2 * state.density, 4.5);
+        lanLight.position.y = 0.12;
+
+        flameGrp.add(blueBase, outerFlame, innerCore, glowHalo, lanLight);
+        flameGrp.userData = { baseY: 0.24, phase: 1.3, isLanternFlame: true, light: lanLight, baseIntensity: 2.2 * state.density };
+        state.flames.push(flameGrp);
+
+        root.add(base, burner, wick, cap, ring, flameGrp, cage);
+        for (let b = 0; b < 4; b++) {
+          const a = (b / 4) * Math.PI * 2;
+          const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.65, 8), brass);
+          bar.position.set(Math.cos(a) * 0.24, 0.45, Math.sin(a) * 0.24);
+          root.add(bar);
+        }
+      }
+
+      // 11. 王宮の黄金の鍵 (golden-key)
+      else if (id === 'golden-key') {
+        const gold = new THREE.MeshStandardMaterial({ color: mainHex, metalness: 0.9, roughness: 0.22, wireframe: wf });
+        const gem = new THREE.MeshStandardMaterial({ color: accHex, emissive: accHex, emissiveIntensity: 0.6, roughness: 0.15, wireframe: wf });
+        const grp = new THREE.Group();
+        grp.position.y = 0.24; grp.rotation.x = Math.PI / 2 - 0.25;
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 12, 24), gold); bow.position.y = 0.45;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.92, 12), gold); shaft.position.y = -0.15;
+        const bit1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.04), gold); bit1.position.set(0.11, -0.52, 0);
+        const bit2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.04), gold); bit2.position.set(0.08, -0.40, 0);
+        const gemStone = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), gem); gemStone.position.y = 0.45;
+        grp.add(bow, shaft, bit1, bit2, gemStone);
+        root.add(grp);
+      }
+
+      root.scale.setScalar(state.scale);
+      return root;
+    }
+
+    function clearExternalPreview() {
+      if (state.externalRoot) {
+        scene.remove(state.externalRoot);
+        state.externalRoot = null;
+      }
+      state.isExternalPreview = false;
+      document.getElementById('btn-restore-prop').classList.add('hidden');
+    }
+
+    function rebuildProp() {
+      clearExternalPreview();
+      if (state.propRoot) scene.remove(state.propRoot);
+      const cfg = PROP_CATALOG.find(c => c.id === state.propId) || PROP_CATALOG[0];
+      state.propRoot = buildProp(cfg);
+      scene.add(state.propRoot);
+
+      const idx = PROP_CATALOG.indexOf(cfg) + 1;
+      document.getElementById('item-badge').textContent = `#${String(idx).padStart(2, '0')}`;
+      document.getElementById('hud-icon').textContent = cfg.icon;
+      document.getElementById('hud-title').textContent = cfg.name;
+      document.getElementById('hud-cat').textContent = cfg.cat;
+      document.getElementById('hud-desc').textContent = cfg.desc;
+
+      if (!state.colorCustom) {
+        state.mainColor = cfg.colors[0];
+        state.accentColor = cfg.colors[1];
+        document.getElementById('color-main').value = cfg.colors[0];
+        document.getElementById('color-accent').value = cfg.colors[1];
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('item-grid');
+      grid.innerHTML = PROP_CATALOG.map((c, i) => {
+        const active = c.id === state.propId;
+        return `<button data-prop="${c.id}" class="prop-btn text-left p-2 rounded-xl border transition flex items-center gap-2 ${
+          active
+            ? 'bg-amber-500/20 border-amber-400 text-white shadow'
+            : 'bg-slate-950/70 border-slate-800 hover:border-slate-600 text-slate-300'
+        }">
+          <span class="text-base shrink-0">${c.icon}</span>
+          <div class="min-w-0">
+            <div class="text-[10px] font-mono text-amber-300">#${String(i + 1).padStart(2, '0')}</div>
+            <div class="text-xs font-semibold truncate">${c.name}</div>
+          </div>
+        </button>`;
+      }).join('');
+
+      grid.querySelectorAll('.prop-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.propId = btn.dataset.prop;
+          state.colorCustom = false;
+          renderGrid();
+          rebuildProp();
+        });
+      });
+    }
+
+    // ==========================================
+    // UI イベント
+    // ==========================================
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      camera.position.set(2.4, 1.9, 3.0);
+      controls.target.set(0, 0.55, 0);
+      controls.update();
+    });
+    document.getElementById('slider-scale').addEventListener('input', (e) => {
+      state.scale = parseFloat(e.target.value);
+      document.getElementById('val-scale').textContent = `${state.scale.toFixed(2)}x`;
+      if (state.propRoot) state.propRoot.scale.setScalar(state.scale);
+    });
+    document.getElementById('slider-density').addEventListener('input', (e) => {
+      state.density = parseFloat(e.target.value);
+      document.getElementById('val-density').textContent = `${state.density.toFixed(2)}x`;
+      rebuildProp();
+    });
+    const onColor = () => {
+      state.colorCustom = true;
+      state.mainColor = document.getElementById('color-main').value;
+      state.accentColor = document.getElementById('color-accent').value;
+      rebuildProp();
+    };
+    document.getElementById('color-main').addEventListener('input', onColor);
+    document.getElementById('color-accent').addEventListener('input', onColor);
+    document.getElementById('btn-reset-color').addEventListener('click', () => {
+      state.colorCustom = false; rebuildProp();
+    });
+    document.getElementById('btn-reset-params').addEventListener('click', () => {
+      state.scale = 1.0; state.density = 1.0; state.colorCustom = false;
+      document.getElementById('slider-scale').value = '1.0'; document.getElementById('val-scale').textContent = '1.00x';
+      document.getElementById('slider-density').value = '1.0'; document.getElementById('val-density').textContent = '1.00x';
+      rebuildProp();
+    });
+
+    document.getElementById('btn-lighting').addEventListener('click', (e) => {
+      state.lighting = state.lighting === 'day' ? 'night' : 'day';
+      if (state.lighting === 'night') {
+        scene.background = new THREE.Color(0x020617);
+        hemiLight.intensity = 0.4; keyLight.intensity = 0.7; rimLight.intensity = 0.4;
+        e.currentTarget.textContent = '🌙 夜間';
+      } else {
+        scene.background = new THREE.Color(0x0f172a);
+        hemiLight.intensity = 1.3; keyLight.intensity = 2.2; rimLight.intensity = 0.85;
+        e.currentTarget.textContent = '☀️ 昼間';
+      }
+    });
+    document.getElementById('btn-wireframe').addEventListener('click', (e) => {
+      state.wireframe = !state.wireframe;
+      e.currentTarget.classList.toggle('bg-amber-500/20', state.wireframe);
+      e.currentTarget.classList.toggle('text-amber-300', state.wireframe);
+      rebuildProp();
+    });
+    document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+      state.autoRotate = !state.autoRotate;
+      controls.autoRotate = state.autoRotate;
+      e.currentTarget.textContent = state.autoRotate ? '🔄 回転ON' : '⏸️ 回転OFF';
+    });
+
+    // ==========================================
+    // Draco 圧縮・書き出し・読み込み検証
+    // ==========================================
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    // ==========================================
+    // Draco高速圧縮（Web Worker + draco3d WASMエンコーダ + GLB直接解析）
+    // 木・宝箱ジェネレーターで実証済みの手順:
+    //  1. ページ読み込み時にワーカーを起動し、WASMエンコーダを先読み初期化
+    //  2. 非圧縮GLBを Transferable Objects でゼロコピー転送
+    //  3. ワーカー内 compressGlbDirect がGLBを直接解析して圧縮
+    //     （シーン再構築・頂点重複チェックなし）
+    //  4. DRC単体も同じワーカーのエンコーダで書き出す
+    // 旧実装（three同梱 asm.js版を Promise.resolve で待つ）は
+    // thenableの罠で固まるため廃止。フォールバックは
+    // onRuntimeInitialized コールバック方式。
+    // ==========================================
+    function dracoCompressWorkerMain() {
+      var draco = null;
+      var engineName = null;
+      var currentOpts = { method: 'seq', encodeSpeed: 10, decodeSpeed: 10, qPos: 14, qNor: 8, qUv: 10, qCol: 8 };
+
+      var COMP_TYPE_SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+      var TYPE_NUM = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+
+      function accessorInfo(gltf, bin, accessorIndex) {
+        var acc = gltf.accessors[accessorIndex];
+        var bv = gltf.bufferViews[acc.bufferView];
+        var compSize = COMP_TYPE_SIZE[acc.componentType];
+        var numComp = TYPE_NUM[acc.type];
+        var packedSize = compSize * numComp;
+        return {
+          acc: acc,
+          count: acc.count,
+          numComp: numComp,
+          compSize: compSize,
+          stride: bv.byteStride ? bv.byteStride : packedSize,
+          base: (bv.byteOffset || 0) + (acc.byteOffset || 0)
+        };
+      }
+
+      function toFloat32Array(gltf, bin, accessorIndex) {
+        var info = accessorInfo(gltf, bin, accessorIndex);
+        var out = new Float32Array(info.count * info.numComp);
+        var dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+        for (var i = 0; i < info.count; i++) {
+          var off = info.base + i * info.stride;
+          for (var c = 0; c < info.numComp; c++) {
+            var o = off + c * info.compSize;
+            var v = 0;
+            switch (info.acc.componentType) {
+              case 5126: v = dv.getFloat32(o, true); break;
+              case 5121: v = info.acc.normalized ? dv.getUint8(o) / 255 : dv.getUint8(o); break;
+              case 5120: v = info.acc.normalized ? Math.max(dv.getInt8(o) / 127, -1) : dv.getInt8(o); break;
+              case 5123: v = info.acc.normalized ? dv.getUint16(o, true) / 65535 : dv.getUint16(o, true); break;
+              case 5122: v = info.acc.normalized ? Math.max(dv.getInt16(o, true) / 32767, -1) : dv.getInt16(o, true); break;
+              case 5125: v = info.acc.normalized ? dv.getUint32(o, true) / 4294967295 : dv.getUint32(o, true); break;
+            }
+            out[i * info.numComp + c] = v;
+          }
+        }
+        return { data: out, count: info.count, numComp: info.numComp };
+      }
+
+      function toIndexArray(gltf, bin, accessorIndex) {
+        var info = accessorInfo(gltf, bin, accessorIndex);
+        var out = new Uint32Array(info.count);
+        var dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+        for (var i = 0; i < info.count; i++) {
+          var off = info.base + i * info.stride;
+          if (info.acc.componentType === 5125) out[i] = dv.getUint32(off, true);
+          else if (info.acc.componentType === 5123) out[i] = dv.getUint16(off, true);
+          else if (info.acc.componentType === 5121) out[i] = dv.getUint8(off);
+        }
+        return out;
+      }
+
+      function encodePrimitive(gltf, bin, prim) {
+        var builder = new draco.MeshBuilder();
+        var mesh = new draco.Mesh();
+        var encoder = new draco.Encoder();
+        var outArr = new draco.DracoInt8Array();
+        try {
+          var attrIds = {};
+          var pos = toFloat32Array(gltf, bin, prim.attributes.POSITION);
+          attrIds.POSITION = builder.AddFloatAttributeToMesh(mesh, draco.POSITION, pos.count, 3, pos.data);
+          if (prim.attributes.NORMAL !== undefined) {
+            var nor = toFloat32Array(gltf, bin, prim.attributes.NORMAL);
+            attrIds.NORMAL = builder.AddFloatAttributeToMesh(mesh, draco.NORMAL, nor.count, 3, nor.data);
+          }
+          if (prim.attributes.TEXCOORD_0 !== undefined) {
+            var uv = toFloat32Array(gltf, bin, prim.attributes.TEXCOORD_0);
+            attrIds.TEXCOORD_0 = builder.AddFloatAttributeToMesh(mesh, draco.TEX_COORD, uv.count, 2, uv.data);
+          }
+          if (prim.attributes.COLOR_0 !== undefined) {
+            var col = toFloat32Array(gltf, bin, prim.attributes.COLOR_0);
+            attrIds.COLOR_0 = builder.AddFloatAttributeToMesh(mesh, draco.COLOR, col.count, col.numComp, col.data);
+          }
+          var indices = toIndexArray(gltf, bin, prim.indices);
+          builder.AddFacesToMesh(mesh, Math.floor(indices.length / 3), indices);
+
+          encoder.SetSpeedOptions(currentOpts.encodeSpeed, currentOpts.decodeSpeed);
+          encoder.SetEncodingMethod(currentOpts.method === 'edge'
+            ? draco.MESH_EDGEBREAKER_ENCODING : draco.MESH_SEQUENTIAL_ENCODING);
+          encoder.SetAttributeQuantization(draco.POSITION, currentOpts.qPos);
+          encoder.SetAttributeQuantization(draco.NORMAL, currentOpts.qNor);
+          encoder.SetAttributeQuantization(draco.TEX_COORD, currentOpts.qUv);
+          encoder.SetAttributeQuantization(draco.COLOR, currentOpts.qCol);
+
+          var len = encoder.EncodeMeshToDracoBuffer(mesh, outArr);
+          if (!len || len <= 0) throw new Error('Dracoエンコードに失敗しました');
+          var data = new Uint8Array(len);
+          for (var i = 0; i < len; i++) data[i] = outArr.GetValue(i);
+          return { data: data, attrIds: attrIds };
+        } finally {
+          try { draco.destroy(outArr); } catch (e) {}
+          try { draco.destroy(encoder); } catch (e) {}
+          try { draco.destroy(mesh); } catch (e) {}
+          try { draco.destroy(builder); } catch (e) {}
+        }
+      }
+
+      function compressGlbDirect(glbBuffer) {
+        var bytes = new Uint8Array(glbBuffer);
+        var dv = new DataView(glbBuffer);
+        if (bytes.byteLength < 12 || dv.getUint32(0, true) !== 0x46546C67) {
+          throw new Error('GLBヘッダが不正です');
+        }
+        var gltf = null;
+        var bin = null;
+        var offset = 12;
+        while (offset + 8 <= bytes.byteLength) {
+          var chunkLen = dv.getUint32(offset, true);
+          var chunkType = dv.getUint32(offset + 4, true);
+          var start = offset + 8;
+          if (chunkType === 0x4E4F534A) {
+            gltf = JSON.parse(new TextDecoder('utf-8').decode(bytes.subarray(start, start + chunkLen)));
+          } else if (chunkType === 0x004E4942) {
+            bin = bytes.subarray(start, start + chunkLen);
+          }
+          offset = start + chunkLen;
+        }
+        if (!gltf || !bin) throw new Error('GLBのJSON/BINチャンクが見つかりません');
+
+        var SUPPORTED = { POSITION: true, NORMAL: true, TEXCOORD_0: true, COLOR_0: true };
+        var compressedAccessors = {};
+        var primResults = [];
+
+        (gltf.meshes || []).forEach(function (meshDef) {
+          (meshDef.primitives || []).forEach(function (prim) {
+            var mode = prim.mode === undefined ? 4 : prim.mode;
+            if (mode !== 4 || prim.indices === undefined || !prim.attributes) return;
+            if (prim.attributes.POSITION === undefined) return;
+            var names = Object.keys(prim.attributes);
+            for (var i = 0; i < names.length; i++) {
+              if (!SUPPORTED[names[i]]) return;
+            }
+            var res = encodePrimitive(gltf, bin, prim);
+            primResults.push({ prim: prim, data: res.data, attrIds: res.attrIds });
+            names.forEach(function (n) { compressedAccessors[prim.attributes[n]] = true; });
+            compressedAccessors[prim.indices] = true;
+          });
+        });
+        if (primResults.length === 0) throw new Error('圧縮対象のプリミティブがありません');
+
+        // ---- 再パック: 旧ジオメトリ用bufferViewを除外し、残りとDracoデータを4バイト境界で再配置 ----
+        var keepBv = {};
+        (gltf.images || []).forEach(function (img) {
+          if (img.bufferView !== undefined) keepBv[img.bufferView] = true;
+        });
+        (gltf.accessors || []).forEach(function (acc, idx) {
+          if (!compressedAccessors[idx] && acc.bufferView !== undefined) keepBv[acc.bufferView] = true;
+        });
+
+        var segments = [];
+        var newBufferViews = [];
+        var bvRemap = {};
+        var cur = 0;
+        function pushSegment(data) {
+          var pad = (4 - (cur % 4)) % 4;
+          cur += pad;
+          var off = cur;
+          segments.push({ data: data, offset: off });
+          cur += data.byteLength;
+          return off;
+        }
+        Object.keys(keepBv).map(Number).sort(function (a, b) { return a - b; }).forEach(function (oldIdx) {
+          var bv = gltf.bufferViews[oldIdx];
+          var start = bv.byteOffset || 0;
+          var off = pushSegment(bin.subarray(start, start + bv.byteLength));
+          var nbv = { buffer: 0, byteOffset: off, byteLength: bv.byteLength };
+          if (bv.byteStride) nbv.byteStride = bv.byteStride;
+          if (bv.target) nbv.target = bv.target;
+          if (bv.name) nbv.name = bv.name;
+          bvRemap[oldIdx] = newBufferViews.length;
+          newBufferViews.push(nbv);
+        });
+        var dracoBvIndex = primResults.map(function (r) {
+          var off = pushSegment(r.data);
+          var idx = newBufferViews.length;
+          newBufferViews.push({ buffer: 0, byteOffset: off, byteLength: r.data.byteLength });
+          return idx;
+        });
+        var totalBin = cur;
+        var newBin = new Uint8Array(totalBin);
+        segments.forEach(function (s) { newBin.set(s.data, s.offset); });
+
+        (gltf.accessors || []).forEach(function (acc, idx) {
+          if (!compressedAccessors[idx] && acc.bufferView !== undefined) acc.bufferView = bvRemap[acc.bufferView];
+        });
+        (gltf.images || []).forEach(function (img) {
+          if (img.bufferView !== undefined) img.bufferView = bvRemap[img.bufferView];
+        });
+        gltf.bufferViews = newBufferViews;
+        if (gltf.buffers && gltf.buffers[0]) gltf.buffers[0].byteLength = totalBin;
+
+        primResults.forEach(function (r, i) {
+          Object.keys(r.prim.attributes).forEach(function (name) {
+            var acc = gltf.accessors[r.prim.attributes[name]];
+            delete acc.bufferView;
+            delete acc.byteOffset;
+          });
+          var iacc = gltf.accessors[r.prim.indices];
+          delete iacc.bufferView;
+          delete iacc.byteOffset;
+          if (!r.prim.extensions) r.prim.extensions = {};
+          r.prim.extensions.KHR_draco_mesh_compression = {
+            bufferView: dracoBvIndex[i],
+            attributes: r.attrIds
+          };
+        });
+
+        gltf.extensionsUsed = gltf.extensionsUsed || [];
+        if (gltf.extensionsUsed.indexOf('KHR_draco_mesh_compression') < 0) {
+          gltf.extensionsUsed.push('KHR_draco_mesh_compression');
+        }
+        gltf.extensionsRequired = gltf.extensionsRequired || [];
+        if (gltf.extensionsRequired.indexOf('KHR_draco_mesh_compression') < 0) {
+          gltf.extensionsRequired.push('KHR_draco_mesh_compression');
+        }
+
+        // ---- GLB再組み立て ----
+        var jsonBytes = new TextEncoder().encode(JSON.stringify(gltf));
+        var jsonPad = (4 - (jsonBytes.byteLength % 4)) % 4;
+        var binPad = (4 - (totalBin % 4)) % 4;
+        var totalLen = 12 + 8 + jsonBytes.byteLength + jsonPad + 8 + totalBin + binPad;
+        var outBuf = new ArrayBuffer(totalLen);
+        var odv = new DataView(outBuf);
+        var obytes = new Uint8Array(outBuf);
+        odv.setUint32(0, 0x46546C67, true);
+        odv.setUint32(4, 2, true);
+        odv.setUint32(8, totalLen, true);
+        var p = 12;
+        odv.setUint32(p, jsonBytes.byteLength + jsonPad, true);
+        odv.setUint32(p + 4, 0x4E4F534A, true);
+        obytes.set(jsonBytes, p + 8);
+        for (var j = 0; j < jsonPad; j++) obytes[p + 8 + jsonBytes.byteLength + j] = 0x20;
+        p += 8 + jsonBytes.byteLength + jsonPad;
+        odv.setUint32(p, totalBin + binPad, true);
+        odv.setUint32(p + 4, 0x004E4942, true);
+        obytes.set(newBin, p + 8);
+        return outBuf;
+      }
+
+      function encodeRawMesh(positions, normals, indices) {
+        var builder = new draco.MeshBuilder();
+        var mesh = new draco.Mesh();
+        var encoder = new draco.Encoder();
+        var outArr = new draco.DracoInt8Array();
+        try {
+          var pos = new Float32Array(positions);
+          builder.AddFloatAttributeToMesh(mesh, draco.POSITION, Math.floor(pos.length / 3), 3, pos);
+          if (normals && normals.byteLength > 0) {
+            var nor = new Float32Array(normals);
+            builder.AddFloatAttributeToMesh(mesh, draco.NORMAL, Math.floor(nor.length / 3), 3, nor);
+          }
+          var idx = new Uint32Array(indices);
+          builder.AddFacesToMesh(mesh, Math.floor(idx.length / 3), idx);
+          encoder.SetSpeedOptions(currentOpts.encodeSpeed, currentOpts.decodeSpeed);
+          encoder.SetEncodingMethod(currentOpts.method === 'edge'
+            ? draco.MESH_EDGEBREAKER_ENCODING : draco.MESH_SEQUENTIAL_ENCODING);
+          encoder.SetAttributeQuantization(draco.POSITION, currentOpts.qPos);
+          encoder.SetAttributeQuantization(draco.NORMAL, currentOpts.qNor);
+          encoder.SetAttributeQuantization(draco.TEX_COORD, currentOpts.qUv);
+          encoder.SetAttributeQuantization(draco.COLOR, currentOpts.qCol);
+          var len = encoder.EncodeMeshToDracoBuffer(mesh, outArr);
+          if (!len || len <= 0) throw new Error('Dracoエンコードに失敗しました');
+          var data = new Uint8Array(len);
+          for (var i = 0; i < len; i++) data[i] = outArr.GetValue(i);
+          return data.buffer;
+        } finally {
+          try { draco.destroy(outArr); } catch (e) {}
+          try { draco.destroy(encoder); } catch (e) {}
+          try { draco.destroy(mesh); } catch (e) {}
+          try { draco.destroy(builder); } catch (e) {}
+        }
+      }
+
+      function dummyEncode() {
+        var builder = new draco.MeshBuilder();
+        var mesh = new draco.Mesh();
+        var encoder = new draco.Encoder();
+        var outArr = new draco.DracoInt8Array();
+        try {
+          builder.AddFloatAttributeToMesh(mesh, draco.POSITION, 3, 3,
+            new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]));
+          builder.AddFacesToMesh(mesh, 1, new Uint32Array([0, 1, 2]));
+          encoder.SetSpeedOptions(10, 10);
+          encoder.SetEncodingMethod(draco.MESH_SEQUENTIAL_ENCODING);
+          encoder.SetAttributeQuantization(draco.POSITION, 14);
+          encoder.EncodeMeshToDracoBuffer(mesh, outArr);
+        } finally {
+          try { draco.destroy(outArr); } catch (e) {}
+          try { draco.destroy(encoder); } catch (e) {}
+          try { draco.destroy(mesh); } catch (e) {}
+          try { draco.destroy(builder); } catch (e) {}
+        }
+      }
+
+      self.onmessage = function (e) {
+        var msg = e.data || {};
+        if (msg.type === 'init') {
+          (async function () {
+            try {
+              try {
+                importScripts(msg.wasmJs);
+                var mod = self.DracoEncoderModule({
+                  locateFile: function (f) { return msg.wasmBase + f; }
+                });
+                if (mod && typeof mod.then === 'function') mod = await mod;
+                draco = mod;
+                engineName = 'wasm';
+              } catch (wasmErr) {
+                // フォールバック: three同梱 asm.js版。
+                // このモジュールは thenable の罠（await が永遠に解決しない）があるため、
+                // Promise.resolve/await では待たず onRuntimeInitialized コールバックで待つ。
+                importScripts(msg.fallbackJs);
+                draco = await new Promise(function (resolve, reject) {
+                  var settled = false;
+                  var timer = setTimeout(function () {
+                    if (!settled) { settled = true; reject(new Error('Draco asm.js初期化タイムアウト')); }
+                  }, 30000);
+                  var mod2 = self.DracoEncoderModule({
+                    onRuntimeInitialized: function () {
+                      if (!settled) { settled = true; clearTimeout(timer); resolve(mod2); }
+                    }
+                  });
+                });
+                engineName = 'asmjs';
+              }
+              dummyEncode();
+              self.postMessage({ type: 'ready', engine: engineName });
+            } catch (err) {
+              self.postMessage({ type: 'init-error', message: String((err && err.message) || err) });
+            }
+          })();
+        } else if (msg.type === 'compress') {
+          try {
+            if (msg.opts) currentOpts = msg.opts;
+            var out = compressGlbDirect(msg.glb);
+            self.postMessage({ type: 'result', id: msg.id, glb: out }, [out]);
+          } catch (err) {
+            self.postMessage({ type: 'error', id: msg.id, message: String((err && err.message) || err) });
+          }
+        } else if (msg.type === 'encode-drc') {
+          try {
+            if (msg.opts) currentOpts = msg.opts;
+            var drc = encodeRawMesh(msg.positions, msg.normals, msg.indices);
+            self.postMessage({ type: 'result', id: msg.id, glb: drc }, [drc]);
+          } catch (err) {
+            self.postMessage({ type: 'error', id: msg.id, message: String((err && err.message) || err) });
+          }
+        }
+      };
+    }
+
+
+    const DRACO_WASM_JS_URL = 'https://cdn.jsdelivr.net/npm/draco3d@1.5.7/draco_encoder_nodejs.js';
+    const DRACO_WASM_BASE_URL = 'https://cdn.jsdelivr.net/npm/draco3d@1.5.7/';
+    const DRACO_FALLBACK_JS_URL = 'https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/draco_encoder.js';
+
+    const dracoFastState = { ready: false, error: null, engine: null };
+    window.__dracoWarmup = dracoFastState;
+
+    let dracoWorker = null;
+    let dracoWorkerReadyPromise = null;
+    let dracoRequestSeq = 0;
+    const dracoPendingRequests = new Map();
+
+    function dracoPresetOpts() {
+      const preset = document.getElementById('select-draco-preset').value;
+      if (preset === 'max')  return { method: 'edge', encodeSpeed: 0,  decodeSpeed: 0,  qPos: 11, qNor: 8,  qUv: 10, qCol: 8 };
+      if (preset === 'fast') return { method: 'seq',  encodeSpeed: 10, decodeSpeed: 10, qPos: 14, qNor: 8,  qUv: 10, qCol: 8 };
+      return { method: 'edge', encodeSpeed: 5, decodeSpeed: 5, qPos: 14, qNor: 10, qUv: 12, qCol: 8 };
+    }
+
+    function ensureDracoWorker() {
+      if (!dracoWorkerReadyPromise) {
+        dracoWorkerReadyPromise = new Promise((resolve) => {
+          try {
+            const workerSource = '(' + dracoCompressWorkerMain.toString() + ')();';
+            dracoWorker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+            dracoWorker.onmessage = (e) => {
+              const msg = e.data || {};
+              if (msg.type === 'ready') {
+                dracoFastState.ready = true;
+                dracoFastState.engine = msg.engine;
+                resolve(true);
+              } else if (msg.type === 'init-error') {
+                dracoFastState.error = msg.message;
+                resolve(false);
+              } else if (msg.type === 'result') {
+                const pending = dracoPendingRequests.get(msg.id);
+                if (pending) {
+                  dracoPendingRequests.delete(msg.id);
+                  pending.resolve(msg.glb);
+                }
+              } else if (msg.type === 'error') {
+                const pending = dracoPendingRequests.get(msg.id);
+                if (pending) {
+                  dracoPendingRequests.delete(msg.id);
+                  pending.reject(new Error(msg.message));
+                }
+              }
+            };
+            dracoWorker.onerror = (err) => {
+              dracoFastState.error = String((err && err.message) || 'worker error');
+              resolve(false);
+            };
+            dracoWorker.postMessage({
+              type: 'init',
+              wasmJs: DRACO_WASM_JS_URL,
+              wasmBase: DRACO_WASM_BASE_URL,
+              fallbackJs: DRACO_FALLBACK_JS_URL
+            });
+          } catch (err) {
+            dracoFastState.error = String((err && err.message) || err);
+            resolve(false);
+          }
+        });
+      }
+      return dracoWorkerReadyPromise;
+    }
+
+    function dracoWorkerRequest(message, transfer) {
+      return ensureDracoWorker().then((ready) => {
+        if (!ready || !dracoWorker) {
+          throw new Error('Draco圧縮ワーカーを初期化できませんでした');
+        }
+        return new Promise((resolve, reject) => {
+          const id = ++dracoRequestSeq;
+          const timer = setTimeout(() => {
+            if (dracoPendingRequests.has(id)) {
+              dracoPendingRequests.delete(id);
+              reject(new Error('Draco圧縮タイムアウト'));
+            }
+          }, 60000);
+          dracoPendingRequests.set(id, {
+            resolve: (v) => { clearTimeout(timer); resolve(v); },
+            reject: (err) => { clearTimeout(timer); reject(err); }
+          });
+          message.id = id;
+          dracoWorker.postMessage(message, transfer || []);
+        });
+      });
+    }
+
+    function formatKB(bytes) { return `${(bytes / 1024).toFixed(1)} KB`; }
+
+    async function compressGlbWithDraco(glbBuffer) {
+      // 転送で元のバッファが切り離されるため、コピーをワーカーへ渡す
+      const copy = glbBuffer.slice(0);
+      const out = await dracoWorkerRequest(
+        { type: 'compress', glb: copy, opts: dracoPresetOpts() }, [copy]);
+      return new Uint8Array(out);
+    }
+
+    async function encodeDrcWithDraco(geometry) {
+      const posAttr = geometry.attributes.position;
+      const norAttr = geometry.attributes.normal;
+      const positions = new Float32Array(posAttr.array).buffer;
+      const normals = norAttr ? new Float32Array(norAttr.array).buffer : new ArrayBuffer(0);
+      let indices;
+      if (geometry.index) {
+        indices = new Uint32Array(geometry.index.array).buffer;
+      } else {
+        const seq = new Uint32Array(posAttr.count);
+        for (let i = 0; i < posAttr.count; i++) seq[i] = i;
+        indices = seq.buffer;
+      }
+      const out = await dracoWorkerRequest(
+        { type: 'encode-drc', positions, normals, indices, opts: dracoPresetOpts() },
+        [positions, normals, indices]);
+      return new Uint8Array(out);
+    }
+
+    document.getElementById('btn-export-glb').addEventListener('click', () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.propRoot;
+      if (!targetRoot) return;
+      const useDraco = document.getElementById('chk-draco-glb').checked;
+      const statsEl = document.getElementById('draco-stats');
+      if (useDraco) statsEl.textContent = 'Draco圧縮エンコード中...';
+
+      new GLTFExporter().parse(targetRoot, async (res) => {
+        const rawBytes = res.byteLength;
+        if (!useDraco) {
+          const fname = `prop_${state.propId}.glb`;
+          triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), fname);
+          statsEl.textContent = `非圧縮GLB: ${formatKB(rawBytes)}`;
+          showToast(`${fname} を保存しました`, 'success');
+          return;
+        }
+        try {
+          const compressed = await compressGlbWithDraco(res);
+          const compBytes = compressed.byteLength;
+          const ratio = ((1 - compBytes / rawBytes) * 100).toFixed(1);
+          const fname = `prop_${state.propId}.draco.glb`;
+          triggerDownload(new Blob([compressed], { type: 'model/gltf-binary' }), fname);
+          statsEl.textContent = `GLB: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%)`;
+          showToast(`Draco圧縮GLB保存: ${formatKB(rawBytes)} → ${formatKB(compBytes)} (-${ratio}%)`, 'success');
+        } catch (err) {
+          console.error(err);
+          statsEl.textContent = `通常GLBで保存 (${formatKB(rawBytes)})`;
+          triggerDownload(new Blob([res], { type: 'model/gltf-binary' }), `prop_${state.propId}.glb`);
+          showToast('Draco圧縮失敗のため通常GLBで保存しました', 'error');
+        }
+      }, (err) => { console.error(err); showToast('GLB出力失敗', 'error'); }, { binary: true });
+    });
+
+    document.getElementById('btn-export-drc').addEventListener('click', async () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.propRoot;
+      if (!targetRoot) return;
+      const statsEl = document.getElementById('draco-stats');
+      try {
+        targetRoot.updateMatrixWorld(true);
+        const geos = [];
+        targetRoot.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry) return;
+          let g = obj.geometry.clone();
+          if (g.index) g = g.toNonIndexed();
+          g.applyMatrix4(obj.matrixWorld);
+          if (!g.attributes.normal) g.computeVertexNormals();
+          for (const key of Object.keys(g.attributes)) {
+            if (key !== 'position' && key !== 'normal') g.deleteAttribute(key);
+          }
+          geos.push(g);
+        });
+        const mergedGeo = mergeGeometries(geos, false);
+        geos.forEach(g => g.dispose());
+        if (!mergedGeo) throw new Error('結合失敗');
+        const drcData = await encodeDrcWithDraco(mergedGeo);
+        mergedGeo.dispose();
+        const fname = `prop_${state.propId}.drc`;
+        triggerDownload(new Blob([drcData], { type: 'application/octet-stream' }), fname);
+        statsEl.textContent = `DRC単体保存: ${formatKB(drcData.byteLength)}`;
+        showToast(`${fname} (${formatKB(drcData.byteLength)}) を保存しました`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('DRC出力失敗', 'error');
+      }
+    });
+
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      const targetRoot = state.isExternalPreview ? state.externalRoot : state.propRoot;
+      if (!targetRoot) return;
+      try {
+        const obj = new OBJExporter().parse(targetRoot);
+        triggerDownload(new Blob([obj], { type: 'text/plain;charset=utf-8' }), `prop_${state.propId}.obj`);
+        showToast(`prop_${state.propId}.obj を保存しました`, 'success');
+      } catch (err) { console.error(err); showToast('OBJ出力失敗', 'error'); }
+    });
+
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/draco/gltf/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function displayExternalModel(obj, filename) {
+      clearExternalPreview();
+      if (state.propRoot) state.propRoot.visible = false;
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = new THREE.Vector3(); box.getCenter(center);
+      const wrapper = new THREE.Group();
+      obj.position.sub(center);
+      wrapper.add(obj);
+      const fitted = new THREE.Box3().setFromObject(wrapper);
+      wrapper.position.y -= fitted.min.y;
+      let verts = 0;
+      wrapper.traverse(c => { if (c.isMesh && c.geometry?.attributes?.position) verts += c.geometry.attributes.position.count; });
+      scene.add(wrapper);
+      state.externalRoot = wrapper;
+      state.isExternalPreview = true;
+      document.getElementById('btn-restore-prop').classList.remove('hidden');
+      document.getElementById('hud-title').textContent = filename;
+      document.getElementById('hud-desc').textContent = `Draco検証表示中 / 頂点数: ${verts.toLocaleString()}`;
+      document.getElementById('draco-stats').textContent = `読込成功: ${verts.toLocaleString()} verts`;
+      showToast(`${filename} をデコード表示しました`, 'success');
+    }
+
+    async function loadModelFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const buffer = await file.arrayBuffer();
+      if (ext === 'drc') {
+        const url = URL.createObjectURL(new Blob([buffer]));
+        dracoLoader.load(url, (geo) => {
+          URL.revokeObjectURL(url);
+          if (!geo.attributes.normal) geo.computeVertexNormals();
+          displayExternalModel(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 })), file.name);
+        });
+      } else if (ext === 'glb' || ext === 'gltf') {
+        gltfLoader.parse(buffer, '', (gltf) => displayExternalModel(gltf.scene, file.name));
+      }
+    }
+
+    const importInput = document.getElementById('input-import-model');
+    document.getElementById('btn-import-model').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', (e) => { if (e.target.files?.[0]) loadModelFile(e.target.files[0]); e.target.value = ''; });
+    document.getElementById('btn-restore-prop').addEventListener('click', () => rebuildProp());
+    viewport.addEventListener('dragover', (e) => e.preventDefault());
+    viewport.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer?.files?.[0]) loadModelFile(e.dataTransfer.files[0]); });
+
+    window.addEventListener('resize', () => {
+      const w = viewport.clientWidth, h = viewport.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.elapsedTime;
+      clock.getDelta();
+      for (const fl of state.flames) {
+        const p = fl.userData.phase || 0;
+        if (fl.userData.isLanternFlame) {
+          const flicker = 0.92 + Math.sin(t * 11.3 + p) * 0.08 + Math.sin(t * 23.7 + p * 2) * 0.04;
+          const swayX = Math.sin(t * 4.2 + p) * 0.07 + Math.sin(t * 9.1) * 0.03;
+          const swayZ = Math.cos(t * 3.7 + p) * 0.07;
+          fl.scale.set(0.95 + Math.sin(t * 9 + p) * 0.06, flicker * (0.9 + state.density * 0.12), 0.95 + Math.cos(t * 8 + p) * 0.06);
+          fl.rotation.set(swayX, 0, swayZ);
+          if (fl.userData.light) {
+            fl.userData.light.intensity = fl.userData.baseIntensity * (0.85 + Math.sin(t * 14 + p) * 0.15);
+          }
+        } else {
+          const s = 0.88 + Math.sin(t * 8.5 + p) * 0.16;
+          fl.scale.set(s, 0.9 + Math.cos(t * 7 + p) * 0.22, s);
+        }
+      }
+      for (const f of state.floaters) {
+        f.position.y = f.userData.baseY + Math.sin(t * 2.2 + f.userData.phase) * 0.05;
+        if (f.isGroup) f.rotation.y = t * 0.45;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Dracoワーカーを事前に温めておく（初回書き出しを速くする）
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(() => { ensureDracoWorker(); }, { timeout: 5000 });
+    } else {
+      setTimeout(() => { ensureDracoWorker(); }, 1500);
+    }
+
+    renderGrid();
+    rebuildProp();
+    animate();
+  </script>
+<!-- ===== TRIAL LIMIT (体験版の書き出し制限) ===== -->
+<script>
+(function () {
+  'use strict';
+  if (window.__trialLimitInstalled) return;
+  window.__trialLimitInstalled = true;
+  var MSG = '体験版では書き出し（ダウンロード）できません。製品版はSTORESで販売中です。';
+  var toast = null, timer = null;
+  function showNotice() {
+    if (!document.body) { setTimeout(showNotice, 60); return; }
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'trial-limit-notice';
+      toast.setAttribute('style', 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#b91c1c;color:#fff;padding:12px 20px;border-radius:10px;font:600 14px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = MSG;
+    toast.style.display = 'block';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { if (toast) toast.style.display = 'none'; }, 4200);
+  }
+  function isDownloadAnchor(a) {
+    if (!a || a.tagName !== 'A') return false;
+    if (a.hasAttribute('download')) return true;
+    var h = a.getAttribute('href') || '';
+    return h.indexOf('blob:') === 0;
+  }
+  /* 経路1: ツール内部から生成した a 要素への .click() 呼び出し */
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (isDownloadAnchor(this)) { showNotice(); return; }
+    return origClick.apply(this, arguments);
+  };
+  /* 経路2: a 要素への click イベント dispatch */
+  var origDispatch = HTMLAnchorElement.prototype.dispatchEvent;
+  HTMLAnchorElement.prototype.dispatchEvent = function (ev) {
+    if (ev && ev.type === 'click' && isDownloadAnchor(this)) { showNotice(); return false; }
+    return origDispatch.apply(this, arguments);
+  };
+  /* 経路3: 画面上の download リンクの実クリック（キャプチャ段階で遮断） */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a') : null;
+    if (a && isDownloadAnchor(a)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showNotice();
+    }
+  }, true);
+  /* 経路4: blob URL を window.open で開く保存 */
+  var origOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === 'string' && url.indexOf('blob:') === 0) { showNotice(); return null; }
+    return origOpen.apply(this, arguments);
+  };
+  /* 上部の帯表示 */
+  function addBanner() {
+    if (!document.body || document.getElementById('trial-limit-banner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'trial-limit-banner';
+    bar.textContent = '体験版（書き出しは製品版で）';
+    bar.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483646;background:rgba(17,24,39,.93);color:#fff;font:600 12px/1.7 sans-serif;text-align:center;padding:3px 8px;letter-spacing:.08em;pointer-events:none;');
+    document.body.appendChild(bar);
+  }
+  if (document.readyState !== 'loading') addBanner();
+  else document.addEventListener('DOMContentLoaded', addBanner);
+})();
+</script>
+<!-- ===== /TRIAL LIMIT ===== -->
+</body>
+</html>
