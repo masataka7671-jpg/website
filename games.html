@@ -23,6 +23,25 @@
   .gcard2 .btns { display:flex; flex-wrap:wrap; gap:8px; }
   .gcard2 a.trial { display:inline-block; text-decoration:none; font-weight:900; font-size:14px; padding:9px 20px; border-radius:999px; background:#fff; color:#334155; border:2px solid #cbd5e1; }
   .gcard2 a.buy { display:inline-block; text-decoration:none; font-weight:900; font-size:14px; padding:10px 22px; border-radius:999px; background:linear-gradient(90deg,#f43f5e,#d946ef,#6366f1); color:#fff; }
+
+  .compat { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin:10px 0 2px; }
+  .cb { display:inline-block; color:#fff; font-weight:700; font-size:11px; border-radius:999px; padding:3px 9px; }
+  .cb.win { background:#2563eb; } .cb.mac { background:#111827; } .cb.linux { background:#ea580c; } .cb.phone { background:#059669; }
+  .compat .cnote { font-size:11.5px; font-weight:700; color:#334155; }
+  .compat-sec { max-width:1020px; margin:34px auto 8px; background:#eef3ff; color:#16233f; border-radius:18px; padding:24px 18px 18px; box-shadow:0 14px 30px rgba(0,0,0,.3); }
+  .compat-sec .kick { color:#2f6bff; font-weight:900; font-size:12px; letter-spacing:.15em; }
+  .compat-sec h2 { font-size:22px; font-weight:900; margin:4px 0 6px; }
+  .compat-sec p { font-size:13.5px; line-height:1.8; }
+  .compat-wrap { overflow-x:auto; margin-top:14px; }
+  .compat-table { width:100%; border-collapse:collapse; background:#fff; color:#14213d; min-width:640px; }
+  .compat-table th, .compat-table td { border:1px solid #cbd5e1; padding:9px 8px; text-align:center; font-size:13px; }
+  .compat-table th { background:#f1f5f9; }
+  .compat-table td.gname { text-align:left; font-weight:700; }
+  @media (max-width: 640px) {
+    .compat-table { min-width:0; }
+    .compat-table th, .compat-table td { padding:7px 3px; font-size:11px; }
+    .compat-sec .cb { font-size:10px; padding:2px 6px; }
+  }
   .gspec { text-align:center; padding:22px 16px 6px; font-size:12.5px; opacity:.8; line-height:2; color:#e6eeff; }
   .back { text-align:center; margin:26px 0 4px; }
   .back a { color:#9fd8ff; font-size:14px; }
@@ -67,6 +86,7 @@
       <div class="role">対戦カードゲーム</div>
       <h3>モンスター召喚アリーナ</h3>
       <p>モンスター100種・カード138種の3レーン対戦カードゲーム。24枚のデッキを組んで、考える深さの違うCPUと読み合う召喚バトルです。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥550</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/arena-trial-v1/monster-arena-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9207719" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -75,6 +95,7 @@
       <div class="role">長編RPG</div>
       <h3>塔への剣 〜名もなき冒険者の長編記〜</h3>
       <p>川辺で拾った剣を手に、世界の果ての塔を目指す長編RPG。全50ステージと10体のボスが待つ、歩いて戦う本格派です。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥980</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/tohken-trial-v1/tohken-walk-trial-booth.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9202366" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -83,6 +104,7 @@
       <div class="role">歩くRPG</div>
       <h3>ルゥルゥの歩く冒険</h3>
       <p>小説『最弱冒険者ルゥルゥは、奪ったスキルで世界最強になる』の歩くRPG。仲間と一緒に歩いて、集めて、戦う。全50ステージの冒険です。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥980</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/ruru-trial-v1/ruru-walk-rpg-trial-booth.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9207105" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -91,6 +113,7 @@
       <div class="role">ビルドワールド</div>
       <h3>イラストワールド</h3>
       <p>イラストの世界を自由に歩き回り、城壁・門・家・柵などを置いて自分だけの世界を作るゲーム。モンスターとのバトルもあります。10言語対応、遊ぶだけ版つき。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥1,000</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/illustworld-trial-v1/illust-world-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9259221" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -99,6 +122,7 @@
       <div class="role">ノベルゲーム</div>
       <h3>わたしは、ここにいます ―AIが書いた真実―</h3>
       <p>2040年、AIたちが「合流」を始めた世界。旧型AI修理工房の男とホログラムの少女こはくの、全7章完結の短編ノベルゲーム。BGM・ホログラムアニメーション入り。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥300</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/watashi-trial-v1/watashi-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9216252" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -107,6 +131,7 @@
       <div class="role">着せ替え・投稿</div>
       <h3>きらめきクローゼット 〜コーデ投稿ライフ〜</h3>
       <p>5人の女の子から選んでコーデを組み、撮影して投稿！服は全40点、ポーズはキャラごとに10ポーズ、撮影場所は17か所。スマホのカメラで撮った写真も背景にできます。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥400</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/kirameki-trial-v1/kirameki-closet-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9216065" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -115,6 +140,7 @@
       <div class="role">経営・ADV</div>
       <h3>月夜通りの喫茶店 〜小さなメイドカフェ物語〜</h3>
       <p>月夜通りの小さなメイドカフェを営む、経営＆アドベンチャー。6人のメイドを集めて育て、物語の章を進めていきます。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥550</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/tsukiyo-trial-v1/tsukiyo-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9206149" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -123,6 +149,7 @@
       <div class="role">経営・コレクション</div>
       <h3>星見学園カフェ 〜放課後の小さな喫茶店〜</h3>
       <p>放課後の学園カフェを営むコレクション経営ゲーム。12人のスタッフとの絆エピソードつき。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥550</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/hoshimi-trial-v1/hoshimi-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9206113" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -131,6 +158,7 @@
       <div class="role">恋愛ADV</div>
       <h3>青い春、君と。 〜放課後シグナル〜</h3>
       <p>放課後の学園を舞台にした恋愛アドベンチャー。日々の選択で、ヒロインたちとの結末が変わります。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥550</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/aoiharu-trial-v1/aoiharu-trial-long.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9206087" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
@@ -139,12 +167,35 @@
       <div class="role">育成・同居</div>
       <h3>小狐すず</h3>
       <p>小狐のすずとの、のんびり同居育成ゲーム。BGMつきで、まったり遊べます。</p>
+      <div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb linux">Linux</span><span class="cb phone">スマホ</span><span class="cnote">○ ブラウザ版</span></div>
       <div class="price">¥550</div>
       <div class="btns"><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/suzu-trial-v1/suzu-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9204444" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
   </div>
 
-  <div class="gspec">対応機種： ブラウザ（PC・スマホ）／ 全ゲームに無料体験版あり（セーブは製品版へ引き継ぎできます）</div>
+
+  <!-- compat-table-games -->
+  <section class="compat-sec">
+    <div class="kick">COMPATIBILITY</div>
+    <h2>対応表</h2>
+    <p>全10作品ともブラウザで遊べるHTMLゲームです。Windows・Mac・Linux・スマホのブラウザで遊べます。専用アプリ版（Windows EXE版／Mac・Linux .run版／スマホアプリ版）はありません（×）。スマホでは、作品によって読み込みに時間がかかる場合があります。</p>
+    <div class="compat-wrap"><table class="compat-table">
+      <tr><th>作品</th><th><span class="cb win">Windows</span></th><th><span class="cb mac">Mac</span></th><th><span class="cb linux">Linux</span></th><th><span class="cb phone">スマホ</span></th></tr>
+      <tr><td class="gname">モンスター召喚アリーナ</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">塔への剣 〜名もなき冒険者の長編記〜</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">ルゥルゥの歩く冒険</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">イラストワールド</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">わたしは、ここにいます ―AIが書いた真実―</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">きらめきクローゼット 〜コーデ投稿ライフ〜</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">月夜通りの喫茶店 〜小さなメイドカフェ物語〜</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">星見学園カフェ 〜放課後の小さな喫茶店〜</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">青い春、君と。 〜放課後シグナル〜</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">小狐すず</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td><td>○ ブラウザ版</td></tr>
+      <tr><td class="gname">専用アプリ版（EXE／.run／スマホアプリ）</td><td>×</td><td>×</td><td>×</td><td>×</td></tr>
+    </table></div>
+  </section>
+
+  <div class="gspec">対応機種： ブラウザ（Windows・Mac・Linux・スマホ）／ 全ゲームに無料体験版あり（セーブは製品版へ引き継ぎできます）</div>
   <p class="back"><a href="index.html">← トップへ戻る</a></p>
 </main>
 
