@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>リギングスタジオ 特設サイト | DREM PLAY</title>
+<meta name="description" content="3Dキャラクターに骨を付けて動かすリギングツールです。GLB／OBJ／FBXを読み込み、骨を自動で合わせてバインド、モーションJSONを再生できます。Draco圧縮GLB書き出し対応。Windows用EXE版です。">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:linear-gradient(135deg,#e11d48,#6d28d9,#06b6d4); background-size:220% 220%; animation:umgrad 16s ease infinite; color:#16233f; overflow-x:hidden; }
+  @keyframes umgrad { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  .topbar { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:10px 18px; background:rgba(2,6,23,.82); backdrop-filter:blur(6px); }
+  .topbar .logo { color:#fff; font-weight:900; letter-spacing:.35em; font-size:13px; }
+  .topbar nav a { color:#fff; text-decoration:none; font-weight:700; font-size:13px; margin-left:8px; padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.16); }
+  .topbar nav a.buy { background:linear-gradient(90deg,#f43f5e,#d946ef,#6366f1); }
+  .hero { position:relative; padding:120px 20px 70px; text-align:center; background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.16) 0%, rgba(0,0,0,.30) 55%, rgba(0,0,0,.55) 100%); color:#fff; overflow:hidden; }
+  .kicker { display:inline-block; transform:rotate(-3deg); background:linear-gradient(90deg,#f43f5e,#d946ef,#6366f1); color:#fff; font-weight:900; letter-spacing:.3em; font-size:12px; padding:6px 16px; border-radius:4px; }
+  .hero h1 { font-size:clamp(34px,8vw,72px); font-weight:900; line-height:1.15; margin:22px 0 8px; text-shadow:6px 6px 0 rgba(244,63,94,.4); letter-spacing:.02em; }
+  .hero .catch { font-size:clamp(15px,3.4vw,22px); font-weight:700; opacity:.95; }
+  .hero .shot { margin:34px auto 0; width:min(560px,88vw); transform:rotate(-2deg); border:6px solid #fff; border-radius:18px; box-shadow:0 24px 50px rgba(0,0,0,.45); display:block; }
+  .secttl { text-align:center; padding:58px 20px 6px; color:#fff; }
+  .secttl .kick { color:#67e8f9; font-weight:900; letter-spacing:.45em; font-size:12px; }
+  .secttl h2 { font-size:clamp(26px,6vw,42px); font-weight:900; margin-top:8px; }
+  .gallery { max-width:1020px; margin:0 auto; padding:26px 20px 8px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .gallery img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:14px; border:5px solid #fff; box-shadow:0 16px 36px rgba(0,0,0,.35); display:block; }
+  .band { padding:56px 20px; background:rgba(255,255,255,.93); margin-top:44px; }
+  .band .inner { max-width:820px; margin:0 auto; }
+  .band .kick { color:#e11d48; font-weight:900; letter-spacing:.45em; font-size:12px; }
+  .band h2 { font-size:clamp(24px,5vw,36px); font-weight:900; line-height:1.35; margin:10px 0 14px; }
+  .band p { font-size:15.5px; line-height:1.95; }
+  .feats { max-width:1020px; margin:0 auto; padding:30px 20px 64px; display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:20px; }
+  .feat { background:#eef3ff; border-radius:18px; padding:22px 18px 18px; box-shadow:0 14px 30px rgba(0,0,0,.3); }
+  .feat h3 { font-size:18px; font-weight:900; margin-bottom:8px; }
+  .feat .role { color:#2f6bff; font-weight:900; font-size:12px; letter-spacing:.15em; }
+  .feat p { font-size:13.5px; line-height:1.8; margin-top:6px; }
+  .movieprep { max-width:720px; margin:26px auto 62px; padding:52px 20px; text-align:center; border:3px dashed rgba(255,255,255,.65); border-radius:16px; color:#fff; font-weight:900; font-size:17px; background:rgba(2,6,23,.35); width:calc(100% - 40px); }
+  .buyband { background:radial-gradient(circle at 50% 20%, rgba(255,255,255,.16) 0%, rgba(0,0,0,.30) 55%, rgba(0,0,0,.55) 100%); color:#fff; text-align:center; padding:70px 20px; }
+  .buyband h2 { font-size:clamp(26px,6vw,44px); font-weight:900; margin-bottom:8px; }
+  .buyband p { opacity:.92; font-weight:700; margin-bottom:26px; }
+  .btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .btns a { text-decoration:none; font-weight:900; font-size:17px; padding:16px 34px; border-radius:999px; }
+  .btns a.free { background:#fff; color:#16233f; }
+  .btns a.buy { background:linear-gradient(90deg,#f43f5e,#d946ef,#6366f1); color:#fff; box-shadow:0 10px 0 rgba(0,0,0,.25); }
+  .spec { text-align:center; padding:26px 16px 40px; font-size:12.5px; opacity:.75; line-height:2; color:#e6eeff; }
+  .backlink { display:block; text-align:center; padding:0 0 44px; }
+  .backlink a { color:#67e8f9; font-weight:900; text-decoration:none; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">DREM PLAY</div>
+  <nav>
+    <a href="https://website.dreamplayumeshibai09.workers.dev/">公式サイト</a>
+    <a href="tool-3dgame.html">3Dツール一覧</a>
+    <a href="https://github.com/masataka7671-jpg/website/releases/download/3d-tools-trials-v1/trial-rigging.zip" download>体験版ダウンロード</a>
+    <a class="buy" href="https://dreamplay.stores.jp/items/6b1c98fbf8add16b0a261a5f" target="_blank" rel="noopener">STORESで買う</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <span class="kicker">リギングスタジオ ― ¥2,980</span>
+  <h1>リギングスタジオ</h1>
+  <p class="catch">骨を付けて、動かす。</p>
+  <img class="shot" src="img/tool-rigging-1.jpg" alt="リギングスタジオ">
+</section>
+
+<div class="secttl"><div class="kick">GALLERY</div><h2>紹介画像</h2></div>
+<div class="gallery">
+  <img src="img/tool-rigging-1.jpg" alt="リギングスタジオ 紹介画像1">
+  <img src="img/tool-rigging-2.jpg" alt="リギングスタジオ 紹介画像2">
+  <img src="img/tool-rigging-3.jpg" alt="リギングスタジオ 紹介画像3">
+</div>
+
+<section class="band"><div class="inner"><div class="kick">ABOUT</div><h2>リギングスタジオについて</h2><p>3Dキャラクターに骨を付けて動かすリギングツールです。GLB／OBJ／FBXを読み込んで、骨を自動で合わせ、関節をドラッグで調整してバインドできます。モーションJSONを読み込めば、歩く・走る・跳ぶ・バク宙まで再生できます。モーションは100種類と90種類が付属し、zipのまま読み込めます。書き出しはGLB／OBJ／FBX／Draco圧縮GLB。Windows用EXE版で、本物のDraco部品を内蔵し高速に圧縮できます。</p></div></section>
+
+<div class="secttl"><div class="kick">FEATURE</div><h2>特徴</h2></div>
+<div class="feats">
+  <div class="feat">
+    <div class="role">AUTO FIT</div>
+    <h3>骨を自動で合わせる</h3>
+    <p>モデルを読み込んで、骨を自動で合わせます。関節はドラッグで細かく調整できます。</p>
+  </div>
+  <div class="feat">
+    <div class="role">MOTION</div>
+    <h3>モーション100種＋90種</h3>
+    <p>付属モーションJSONを読み込んで再生。歩く・走る・跳ぶ・バク宙まで、zipのまま読み込めます。</p>
+  </div>
+  <div class="feat">
+    <div class="role">EXPORT</div>
+    <h3>GLB／OBJ／FBX／Draco書き出し</h3>
+    <p>骨付きモデルをGLB／OBJ／FBX／Draco圧縮GLBで書き出せます。本物のDraco部品内蔵で高速です。</p>
+  </div>
+</div>
+
+<div class="secttl"><div class="kick">PR MOVIE</div><h2>PR動画</h2></div>
+<video src="videos/tool-rigging.mp4" controls playsinline preload="metadata" style="width:100%;border-radius:14px;display:block"></video>
+
+<section class="buyband">
+  <h2>いますぐ使えます</h2>
+  <p>価格 ¥2,980 ／ 無料体験版で試せます（体験版ではバインドと書き出しはできません。バインドと書き出しは製品版で）</p>
+  <div class="btns"><a class="free" href="https://github.com/masataka7671-jpg/website/releases/download/3d-tools-trials-v1/trial-rigging.zip" download>体験版ダウンロード（¥0）</a><a class="buy" href="https://dreamplay.stores.jp/items/6b1c98fbf8add16b0a261a5f" target="_blank" rel="noopener">STORESで買う（¥2,980）</a></div>
+</section>
+<div class="spec">対応：Windows（EXE版）　書き出し形式：GLB / OBJ / FBX / Draco圧縮GLB<br>制作：夢芝居（DREM PLAY）</div>
+<div class="backlink"><a href="tool-3dgame.html#shop">← 3Dゲームツール公式サイトへもどる</a></div>
+</body>
+</html>
