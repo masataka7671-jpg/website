@@ -60,17 +60,19 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
 <div style="text-align:center"><a class="dlbtn" href="https://github.com/masataka7671-jpg/website/releases/download/storydream-test-v1/story-dream-test.zip">⬇ Story Dream テスト版を無料ダウンロード</a></div>
 </section>
 <div class="foot">これは開発中のテスト版です。内容やバランスは今後変わることがあります。<br><a href="games.html">ゲーム一覧へ戻る</a>　<a href="index.html">トップへ戻る</a><br>制作：DREM PLAY（夢芝居）</div>
-<audio id="siteBgm" src="audio/game-storydream-bgm.mp3" loop preload="auto"></audio>
-<button id="bgmBtn" class="bgmbtn" type="button" aria-pressed="true" title="BGMのON／OFF">🎵 BGM ON</button>
+<audio id="siteBgm" src="game-storydream-bgm.mp3" loop preload="auto"></audio>
+<button id="bgmBtn" class="bgmbtn" type="button" aria-pressed="true" title="BGMのON／OFF">🎵 BGMを流す</button>
 <script>
 (function(){
   var bgm=document.getElementById('siteBgm');
   var btn=document.getElementById('bgmBtn');
   var video=document.querySelector('.movie video');
   var wantOn=true;
+  var triedFallback=false;
   bgm.volume=0.45;
   function update(){
-    btn.textContent=wantOn?'🎵 BGM ON':'🔇 BGM OFF';
+    var playing=!bgm.paused&&!bgm.ended;
+    btn.textContent=!wantOn?'🔇 BGM OFF':(playing?'🎵 BGM ON':'🎵 BGMを流す');
     btn.classList.toggle('off',!wantOn);
     btn.setAttribute('aria-pressed',wantOn?'true':'false');
   }
@@ -78,16 +80,27 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
     if(!wantOn)return;
     if(video&&!video.paused&&!video.ended)return;
     var p=bgm.play();
-    if(p&&p.catch)p.catch(function(){});
+    if(p&&p.then)p.then(update).catch(update);
+    update();
   }
+  bgm.addEventListener('playing',update);
+  bgm.addEventListener('pause',update);
+  bgm.addEventListener('error',function(){
+    if(triedFallback)return;
+    triedFallback=true;
+    bgm.src='audio/game-storydream-bgm.mp3';
+    bgm.load();
+    play();
+  },true);
   function firstTouch(e){
     if(e.target===btn)return;
     play();
   }
   btn.addEventListener('click',function(){
+    if(wantOn&&bgm.paused){play();return;}
     wantOn=!wantOn;
     update();
-    if(wantOn){play();}else{bgm.pause();}
+    if(wantOn){play();}else{bgm.pause();update();}
   });
   document.addEventListener('pointerdown',firstTouch);
   document.addEventListener('keydown',firstTouch);
