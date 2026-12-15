@@ -43,6 +43,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
 </section>
 <section class="sect movie"><h2>🎬 宣伝動画</h2>
 <figure><video src="videos/game-storydream.mp4" poster="img/game-storydream-video.jpg" controls playsinline preload="metadata"></video><figcaption>Story Dream 特設サイト宣伝動画 ― 実際のプレイ画面です</figcaption></figure>
+<figure style="margin-top:36px"><video src="videos/game-storydream-yuri-luna.mp4" poster="img/game-storydream-yuri-luna.jpg" controls playsinline preload="metadata"></video><figcaption>ユーリ・ルーナ編 ― エルフの里から始まる、二人の旅の宣伝動画です（ナレーション入り）</figcaption></figure>
 </section>
 <section class="sect"><h2>あそびの内容</h2><div class="grid">
 <div class="card"><h3>🗺️ 47のマップ</h3><p>村・森・洞窟・町・城下町・お城・神殿地帯・悪魔の巣・月の聖域・冥界・天界・闘技場まで、歩いてつながっています。昼と夜も自動で切り替わります。</p></div>
@@ -66,7 +67,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
 (function(){
   var bgm=document.getElementById('siteBgm');
   var btn=document.getElementById('bgmBtn');
-  var video=document.querySelector('.movie video');
+  var videos=document.querySelectorAll('.movie video');
   var wantOn=true;
   var triedFallback=false;
   bgm.volume=0.45;
@@ -78,7 +79,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
   }
   function play(){
     if(!wantOn)return;
-    if(video&&!video.paused&&!video.ended)return;
+    for(var i=0;i<videos.length;i++){if(!videos[i].paused&&!videos[i].ended)return;}
     var p=bgm.play();
     if(p&&p.then)p.then(update).catch(update);
     update();
@@ -104,11 +105,11 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
   });
   document.addEventListener('pointerdown',firstTouch);
   document.addEventListener('keydown',firstTouch);
-  if(video){
+  videos.forEach(function(video){
     video.addEventListener('play',function(){bgm.pause();});
     video.addEventListener('pause',play);
     video.addEventListener('ended',play);
-  }
+  });
   update();
   play();
 })();
