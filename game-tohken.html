@@ -62,6 +62,123 @@
   .sysgrid video.pc { width:min(560px,92vw); }
   .sysgrid figcaption { color:#a9c3ee; font-weight:900; margin-top:10px; font-size:14.5px; }
 </style>
+<style id="hp-mobile-20261219">
+/* hp-mobile-20261219: スマホ最適化（700px以下だけ。PC表示は変更なし） */
+@media (max-width:700px){
+  html{-webkit-text-size-adjust:100%;}
+  html,body{overflow-x:clip!important;max-width:100%;}
+  body{padding-bottom:64px;}
+  img,video,iframe,canvas,svg{max-width:100%;}
+  img,video{height:auto;}
+  p,li,td,th,h1,h2,h3,a{overflow-wrap:break-word;}
+  .wrap{padding-left:16px!important;padding-right:16px!important;}
+
+  /* 上のメニュー：ロゴとリンクを縦に分けて、文字が潰れない形に */
+  header .header-in,header:not(:has(.header-in)){flex-wrap:wrap!important;gap:10px!important;}
+  .header-in{padding-top:12px!important;padding-bottom:12px!important;}
+  .header-in .logo{width:38px!important;height:38px!important;flex:0 0 auto;}
+  .brand-name{white-space:nowrap;font-size:19px!important;}
+  .brand-sub{display:block!important;font-size:11px!important;white-space:nowrap;}
+  header nav{order:3;width:100%;margin-left:0!important;display:flex;flex-wrap:wrap;gap:8px!important;}
+  header nav a{white-space:nowrap;font-size:14px!important;line-height:1.3;padding:9px 14px;border-radius:999px;background:rgba(2,6,23,.38);border:1px solid rgba(255,255,255,.35);margin-left:0!important;}
+  .logo{white-space:normal;}
+
+  /* 特設ページの固定バー：ボタンが画面外へ出ない形に */
+  .topbar{flex-wrap:wrap;gap:7px 8px;padding:9px 12px!important;align-items:center;}
+  .topbar .logo{letter-spacing:.16em!important;white-space:nowrap;flex:0 0 auto;}
+  .topbar nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0;}
+  .topbar nav a{margin-left:0!important;padding:8px 11px!important;font-size:12.5px!important;white-space:nowrap;line-height:1.35;}
+
+  /* トップの大きな画像：文字を画像の上に重ねず、下に置いて読める形に */
+  .hero:has(.txt),.sd-hero{height:auto!important;display:flex;flex-direction:column;background:#050914;}
+  .hero:has(.txt)>img,.sd-hero>img{width:100%;height:215px!important;object-fit:cover;object-position:center;display:block;}
+  .hero:has(.txt) .shade,.sd-hero .shade{display:none!important;}
+  .hero:has(.txt) .txt,.sd-hero .txt{position:static!important;transform:none!important;max-width:none!important;padding:22px 20px 24px;}
+  .hero:has(.txt) h1{font-size:34px!important;line-height:1.3;}
+  .sd-hero h2{font-size:32px!important;line-height:1.3;margin:4px 0 0!important;}
+  .hero:has(.txt) p,.sd-hero p{font-size:15px!important;line-height:1.85!important;margin-top:12px!important;}
+  .hero:has(.txt) .cta,.sd-hero .actions .cta{display:block;text-align:center;margin:10px 0 0!important;padding:14px 18px!important;font-size:15px!important;line-height:1.45;}
+  .sd-hero .actions{flex-direction:column;align-items:stretch!important;gap:0!important;margin-top:8px!important;}
+  .sd-hero .price{text-align:center;margin-top:14px;}
+  .sd-hero .tag{white-space:normal;line-height:1.6;}
+
+  /* 特設ページの見出し */
+  .hero:not(:has(.txt)){padding:126px 16px 38px!important;}
+  .hero:not(:has(.txt)) h1{font-size:32px!important;line-height:1.35!important;letter-spacing:.01em!important;text-shadow:3px 3px 0 rgba(244,63,94,.35);}
+  .hero .catch,.hero:not(:has(.txt)) p{font-size:15px!important;line-height:1.85!important;}
+  .hero .shot{width:100%!important;transform:none!important;border-width:4px!important;margin-top:24px!important;}
+  .kicker{letter-spacing:.12em!important;line-height:1.7;white-space:normal;max-width:100%;}
+  .badge{letter-spacing:.04em!important;font-size:14px;line-height:1.6;padding:8px 16px!important;max-width:100%;}
+  .dlbtn{display:block;margin:12px 0 0!important;padding:15px 18px!important;font-size:16.5px!important;line-height:1.55;text-align:center;}
+  .note{font-size:13px!important;}
+
+  /* 一覧・カードは1列に */
+  .grid,.games,.novels,.ggrid,.doors,.feats,.chars,.movies{grid-template-columns:1fr!important;}
+  .gallery{grid-template-columns:1fr 1fr!important;gap:10px!important;padding-left:16px!important;padding-right:16px!important;}
+  .gallery img{border-width:3px!important;}
+  .gcard2{padding:18px 16px!important;}
+  .gcard2 h3{font-size:18px!important;}
+  .gcard2 p{font-size:14px!important;line-height:1.8!important;}
+  .gcard2 .btns{flex-direction:column;}
+  .gcard2 a.trial,.gcard2 a.buy{display:block;text-align:center;padding:12px 10px!important;font-size:14.5px!important;}
+  .card,.tool-card,.detail,.feat{padding:22px 18px!important;}
+  .card.feature{flex-direction:column;align-items:stretch!important;}
+  .gcard.feat{flex-direction:column!important;}
+  .gcard.feat img{width:100%!important;height:190px!important;min-height:0!important;}
+  .gcard.feat .in{padding:20px!important;}
+  .row{flex-wrap:wrap;gap:10px;}
+  .thumb{height:120px!important;font-size:23px!important;}
+  .work{flex-direction:column;gap:14px!important;padding:16px!important;}
+  .work img{width:100%!important;height:auto!important;}
+  .work .info{min-width:0!important;}
+  .btn,.buy{padding:12px 22px!important;font-size:15px!important;line-height:1.45;text-align:center;}
+  .btn.ghost{margin-left:0!important;}
+  .tool-card .btn{display:block;margin:10px 0 0!important;}
+  .btns{flex-direction:column;align-items:stretch!important;gap:10px!important;}
+  .btns a{text-align:center;padding:15px 18px!important;font-size:16px!important;line-height:1.5;}
+
+  /* 本文まわり */
+  h2{font-size:23px!important;margin-top:44px!important;line-height:1.45;}
+  h2.big{font-size:27px!important;}
+  h2.page-title{font-size:27px!important;line-height:1.45;}
+  .g-head{padding-top:28px!important;}
+  .g-head h1{font-size:32px!important;}
+  .g-head .lead{font-size:15px!important;line-height:1.85!important;text-align:left;}
+  .sect{padding:36px 16px!important;}
+  .secttl{padding:44px 16px 4px!important;}
+  .secttl h2{font-size:27px!important;line-height:1.45;}
+  .band{padding:34px 18px!important;flex-direction:column;align-items:flex-start!important;gap:16px;}
+  .band .inner{flex-direction:column;gap:18px!important;}
+  .band .txt{flex:none!important;width:100%;}
+  .steps{padding:18px!important;font-size:14.5px!important;}
+  .step{padding:16px!important;}
+  .buyband{padding:46px 18px!important;}
+  .buyband h2{font-size:27px!important;line-height:1.45;}
+  .movieprep{width:calc(100% - 32px)!important;padding:36px 16px!important;}
+  .compat-sec{padding:20px 14px!important;}
+  .compat-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .compat-table{display:table;}
+  table{font-size:11.5px!important;}
+  table th,table td{padding:7px 3px!important;line-height:1.5;}
+  table span{padding:3px 6px!important;font-size:11px!important;}
+  pre{max-width:100%;overflow-x:auto;}
+  .readtext{max-height:260px;}
+  .ep{padding:14px 16px!important;line-height:1.7;}
+  footer,.foot{padding-bottom:28px;}
+
+  /* 右下の言語・BGMボタンが本文を隠しすぎない大きさに */
+  #lang-box{bottom:calc(10px + env(safe-area-inset-bottom))!important;right:10px!important;padding:7px 11px!important;}
+  .bgmbtn{padding:9px 14px!important;font-size:13px!important;}
+}
+@media (max-width:380px){
+  .hero:has(.txt)>img,.sd-hero>img{height:185px!important;}
+  .hero:has(.txt) h1{font-size:30px!important;}
+  .sd-hero h2,.hero:not(:has(.txt)) h1{font-size:28px!important;}
+  .topbar nav a{font-size:12px!important;padding:7px 9px!important;}
+  .gallery{grid-template-columns:1fr!important;}
+}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -96,19 +213,19 @@
     <p>塔を目指して旅する、名もなき青年。武器は全6種が使えて、装備を変えるとフィールドでもバトルでも見た目が変わります。</p>
   </div>
   <div class="char">
-    <img src="assets/games/chara_tohken_b1.png" alt="遺跡ゴーレム">
+    <img src="assets/games/chara_tohken_b1.png" alt="遺跡ゴーレム" loading="lazy" decoding="async">
     <h3>遺跡ゴーレム</h3>
     <div class="role">ボス ／ ステージ3</div>
     <p>遺跡を守る最初のボス。倒すと、スキル「ほのおの剣」を覚えます。</p>
   </div>
   <div class="char">
-    <img src="assets/games/chara_tohken_b5.png" alt="黒鎧の騎士ヴェルグ">
+    <img src="assets/games/chara_tohken_b5.png" alt="黒鎧の騎士ヴェルグ" loading="lazy" decoding="async">
     <h3>黒鎧の騎士ヴェルグ</h3>
     <div class="role">ボス ／ ステージ11</div>
     <p>塔の前に立ちはだかる黒鎧の騎士。終盤の強敵です。</p>
   </div>
   <div class="char">
-    <img src="assets/games/chara_tohken_b7.png" alt="霧の主ミストラル">
+    <img src="assets/games/chara_tohken_b7.png" alt="霧の主ミストラル" loading="lazy" decoding="async">
     <h3>霧の主ミストラル</h3>
     <div class="role">ボス</div>
     <p>霧に包まれた塔の主。倒すと、スキル「ねむりの霧」を覚えます。</p>
@@ -118,14 +235,14 @@
 <div class="secttl"><div class="kick">SYSTEM</div><h2>システム</h2></div>
 <div class="syswrap"><p class="syslead">行きたい場所をタップすると、青年が歩いていきます。モンスターに近づくとカットインが入ってバトル開始。ステージの東にある鳥居をくぐると、次のステージへ進みます。</p><div class="sysgrid"><figure><video class="phone" src="assets/tohken-system.mp4" poster="assets/games/cover_tohken.jpg" controls playsinline preload="metadata"></video><figcaption>📱 スマホで撮った動画</figcaption></figure><figure><video class="pc" src="assets/tohken-pc.mp4" controls playsinline preload="metadata"></video><figcaption>💻 PCで撮った動画</figcaption></figure></div></div>
 
-<section class="band"><div class="inner rev"><div class="txt"><div class="kick">GROWTH</div><h2>ボスを倒すごとに、剣と鎧が育つ。</h2><p>ボスを倒すと、剣と鎧が次の段階へ進化し、新しいスキルを覚えます。さびた剣から始まって、木、鉄、鋼、ミスリル、塔守、星屑へ。装備は全270種から、宝箱や敵のドロップでも手に入ります。</p></div><img class="shot" src="assets/games/shot_tohken_battle.jpg" alt="カットインバトル"></div></section>
+<section class="band"><div class="inner rev"><div class="txt"><div class="kick">GROWTH</div><h2>ボスを倒すごとに、剣と鎧が育つ。</h2><p>ボスを倒すと、剣と鎧が次の段階へ進化し、新しいスキルを覚えます。さびた剣から始まって、木、鉄、鋼、ミスリル、塔守、星屑へ。装備は全270種から、宝箱や敵のドロップでも手に入ります。</p></div><img class="shot" src="assets/games/shot_tohken_battle.jpg" alt="カットインバトル" loading="lazy" decoding="async"></div></section>
 
-<section class="band alt"><div class="inner"><div class="txt"><div class="kick">WALK</div><h2>全50ステージを歩く、長い旅。</h2><p>全50ステージの長い旅の途中で、10体のボスが立ちはだかります。ボスを倒すごとに新しいスキルを覚え、少しずつ強くなりながら、世界の果ての塔を目指します。</p></div><img class="shot" src="assets/games/shot_tohken_field.jpg" alt="フィールドを歩く主人公"></div></section>
+<section class="band alt"><div class="inner"><div class="txt"><div class="kick">WALK</div><h2>全50ステージを歩く、長い旅。</h2><p>全50ステージの長い旅の途中で、10体のボスが立ちはだかります。ボスを倒すごとに新しいスキルを覚え、少しずつ強くなりながら、世界の果ての塔を目指します。</p></div><img class="shot" src="assets/games/shot_tohken_field.jpg" alt="フィールドを歩く主人公" loading="lazy" decoding="async"></div></section>
 
 <section class="buyband">
   <h2>いますぐ遊べます</h2>
   <p>ブラウザですぐ遊べるHTMLゲーム。無料体験版はステージ4まで、セーブは製品版へ引き継げます。</p>
-  <div class="btns"><a class="site" href="https://website.dreamplayumeshibai09.workers.dev/games.html"><img src="assets/games/icon_tohken.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-right:3px">公式サイトで他のゲームも見る</a></div>
+  <div class="btns"><a class="site" href="https://website.dreamplayumeshibai09.workers.dev/games.html"><img src="assets/games/icon_tohken.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-5px;margin-right:3px" loading="lazy" decoding="async">公式サイトで他のゲームも見る</a></div>
     <div class="btns" style="margin-top:14px"><a class="free" href="https://github.com/masataka7671-jpg/website/releases/download/tohken-trial-v1/tohken-walk-trial-booth.zip" target="_blank" rel="noopener">無料体験版（¥0）</a><a class="buy" href="https://dramplay.booth.pm/items/9202366" target="_blank" rel="noopener">購入する（¥980）</a></div>
 </section>
 <div class="spec">対応：PC / スマートフォン（ブラウザ）　ジャンル：歩くRPG<br>制作：夢芝居（DREM PLAY）</div>

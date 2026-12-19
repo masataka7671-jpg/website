@@ -55,6 +55,123 @@
     .gcard2 a.trial, .gcard2 a.buy { display:block; text-align:center; padding:9px 8px; font-size:13px; }
   }
 </style>
+<style id="hp-mobile-20261219">
+/* hp-mobile-20261219: スマホ最適化（700px以下だけ。PC表示は変更なし） */
+@media (max-width:700px){
+  html{-webkit-text-size-adjust:100%;}
+  html,body{overflow-x:clip!important;max-width:100%;}
+  body{padding-bottom:64px;}
+  img,video,iframe,canvas,svg{max-width:100%;}
+  img,video{height:auto;}
+  p,li,td,th,h1,h2,h3,a{overflow-wrap:break-word;}
+  .wrap{padding-left:16px!important;padding-right:16px!important;}
+
+  /* 上のメニュー：ロゴとリンクを縦に分けて、文字が潰れない形に */
+  header .header-in,header:not(:has(.header-in)){flex-wrap:wrap!important;gap:10px!important;}
+  .header-in{padding-top:12px!important;padding-bottom:12px!important;}
+  .header-in .logo{width:38px!important;height:38px!important;flex:0 0 auto;}
+  .brand-name{white-space:nowrap;font-size:19px!important;}
+  .brand-sub{display:block!important;font-size:11px!important;white-space:nowrap;}
+  header nav{order:3;width:100%;margin-left:0!important;display:flex;flex-wrap:wrap;gap:8px!important;}
+  header nav a{white-space:nowrap;font-size:14px!important;line-height:1.3;padding:9px 14px;border-radius:999px;background:rgba(2,6,23,.38);border:1px solid rgba(255,255,255,.35);margin-left:0!important;}
+  .logo{white-space:normal;}
+
+  /* 特設ページの固定バー：ボタンが画面外へ出ない形に */
+  .topbar{flex-wrap:wrap;gap:7px 8px;padding:9px 12px!important;align-items:center;}
+  .topbar .logo{letter-spacing:.16em!important;white-space:nowrap;flex:0 0 auto;}
+  .topbar nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0;}
+  .topbar nav a{margin-left:0!important;padding:8px 11px!important;font-size:12.5px!important;white-space:nowrap;line-height:1.35;}
+
+  /* トップの大きな画像：文字を画像の上に重ねず、下に置いて読める形に */
+  .hero:has(.txt),.sd-hero{height:auto!important;display:flex;flex-direction:column;background:#050914;}
+  .hero:has(.txt)>img,.sd-hero>img{width:100%;height:215px!important;object-fit:cover;object-position:center;display:block;}
+  .hero:has(.txt) .shade,.sd-hero .shade{display:none!important;}
+  .hero:has(.txt) .txt,.sd-hero .txt{position:static!important;transform:none!important;max-width:none!important;padding:22px 20px 24px;}
+  .hero:has(.txt) h1{font-size:34px!important;line-height:1.3;}
+  .sd-hero h2{font-size:32px!important;line-height:1.3;margin:4px 0 0!important;}
+  .hero:has(.txt) p,.sd-hero p{font-size:15px!important;line-height:1.85!important;margin-top:12px!important;}
+  .hero:has(.txt) .cta,.sd-hero .actions .cta{display:block;text-align:center;margin:10px 0 0!important;padding:14px 18px!important;font-size:15px!important;line-height:1.45;}
+  .sd-hero .actions{flex-direction:column;align-items:stretch!important;gap:0!important;margin-top:8px!important;}
+  .sd-hero .price{text-align:center;margin-top:14px;}
+  .sd-hero .tag{white-space:normal;line-height:1.6;}
+
+  /* 特設ページの見出し */
+  .hero:not(:has(.txt)){padding:126px 16px 38px!important;}
+  .hero:not(:has(.txt)) h1{font-size:32px!important;line-height:1.35!important;letter-spacing:.01em!important;text-shadow:3px 3px 0 rgba(244,63,94,.35);}
+  .hero .catch,.hero:not(:has(.txt)) p{font-size:15px!important;line-height:1.85!important;}
+  .hero .shot{width:100%!important;transform:none!important;border-width:4px!important;margin-top:24px!important;}
+  .kicker{letter-spacing:.12em!important;line-height:1.7;white-space:normal;max-width:100%;}
+  .badge{letter-spacing:.04em!important;font-size:14px;line-height:1.6;padding:8px 16px!important;max-width:100%;}
+  .dlbtn{display:block;margin:12px 0 0!important;padding:15px 18px!important;font-size:16.5px!important;line-height:1.55;text-align:center;}
+  .note{font-size:13px!important;}
+
+  /* 一覧・カードは1列に */
+  .grid,.games,.novels,.ggrid,.doors,.feats,.chars,.movies{grid-template-columns:1fr!important;}
+  .gallery{grid-template-columns:1fr 1fr!important;gap:10px!important;padding-left:16px!important;padding-right:16px!important;}
+  .gallery img{border-width:3px!important;}
+  .gcard2{padding:18px 16px!important;}
+  .gcard2 h3{font-size:18px!important;}
+  .gcard2 p{font-size:14px!important;line-height:1.8!important;}
+  .gcard2 .btns{flex-direction:column;}
+  .gcard2 a.trial,.gcard2 a.buy{display:block;text-align:center;padding:12px 10px!important;font-size:14.5px!important;}
+  .card,.tool-card,.detail,.feat{padding:22px 18px!important;}
+  .card.feature{flex-direction:column;align-items:stretch!important;}
+  .gcard.feat{flex-direction:column!important;}
+  .gcard.feat img{width:100%!important;height:190px!important;min-height:0!important;}
+  .gcard.feat .in{padding:20px!important;}
+  .row{flex-wrap:wrap;gap:10px;}
+  .thumb{height:120px!important;font-size:23px!important;}
+  .work{flex-direction:column;gap:14px!important;padding:16px!important;}
+  .work img{width:100%!important;height:auto!important;}
+  .work .info{min-width:0!important;}
+  .btn,.buy{padding:12px 22px!important;font-size:15px!important;line-height:1.45;text-align:center;}
+  .btn.ghost{margin-left:0!important;}
+  .tool-card .btn{display:block;margin:10px 0 0!important;}
+  .btns{flex-direction:column;align-items:stretch!important;gap:10px!important;}
+  .btns a{text-align:center;padding:15px 18px!important;font-size:16px!important;line-height:1.5;}
+
+  /* 本文まわり */
+  h2{font-size:23px!important;margin-top:44px!important;line-height:1.45;}
+  h2.big{font-size:27px!important;}
+  h2.page-title{font-size:27px!important;line-height:1.45;}
+  .g-head{padding-top:28px!important;}
+  .g-head h1{font-size:32px!important;}
+  .g-head .lead{font-size:15px!important;line-height:1.85!important;text-align:left;}
+  .sect{padding:36px 16px!important;}
+  .secttl{padding:44px 16px 4px!important;}
+  .secttl h2{font-size:27px!important;line-height:1.45;}
+  .band{padding:34px 18px!important;flex-direction:column;align-items:flex-start!important;gap:16px;}
+  .band .inner{flex-direction:column;gap:18px!important;}
+  .band .txt{flex:none!important;width:100%;}
+  .steps{padding:18px!important;font-size:14.5px!important;}
+  .step{padding:16px!important;}
+  .buyband{padding:46px 18px!important;}
+  .buyband h2{font-size:27px!important;line-height:1.45;}
+  .movieprep{width:calc(100% - 32px)!important;padding:36px 16px!important;}
+  .compat-sec{padding:20px 14px!important;}
+  .compat-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .compat-table{display:table;}
+  table{font-size:11.5px!important;}
+  table th,table td{padding:7px 3px!important;line-height:1.5;}
+  table span{padding:3px 6px!important;font-size:11px!important;}
+  pre{max-width:100%;overflow-x:auto;}
+  .readtext{max-height:260px;}
+  .ep{padding:14px 16px!important;line-height:1.7;}
+  footer,.foot{padding-bottom:28px;}
+
+  /* 右下の言語・BGMボタンが本文を隠しすぎない大きさに */
+  #lang-box{bottom:calc(10px + env(safe-area-inset-bottom))!important;right:10px!important;padding:7px 11px!important;}
+  .bgmbtn{padding:9px 14px!important;font-size:13px!important;}
+}
+@media (max-width:380px){
+  .hero:has(.txt)>img,.sd-hero>img{height:185px!important;}
+  .hero:has(.txt) h1{font-size:30px!important;}
+  .sd-hero h2,.hero:not(:has(.txt)) h1{font-size:28px!important;}
+  .topbar nav a{font-size:12px!important;padding:7px 9px!important;}
+  .gallery{grid-template-columns:1fr!important;}
+}
+</style>
 </head>
 <body>
 <header>
@@ -82,10 +199,10 @@
 
   <div class="ggrid">
 <div class="gcard2"><a href="game-storydream.html"><img src="img/story-dream-title.jpg" alt="Story Dream"></a><div class="role">ファンタジーRPG・無料体験版（最初の10マップ）</div><h3>Story Dream</h3><p>無料体験版は最初の10マップ（滝と風車の村〜森3）。製品版は歩けるマップ70か所を旅するRPGで、主人公9人・入り口で選べる4つの編（ルゥルゥ編／ユーリ編／カイ編／マルン編）、村・森・洞窟・お城・神殿・冥界・天界・闘技場、モンスター図鑑229種、クリスタル232種（モンスター222種＋神10種）、特技59種、装備181種、ギルドクエスト無限生成。各マップにモンスターを3体ずつ追加（闘技場と人の多い町は除外）。カイ編・マルン編は製品版のみで、買ったあともアップデートがあります。</p><div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb phone">スマホ</span><span class="cnote">ブラウザで動作</span></div><div class="price">無料体験版（最初の10マップ）／製品版 ¥2,500</div><div class="btns"><a class="trial" href="game-storydream.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/storydream-test-v1/story-dream-test.zip">無料体験版（10マップ）</a><a class="buy" href="https://dramplay.booth.pm/items/9413153" target="_blank" rel="noopener">BOOTHで買う</a></div></div>
-<div class="gcard2"><a href="game-swordworld.html"><img src="img/game-swordworld-title.jpg" alt="2D sword world"></a><div class="role">2DアクションRPG・無料体験版（時間制限なし・最初の3マップ）</div><h3>2D sword world</h3><p>剣士と魔法使いを選んで戦う2DアクションRPG。体験版は時間制限なし・最初の3マップ。製品版は70マップ・敵229種類・クリスタル232種類・装備181種類、闘技場では受付あんこに登録して10連戦できます。</p><div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb phone">スマホ</span><span class="cnote">ブラウザで動作・コントローラー対応</span></div><div class="price">無料体験版（時間制限なし・最初の3マップ）／製品版 ¥2,000（STORES）</div><div class="btns"><a class="trial" href="game-swordworld.html">公式サイト</a><a class="trial" href="https://dreamplay.stores.jp/items/6b24ef89829886a38e7c83f0">製品版 ¥2,000（STORES）</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/swordworld-trial-v1/sword-game-trial-no-limit.zip">無料体験版（時間制限なし・3マップ）</a></div></div>
+<div class="gcard2"><a href="game-swordworld.html"><img src="img/game-swordworld-title.jpg" alt="2D sword world" loading="lazy" decoding="async"></a><div class="role">2DアクションRPG・無料体験版（時間制限なし・最初の3マップ）</div><h3>2D sword world</h3><p>剣士と魔法使いを選んで戦う2DアクションRPG。体験版は時間制限なし・最初の3マップ。製品版は70マップ・敵229種類・クリスタル232種類・装備181種類、闘技場では受付あんこに登録して10連戦できます。</p><div class="compat"><span class="cb win">Windows</span><span class="cb mac">Mac</span><span class="cb phone">スマホ</span><span class="cnote">ブラウザで動作・コントローラー対応</span></div><div class="price">無料体験版（時間制限なし・最初の3マップ）／製品版 ¥2,000（STORES）</div><div class="btns"><a class="trial" href="game-swordworld.html">公式サイト</a><a class="trial" href="https://dreamplay.stores.jp/items/6b24ef89829886a38e7c83f0">製品版 ¥2,000（STORES）</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/swordworld-trial-v1/sword-game-trial-no-limit.zip">無料体験版（時間制限なし・3マップ）</a></div></div>
 
     <div class="gcard2">
-      <img src="assets/games/booth_arena.jpg" alt="モンスター召喚アリーナ">
+      <img src="assets/games/booth_arena.jpg" alt="モンスター召喚アリーナ" loading="lazy" decoding="async">
       <div class="role">対戦カードゲーム</div>
       <h3>モンスター召喚アリーナ</h3>
       <p>モンスター100種・カード138種の3レーン対戦カードゲーム。24枚のデッキを組んで、考える深さの違うCPUと読み合う召喚バトルです。</p>
@@ -94,7 +211,7 @@
       <div class="btns"><a class="trial" href="game-arena.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/arena-trial-v1/monster-arena-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9207719" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_toh.jpg" alt="塔への剣 〜名もなき冒険者の長編記〜">
+      <img src="assets/games/booth_toh.jpg" alt="塔への剣 〜名もなき冒険者の長編記〜" loading="lazy" decoding="async">
       <div class="role">長編RPG</div>
       <h3>塔への剣 〜名もなき冒険者の長編記〜</h3>
       <p>川辺で拾った剣を手に、世界の果ての塔を目指す長編RPG。全50ステージと10体のボスが待つ、歩いて戦う本格派です。</p>
@@ -103,7 +220,7 @@
       <div class="btns"><a class="trial" href="game-tohken.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/tohken-trial-v1/tohken-walk-trial-booth.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9202366" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_ruru.jpg" alt="ルゥルゥの歩く冒険">
+      <img src="assets/games/booth_ruru.jpg" alt="ルゥルゥの歩く冒険" loading="lazy" decoding="async">
       <div class="role">歩くRPG</div>
       <h3>ルゥルゥの歩く冒険</h3>
       <p>小説『最弱冒険者ルゥルゥは、奪ったスキルで世界最強になる』の歩くRPG。仲間と一緒に歩いて、集めて、戦う。全50ステージの冒険です。</p>
@@ -112,7 +229,7 @@
       <div class="btns"><a class="trial" href="game-ruru.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/ruru-trial-v1/ruru-walk-rpg-trial-booth.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9207105" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_illustworld.jpg" alt="イラストワールド">
+      <img src="assets/games/booth_illustworld.jpg" alt="イラストワールド" loading="lazy" decoding="async">
       <div class="role">ビルドワールド</div>
       <h3>イラストワールド</h3>
       <p>イラストの世界を自由に歩き回り、城壁・門・家・柵などを置いて自分だけの世界を作るゲーム。モンスターとのバトルもあります。10言語対応、遊ぶだけ版つき。</p>
@@ -121,7 +238,7 @@
       <div class="btns"><a class="trial" href="game-illustworld.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/illustworld-trial-v1/illust-world-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9259221" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_watashi.jpg" alt="わたしは、ここにいます ―AIが書いた真実―">
+      <img src="assets/games/booth_watashi.jpg" alt="わたしは、ここにいます ―AIが書いた真実―" loading="lazy" decoding="async">
       <div class="role">ノベルゲーム</div>
       <h3>わたしは、ここにいます ―AIが書いた真実―</h3>
       <p>2040年、AIたちが「合流」を始めた世界。旧型AI修理工房の男とホログラムの少女こはくの、全7章完結の短編ノベルゲーム。BGM・ホログラムアニメーション入り。</p>
@@ -130,7 +247,7 @@
       <div class="btns"><a class="trial" href="game-watashi.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/watashi-trial-v1/watashi-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9216252" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_kirameki.jpg" alt="きらめきクローゼット 〜コーデ投稿ライフ〜">
+      <img src="assets/games/booth_kirameki.jpg" alt="きらめきクローゼット 〜コーデ投稿ライフ〜" loading="lazy" decoding="async">
       <div class="role">着せ替え・投稿</div>
       <h3>きらめきクローゼット 〜コーデ投稿ライフ〜</h3>
       <p>5人の女の子から選んでコーデを組み、撮影して投稿！服は全40点、ポーズはキャラごとに10ポーズ、撮影場所は17か所。スマホのカメラで撮った写真も背景にできます。</p>
@@ -139,7 +256,7 @@
       <div class="btns"><a class="trial" href="game-kirameki.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/kirameki-trial-v1/kirameki-closet-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9216065" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_tsukiyo.jpg" alt="月夜通りの喫茶店 〜小さなメイドカフェ物語〜">
+      <img src="assets/games/booth_tsukiyo.jpg" alt="月夜通りの喫茶店 〜小さなメイドカフェ物語〜" loading="lazy" decoding="async">
       <div class="role">経営・ADV</div>
       <h3>月夜通りの喫茶店 〜小さなメイドカフェ物語〜</h3>
       <p>月夜通りの小さなメイドカフェを営む、経営＆アドベンチャー。6人のメイドを集めて育て、物語の章を進めていきます。</p>
@@ -148,7 +265,7 @@
       <div class="btns"><a class="trial" href="game-tsukiyo.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/tsukiyo-trial-v1/tsukiyo-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9206149" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_hoshimi.jpg" alt="星見学園カフェ 〜放課後の小さな喫茶店〜">
+      <img src="assets/games/booth_hoshimi.jpg" alt="星見学園カフェ 〜放課後の小さな喫茶店〜" loading="lazy" decoding="async">
       <div class="role">経営・コレクション</div>
       <h3>星見学園カフェ 〜放課後の小さな喫茶店〜</h3>
       <p>放課後の学園カフェを営むコレクション経営ゲーム。12人のスタッフとの絆エピソードつき。</p>
@@ -157,7 +274,7 @@
       <div class="btns"><a class="trial" href="game-houkago.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/hoshimi-trial-v1/hoshimi-trial.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9206113" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_aoi.jpg" alt="青い春、君と。 〜放課後シグナル〜">
+      <img src="assets/games/booth_aoi.jpg" alt="青い春、君と。 〜放課後シグナル〜" loading="lazy" decoding="async">
       <div class="role">恋愛ADV</div>
       <h3>青い春、君と。 〜放課後シグナル〜</h3>
       <p>放課後の学園を舞台にした恋愛アドベンチャー。日々の選択で、ヒロインたちとの結末が変わります。</p>
@@ -166,7 +283,7 @@
       <div class="btns"><a class="trial" href="game-aoiharu.html">公式サイト</a><a class="trial" href="https://github.com/masataka7671-jpg/website/releases/download/aoiharu-trial-v1/aoiharu-trial-long.zip" target="_blank" rel="noopener">体験版ダウンロード</a><a class="buy" href="https://dramplay.booth.pm/items/9206087" target="_blank" rel="noopener">BOOTHで買う</a></div>
     </div>
     <div class="gcard2">
-      <img src="assets/games/booth_suzu.jpg" alt="小狐すず">
+      <img src="assets/games/booth_suzu.jpg" alt="小狐すず" loading="lazy" decoding="async">
       <div class="role">育成・同居</div>
       <h3>小狐すず</h3>
       <p>小狐のすずとの、のんびり同居育成ゲーム。BGMつきで、まったり遊べます。</p>
