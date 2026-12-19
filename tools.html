@@ -124,6 +124,10 @@
   .gallery{grid-template-columns:1fr!important;}
 }
 </style>
+<style>/* sp-dl-20261219: スマホでダウンロード案内（700px以下だけ表示） */
+.sp-dl-note{display:none}
+@media (max-width:700px){.sp-dl-note{display:block;margin:14px auto;padding:14px 16px;border:2px solid #22d3ee;border-radius:14px;background:rgba(2,6,23,.9);color:#fff;font-size:14px;line-height:1.75;text-align:left;max-width:1120px}.sp-dl-note b{color:#67e8f9;font-size:15px}}
+</style>
 </head>
 <body>
 <header>
@@ -144,6 +148,8 @@
 <main class="wrap">
   <h2 class="page-title serif">StoryVerse ― ツール群</h2>
   <p class="page-lead">物語づくりの道具たち。販売中のツールと、無料で試せる体験版をまとめました。</p>
+<div class="sp-dl-note"><b>📱 スマホでダウンロードできます</b><br>「無料体験版」ボタンを押すと、そのままダウンロードが始まります。ダウンロード後は「ファイル」アプリでzipを開いて展開し、中の <b>index.html</b> を開いてください。<br>XやInstagramの中の画面で始まらない時は、右上のメニューから「ブラウザで開く」を選んで、もう一度ボタンを押してください。PC向けのツールは、ダウンロード後にPCへ移して開いてください。</div>
+
 
   <div class="grid">
     
@@ -172,7 +178,7 @@
       <div class="role">3Dキャラクター制作ツール ― ¥5,000（買い切り）</div>
       <p class="desc">GLBモデルに色付けして、骨をつけて、アニメーションを作れるツールです。GLBを読み込んで、色を塗って、ボタンひとつで18本の骨を入れて、歩く・走る・ジャンプ・剣を振るなど6つの動きを付けられます。書き出しはGLB／VRM。パーツの分離と合成、トポロジー表示、UV展開も入っています。Blenderを知らなくても大丈夫。WindowsはEXE、Mac・LinuxはHTMLで使えます。インストール不要、インターネットも要りません。</p>
       <a class="btn" href="game-glbstudio.html">詳しく</a>
-      <a class="btn ghost" href="https://github.com/masataka7671-jpg/website/releases/download/glbstudio-trial-v1/glb-studio-trial.zip" target="_blank" rel="noopener">無料体験版</a>
+      <a class="btn ghost" href="https://github.com/masataka7671-jpg/website/releases/download/glbstudio-trial-v1/glb-studio-trial.zip">無料体験版</a>
       <a class="btn ghost" href="https://dramplay.booth.pm/items/9282381" target="_blank" rel="noopener">購入する</a>
     </article>
 
