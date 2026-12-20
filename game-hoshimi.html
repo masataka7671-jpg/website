@@ -10,25 +10,25 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   body { font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",sans-serif; color:#3a2436; background:#fff5f9; overflow-x:hidden; }
   a { text-decoration:none; }
-  .topbar { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:10px 18px; background:rgba(43,22,54,0.88); backdrop-filter:blur(6px); }
+  .topbar { position:fixed; top:0; left:0; right:0; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:10px 18px; background:rgba(194,24,91,0.92); backdrop-filter:blur(6px); }
   .topbar .brand { color:#ffd7ea; font-weight:900; letter-spacing:2px; font-size:15px; }
   .topbar nav a { color:#fff; font-size:13px; font-weight:700; margin-left:10px; padding:8px 16px; border-radius:999px; background:rgba(255,255,255,0.14); }
   .topbar nav a.cta { background:linear-gradient(90deg,#ff6fae,#ff9a3d); }
   /* HERO */
-  .hero { position:relative; background:radial-gradient(circle at 78% 18%, #5a3a7d 0%, #34204f 42%, #1d1030 100%); padding:96px 20px 0; overflow:hidden; }
+  .hero { position:relative; background:radial-gradient(circle at 78% 18%, #ff9ec2 0%, #f06292 45%, #c2185b 100%); padding:96px 20px 0; overflow:hidden; }
   .hero .moon { position:absolute; top:52px; right:12%; font-size:64px; filter:drop-shadow(0 0 24px #ffe9a8); }
   .hero-in { max-width:1080px; margin:0 auto; display:flex; gap:10px; align-items:flex-end; }
   .hero-txt { flex:1.15; padding-bottom:56px; position:relative; z-index:2; }
-  .hero .kicker { display:inline-block; background:#ff6fae; color:#fff; font-weight:900; font-size:13px; letter-spacing:3px; padding:6px 16px; border-radius:4px; transform:rotate(-2deg); box-shadow:4px 4px 0 rgba(0,0,0,0.35); }
-  .hero h1 { color:#fff; font-size:min(58px,9.5vw); line-height:1.18; font-weight:900; margin:20px 0 6px; text-shadow:5px 5px 0 #c2185b; }
-  .hero h1 .sub { display:block; font-size:min(26px,5vw); text-shadow:3px 3px 0 #7a4a9e; margin-top:8px; }
-  .hero .catch { color:#ffd7ea; font-size:min(19px,4.4vw); font-weight:700; line-height:1.9; margin:18px 0 26px; }
+  .hero .kicker { display:inline-block; background:#fff; color:#c2185b; font-weight:900; font-size:13px; letter-spacing:3px; padding:6px 16px; border-radius:4px; transform:rotate(-2deg); box-shadow:4px 4px 0 rgba(0,0,0,0.35); }
+  .hero h1 { color:#fff; font-size:min(58px,9.5vw); line-height:1.18; font-weight:900; margin:20px 0 6px; text-shadow:5px 5px 0 #880e4f; }
+  .hero h1 .sub { display:block; font-size:min(26px,5vw); text-shadow:3px 3px 0 #880e4f; margin-top:8px; }
+  .hero .catch { color:#fff0f6; font-size:min(19px,4.4vw); font-weight:700; line-height:1.9; margin:18px 0 26px; }
   .btns { display:flex; gap:12px; flex-wrap:wrap; }
   .btn { display:inline-block; padding:15px 30px; border-radius:999px; font-weight:900; font-size:16px; color:#fff; background:linear-gradient(90deg,#ff6fae,#ff477e); box-shadow:0 6px 0 #a81e57; }
   .btn:active { transform:translateY(4px); box-shadow:0 2px 0 #a81e57; }
   .btn.ghost { background:#fff; color:#a81e57; box-shadow:0 6px 0 #d8b7cc; }
   .hero .price { color:#ffe9a8; font-weight:900; font-size:22px; margin-top:20px; }
-  .hero .price small { color:#cdb7e8; font-size:13px; font-weight:700; }
+  .hero .price small { color:#ffe3f1; font-size:13px; font-weight:700; }
   .hero-img { flex:0.85; position:relative; z-index:1; }
   .hero-img img { width:100%; max-width:400px; display:block; margin:0 auto; border-radius:22px 22px 0 0; border:5px solid #ffb7d5; border-bottom:none; transform:rotate(2deg); box-shadow:0 -6px 40px rgba(255,111,174,0.35); }
   /* bands */
@@ -48,9 +48,9 @@
   .cream { background:#fff8ee; }
   .cream h2 { color:#a34d12; }
   .cream h2 .en { color:#ff9a3d; }
-  .night { background:linear-gradient(180deg,#2b1636,#1d1030); color:#f3e6ff; }
+  .night { background:linear-gradient(180deg,#ec407a,#c2185b); color:#fff0f6; }
   .night h2 { color:#fff; text-shadow:3px 3px 0 #7a2d6d; }
-  .night p { color:#d9c7f5; }
+  .night p { color:#ffe3f1; }
   .hl { background:linear-gradient(transparent 62%, #ffe066 62%); padding:0 4px; font-weight:900; }
   .night .hl { background:linear-gradient(transparent 62%, #c2185b 62%); color:#fff; }
   /* characters */
@@ -64,11 +64,11 @@
   .buy-band h2 { color:#fff; font-size:min(36px,7.5vw); font-weight:900; text-shadow:3px 3px 0 #a81e57; margin-bottom:10px; }
   .buy-band p { color:#ffe3f1; font-weight:700; margin-bottom:26px; }
   .buy-band .btn { background:#fff; color:#a81e57; box-shadow:0 6px 0 #a81e57; }
-  .buy-band .btn.dark { background:#2b1636; color:#ffd7ea; box-shadow:0 6px 0 #12081c; }
+  .buy-band .btn.dark { background:#880e4f; color:#ffd7ea; box-shadow:0 6px 0 #5c0936; }
   .spec { text-align:center; color:#8a6a80; font-size:13px; padding:26px 16px 8px; line-height:2; }
   .back { text-align:center; padding:10px 0 44px; }
   .back a { color:#c2185b; font-weight:900; font-size:15px; }
-  footer { background:#1d1030; color:#9a86b8; text-align:center; font-size:12px; padding:22px 10px; }
+  footer { background:#ad1457; color:#ffd7ea; text-align:center; font-size:12px; padding:22px 10px; }
   @media (max-width: 760px) {
     .hero-in { flex-direction:column; align-items:stretch; }
     .hero-txt { padding-bottom:8px; }
@@ -209,16 +209,16 @@
   </nav>
 </div>
 
-<section class="band" style="padding:84px 20px 10px;background:#1d1030">
+<section class="band" style="padding:84px 20px 10px;background:linear-gradient(180deg,#f48fb1,#ec407a)">
   <div class="band-in" style="max-width:880px">
-    <h2 style="color:#fff;text-align:center">🎬 オープニング動画</h2>
+    <h2 style="color:#fff;text-align:center;text-shadow:3px 3px 0 #ad1457">🎬 オープニング動画</h2>
     <figure style="margin:0">
       <video src="videos/hoshimi-op-yukino.mp4" poster="img/hoshimi-op-yukino.jpg" controls playsinline preload="metadata" style="width:100%;border-radius:16px;display:block"></video>
-      <figcaption style="color:#ffd7ea;text-align:center;margin-top:10px;font-weight:700">ゆきの ―「いらっしゃいませ。星見学園カフェへ、ようこそ！」（音が出ます）</figcaption>
+      <figcaption style="color:#fff;text-align:center;margin-top:10px;font-weight:700">ゆきの ―「いらっしゃいませ。星見学園カフェへ、ようこそ！」（音が出ます）</figcaption>
     </figure>
     <figure style="margin:36px 0 0">
       <video src="videos/hoshimi-op-kurohime.mp4" poster="img/hoshimi-op-kurohime.jpg" controls playsinline preload="metadata" style="width:100%;border-radius:16px;display:block"></video>
-      <figcaption style="color:#ffd7ea;text-align:center;margin-top:10px;font-weight:700">黒髪姫カットの子 ―「放課後の小さな喫茶店で、お待ちしています。」（音が出ます）</figcaption>
+      <figcaption style="color:#fff;text-align:center;margin-top:10px;font-weight:700">黒髪姫カットの子 ―「放課後の小さな喫茶店で、お待ちしています。」（音が出ます）</figcaption>
     </figure>
   </div>
 </section>
