@@ -1075,11 +1075,19 @@ function googleTranslateElementInit(){
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 <!-- End 多言語 -->
 
-<!-- 体験版ダウンロード数表示 (2026-12-20追加) -->
+<!-- 体験版ダウンロード数表示 (2026-12-20追加) 本人だけ表示: URLに ?dl=合言葉 を付けた時だけ -->
 <script>
 (function(){
   var el = document.getElementById('dl-count');
   if(!el) return;
+  var key = new URLSearchParams(location.search).get('dl');
+  if(!key || !window.crypto || !crypto.subtle) return;
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)).then(function(buf){
+    var hex = Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+    if(hex !== 'b2b0da9128062f339f7bb257912cdb9fd4dccd7c2c8ca8b89b3a7941659d0c91') return;
+    showCount();
+  }).catch(function(){});
+  function showCount(){
   function fmt(n){ return n.toLocaleString('ja-JP'); }
   var gh = fetch('https://api.github.com/repos/masataka7671-jpg/website/releases?per_page=100')
     .then(function(r){ if(!r.ok) throw new Error('gh'); return r.json(); })
@@ -1104,6 +1112,7 @@ function googleTranslateElementInit(){
     // 取得できない時は表示しない (エラー文や0件を出さない)
     el.style.display = 'none';
   });
+  }
 })();
 </script>
 
