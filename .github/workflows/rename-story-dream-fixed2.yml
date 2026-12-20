@@ -1,0 +1,19 @@
+name: Rename Story Dream fixed2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace trial zip
+        run: |
+          mv -f downloads/story-dream-test-fixed2.zip downloads/story-dream-test.zip
+          ls -l downloads/story-dream-test.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A downloads/story-dream-test.zip downloads/story-dream-test-fixed2.zip
+          git commit -m "Story Dream体験版を最新修正版へ差し替え"
+          git push
