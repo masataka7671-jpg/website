@@ -1,0 +1,24 @@
+name: tmp-rename-storydream
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-rename-storydream.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace Story Dream test zip
+        run: |
+          set -e
+          ls -l downloads/story-dream-test-fixed3.zip
+          mv -f downloads/story-dream-test-fixed3.zip downloads/story-dream-test.zip
+          ls -l downloads/story-dream-test.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A downloads
+          git commit -m "Story Dream test zip replaced with controller fix"
+          git push
