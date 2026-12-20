@@ -244,4 +244,22 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
   play();
 })();
 </script>
+
+<!-- ダウンロード数カウント (2026-12-20追加) -->
+<script>
+(function(){
+  // 公式HP直接ダウンロード (downloads/*.zip) のクリックを数える。
+  // 無料カウンターAPI Abacus (https://abacus.jasoncameron.dev) を使用。個人情報は送らない。
+  // リンクの形は変えず、ダウンロード開始を妨げない (preventDefaultしない)。
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if(!a) return;
+    var href = a.getAttribute('href') || '';
+    if(href.indexOf('downloads/') === -1 || href.indexOf('.zip') === -1) return;
+    try{
+      fetch('https://abacus.jasoncameron.dev/hit/dremplay-website-9f3k2/direct-downloads', {keepalive:true}).catch(function(){});
+    }catch(err){}
+  }, true);
+})();
+</script>
 </body></html>

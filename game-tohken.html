@@ -247,5 +247,23 @@
 </section>
 <div class="spec">対応：PC / スマートフォン（ブラウザ）／🎮 コントローラー対応　ジャンル：歩くRPG<br>制作：夢芝居（DREM PLAY）</div>
 <div class="backlink"><a href="games.html">← ゲーム一覧へもどる</a></div>
+
+<!-- ダウンロード数カウント (2026-12-20追加) -->
+<script>
+(function(){
+  // 公式HP直接ダウンロード (downloads/*.zip) のクリックを数える。
+  // 無料カウンターAPI Abacus (https://abacus.jasoncameron.dev) を使用。個人情報は送らない。
+  // リンクの形は変えず、ダウンロード開始を妨げない (preventDefaultしない)。
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if(!a) return;
+    var href = a.getAttribute('href') || '';
+    if(href.indexOf('downloads/') === -1 || href.indexOf('.zip') === -1) return;
+    try{
+      fetch('https://abacus.jasoncameron.dev/hit/dremplay-website-9f3k2/direct-downloads', {keepalive:true}).catch(function(){});
+    }catch(err){}
+  }, true);
+})();
+</script>
 </body>
 </html>

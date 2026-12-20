@@ -1032,6 +1032,7 @@
 <footer>
     <div>DREM PLAY ― 夢芝居 × StoryVerse</div>
     <div>購入・ダウンロードは STORES（Dream Play 公式SHOP）へ</div>
+    <div id="dl-count" style="display:none;margin-top:6px;font-size:13px;opacity:.85"></div>
   </footer>
 </div>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "e1d8849cf2b24e939e501954a270ba40"}'></script><!-- End Cloudflare Web Analytics -->
@@ -1073,5 +1074,55 @@ function googleTranslateElementInit(){
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 <!-- End 多言語 -->
+
+<!-- 体験版ダウンロード数表示 (2026-12-20追加) -->
+<script>
+(function(){
+  var el = document.getElementById('dl-count');
+  if(!el) return;
+  function fmt(n){ return n.toLocaleString('ja-JP'); }
+  var gh = fetch('https://api.github.com/repos/masataka7671-jpg/website/releases?per_page=100')
+    .then(function(r){ if(!r.ok) throw new Error('gh'); return r.json(); })
+    .then(function(data){
+      if(!Array.isArray(data)) throw new Error('gh');
+      var total = 0;
+      data.forEach(function(rel){ (rel.assets||[]).forEach(function(a){ total += (a.download_count||0); }); });
+      return total;
+    });
+  var direct = fetch('https://abacus.jasoncameron.dev/get/dremplay-website-9f3k2/direct-downloads')
+    .then(function(r){
+      if(r.status === 404) return 0; // まだ1件も数えていない
+      if(!r.ok) throw new Error('direct');
+      return r.json();
+    })
+    .then(function(d){ return (typeof d === 'number') ? d : (d && typeof d.value === 'number' ? d.value : 0); });
+  Promise.all([gh, direct]).then(function(vals){
+    var g = vals[0], d = vals[1];
+    el.textContent = '体験版ダウンロード 合計 ' + fmt(g + d) + '件（GitHub分 ' + fmt(g) + '件＋公式HP直接分 ' + fmt(d) + '件 ※直接分は2026年12月20日から）';
+    el.style.display = '';
+  }).catch(function(){
+    // 取得できない時は表示しない (エラー文や0件を出さない)
+    el.style.display = 'none';
+  });
+})();
+</script>
+
+<!-- ダウンロード数カウント (2026-12-20追加) -->
+<script>
+(function(){
+  // 公式HP直接ダウンロード (downloads/*.zip) のクリックを数える。
+  // 無料カウンターAPI Abacus (https://abacus.jasoncameron.dev) を使用。個人情報は送らない。
+  // リンクの形は変えず、ダウンロード開始を妨げない (preventDefaultしない)。
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if(!a) return;
+    var href = a.getAttribute('href') || '';
+    if(href.indexOf('downloads/') === -1 || href.indexOf('.zip') === -1) return;
+    try{
+      fetch('https://abacus.jasoncameron.dev/hit/dremplay-website-9f3k2/direct-downloads', {keepalive:true}).catch(function(){});
+    }catch(err){}
+  }, true);
+})();
+</script>
 </body>
 </html>

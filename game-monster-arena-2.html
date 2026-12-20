@@ -183,4 +183,22 @@ figcaption{margin:14px auto 0;max-width:880px;color:#dbeafe;font-size:15px;line-
 <div style="text-align:center"><a class="dlbtn" href="downloads/monster-arena-2-trial-v23.zip" download>⬇ 無料体験版をダウンロード</a><a class="dlbtn" href="https://dramplay.booth.pm/items/9421926" target="_blank" rel="noopener">製品版をBOOTHで買う（¥2,000）</a></div>
 </section>
 <div class="foot">無料体験版はカード50種類・戦闘20回までです。製品版は合計551種類で¥2,000です。内容やバランスは今後変わることがあります。<br><a href="games.html">ゲーム一覧へ戻る</a>　<a href="index.html">トップへ戻る</a><br>制作：DREM PLAY（夢芝居）</div>
+
+<!-- ダウンロード数カウント (2026-12-20追加) -->
+<script>
+(function(){
+  // 公式HP直接ダウンロード (downloads/*.zip) のクリックを数える。
+  // 無料カウンターAPI Abacus (https://abacus.jasoncameron.dev) を使用。個人情報は送らない。
+  // リンクの形は変えず、ダウンロード開始を妨げない (preventDefaultしない)。
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if(!a) return;
+    var href = a.getAttribute('href') || '';
+    if(href.indexOf('downloads/') === -1 || href.indexOf('.zip') === -1) return;
+    try{
+      fetch('https://abacus.jasoncameron.dev/hit/dremplay-website-9f3k2/direct-downloads', {keepalive:true}).catch(function(){});
+    }catch(err){}
+  }, true);
+})();
+</script>
 </body></html>
