@@ -11,7 +11,8 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans
 .topbar nav a{color:#fff;text-decoration:none;font-weight:700;font-size:13px;margin-left:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.16)}
 .topbar nav a.dl{background:linear-gradient(90deg,#7c3aed,#db2777)}
 .hero{padding:84px 16px 40px;text-align:center;background:radial-gradient(circle at 50% 0%,#3b1470,#070512 72%)}
-.hero img{width:min(1020px,96vw);border-radius:18px;border:3px solid rgba(255,255,255,.35);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.hero img,.hero video{width:min(1020px,96vw);border-radius:18px;border:3px solid rgba(255,255,255,.35);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.hero video{height:auto;aspect-ratio:16/9;background:#000;display:block;margin:0 auto}
 .badge{display:inline-block;margin:22px 0 8px;padding:7px 22px;border-radius:999px;background:linear-gradient(90deg,#7c3aed,#db2777);border:2px solid #fff;font-weight:900;letter-spacing:.15em}
 .hero h1{font-size:clamp(32px,7vw,62px);font-weight:900;margin:6px 0}
 .hero p{line-height:1.9;color:#e9e2ff;max-width:820px;margin:0 auto}
@@ -149,10 +150,11 @@ figcaption{margin:14px auto 0;max-width:880px;color:#e9e2ff;font-size:15px;line-
 </head><body>
 <div class="topbar"><div class="logo">DREM PLAY</div><nav><a href="games.html">ゲーム一覧</a><a class="dl" href="https://dreamplay.stores.jp/items/6b24ef89829886a38e7c83f0">製品版 ¥2,000（STORES）</a><a class="dl" href="downloads/sword-game-trial-no-limit.zip" download>無料体験版（約14MB）</a></nav></div>
 <section class="hero">
-<img src="img/game-swordworld-title.jpg" alt="2D sword world 魔法使いとドラゴン">
+<video src="videos/sword-entrance.mp4" poster="img/sword-entrance.jpg" autoplay muted loop controls playsinline preload="metadata"></video>
 <div><span class="badge">無料体験版・時間制限なし・最初の3マップ</span></div>
 <h1>2D sword world</h1>
-<p>剣士と魔法使い、どちらで戦う？<br>ボタンに剣の攻撃・魔法・アイテムを登録して、70マップの世界を歩いて戦う2DアクションRPGです。敵229種類、クリスタル232種類、装備181種類。闘技場では受付あんこに登録して、選んだランクのモンスターと10連戦できます。</p>
+<img src="img/game-swordworld-title.jpg" alt="2D sword world 魔法使いとドラゴン" style="margin-top:26px">
+<p style="margin-top:22px">剣士と魔法使い、どちらで戦う？<br>ボタンに剣の攻撃・魔法・アイテムを登録して、70マップの世界を歩いて戦う2DアクションRPGです。敵229種類、クリスタル232種類、装備181種類。闘技場では受付あんこに登録して、選んだランクのモンスターと10連戦できます。</p>
 <a class="dlbtn" href="https://dreamplay.stores.jp/items/6b24ef89829886a38e7c83f0">🛒 製品版をSTORESで買う（¥2,000）</a><a class="dlbtn" href="downloads/sword-game-trial-no-limit.zip" download>⬇ 無料体験版をダウンロード（zip・約14MB）</a>
 <div class="note">製品版は¥2,000でSTORES販売（70マップ全部・時間制限なし）<br>インストール不要／ブラウザで遊べます（PC・スマホ・コントローラー対応）<br>zipを展開して index.html を開いてください<br>無料体験版は時間制限なし・最初の3マップまでで、剣士も魔法使いも使えます。編集機能はありません</div>
 
