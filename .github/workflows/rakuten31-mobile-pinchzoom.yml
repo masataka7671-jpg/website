@@ -1,0 +1,34 @@
+name: Rakuten31 mobile pinchzoom
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rakuten31-mobile-pinchzoom.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace 82 HTML files plus 2 INSERT files from zip
+        run: |
+          set -euo pipefail
+          unzip -q hp-affiliate-allpages-rakuten31-mobile-pinchzoom.zip -d /tmp/site
+          count=$(find /tmp/site -maxdepth 1 -name '*.html' | wc -l)
+          echo "HTML count: $count"
+          test "$count" -ge 82
+          test -f /tmp/site/index.html
+          test -f /tmp/site/INSERT-HEADER.html
+          test -f /tmp/site/INSERT-FOOTER.html
+          cp /tmp/site/*.html .
+          rm hp-affiliate-allpages-rakuten31-mobile-pinchzoom.zip
+          rm .github/workflows/rakuten31-mobile-pinchzoom.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "HP全ページ拡大縮小（82HTML差し替え）"
+          git push
