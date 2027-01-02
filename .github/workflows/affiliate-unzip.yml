@@ -1,7 +1,7 @@
 name: affiliate-unzip
 on:
   push:
-    paths: ['hp-affiliate-allpages.zip']
+    paths: ['hp-affiliate-allpages.zip', '.github/workflows/affiliate-unzip.yml']
 permissions:
   contents: write
 jobs:
@@ -13,15 +13,12 @@ jobs:
           python3 - <<'PY'
           import zipfile, pathlib
           z = zipfile.ZipFile('hp-affiliate-allpages.zip')
-          names = [n for n in z.namelist() if n.lower().endswith('.html')]
+          names = [n for n in z.namelist() if n.lower().endswith('.html') and not pathlib.Path(n).name.startswith('INSERT-')]
           print('HTML count:', len(names))
           for n in names: print(n)
           assert len(names) == 82, len(names)
-          tops = {n.split('/')[0] for n in names if '/' in n}
-          strip = (list(tops)[0] + '/') if all('/' in n for n in names) and len(tops) == 1 else ''
           for n in names:
-              rel = n[len(strip):] if strip and n.startswith(strip) else n
-              p = pathlib.Path(rel)
+              p = pathlib.Path(n)
               p.parent.mkdir(parents=True, exist_ok=True)
               p.write_bytes(z.read(n))
           PY
