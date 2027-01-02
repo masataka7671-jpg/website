@@ -1065,6 +1065,34 @@
     </div>
   </div>
 
+<style>
+/* 楽天PR 両脇配置 (2027-01-02) */
+.side-pr-wrap{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:22px 0}
+.side-pr{background:rgba(2,6,23,.9);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:20px 22px}
+.side-pr h3{font-size:17px;margin:8px 0}
+.side-pr p{color:#cbd5e1;font-size:13px;line-height:1.8}
+@media (min-width:1600px){
+  .side-pr-wrap{display:block;margin:0}
+  .side-pr{position:fixed;top:120px;width:170px;z-index:50}
+  .side-pr.left{left:16px}
+  .side-pr.right{right:16px}
+}
+@media (max-width:700px){.side-pr-wrap{grid-template-columns:1fr}}
+</style>
+<!-- 楽天アフィリエイト 両脇配置: 左=プロテイン 右=ゲーム。href差し替え済み -->
+<div class="side-pr-wrap">
+  <aside class="side-pr left"><div class="tag">PR</div>
+    <h3>楽天市場 プロテイン</h3>
+    <p>楽天市場のプロテイン売れ筋です。</p>
+    <p><a href="https://hb.afl.rakuten.co.jp/ichiba/5bd80754.6e80fa9d.5bd80755.20e7538a/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fvalx%2Fp-hybrid-1kg%2F&link_type=picttext" target="_blank" rel="nofollow sponsored noopener">楽天市場でプロテインを見る</a></p>
+  </aside>
+  <aside class="side-pr right"><div class="tag">PR</div>
+    <h3>楽天市場 ゲーム</h3>
+    <p>楽天市場のゲーム売れ筋です。</p>
+    <p><a href="https://hb.afl.rakuten.co.jp/ichiba/5bd8076f.fcb6bcbc.5bd80770.1b7dcdf8/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fbook%2F18210481%2F%3FvariantId%3D18210481&link_type=picttext" target="_blank" rel="nofollow sponsored noopener">楽天市場でゲームを見る</a></p>
+  </aside>
+</div>
+
 <footer>
     <div>DREM PLAY ― 夢芝居 × StoryVerse</div>
     <div>購入・ダウンロードは STORES（Dream Play 公式SHOP）へ</div>
