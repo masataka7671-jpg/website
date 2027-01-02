@@ -169,7 +169,7 @@
 </style>
 </head>
 <body>
-<!-- 楽天アフィリエイト10件 全ページ共通: スマホでも両脇に上から貼る（左プロテイン5・右ゲーム/書籍5、固定追従なし・スクロールで流れる、狭い画面では小さく）・PR表記 -->
+<!-- 楽天アフィリエイト30件 全ページ共通: PC・タブレットは両脇に上から貼る（左プロテイン8・右22）、スマホ幅（767px以下）は右だけ（左は非表示・本文を広く）、固定追従なし・PR表記 -->
 <style>
 .dp-rak10{font-family:sans-serif;box-sizing:border-box;position:absolute;top:8px;left:0;right:0;pointer-events:none;z-index:50}
 .dp-rak10-col{display:grid;gap:14px;align-content:start;position:absolute;top:0;pointer-events:auto;box-sizing:border-box}
@@ -208,7 +208,8 @@
 }
 @media(min-width:480px) and (max-width:767px){
  html,body{overflow-x:clip!important}
- body{padding-left:100px!important;padding-right:100px!important;box-sizing:border-box}
+ body{padding-left:0!important;padding-right:100px!important;box-sizing:border-box}
+ .dp-rak10-col:first-child{display:none}
  .dp-rak10-col{width:92px;gap:8px}
  .dp-rak10-col:first-child{left:4px}.dp-rak10-col:last-child{right:4px}
  .dp-rak10-card{padding:7px;border-radius:11px}
@@ -220,7 +221,8 @@
 }
 @media(max-width:479px){
  html,body{overflow-x:clip!important}
- body{padding-left:76px!important;padding-right:76px!important;box-sizing:border-box}
+ body{padding-left:0!important;padding-right:76px!important;box-sizing:border-box}
+ .dp-rak10-col:first-child{display:none}
  .dp-rak10{top:4px}
  .dp-rak10-col{width:70px;gap:7px}
  .dp-rak10-col:first-child{left:3px}.dp-rak10-col:last-child{right:3px}
