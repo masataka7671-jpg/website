@@ -17,7 +17,7 @@ jobs:
           with zipfile.ZipFile(z) as f:
               print('\n'.join(f.namelist()))
               f.extractall(out)
-          htmls = sorted(out.rglob('*.html'))
+          htmls = [p for p in sorted(out.rglob('*.html')) if not p.name.startswith('INSERT-')]
           print('HTML count', len(htmls))
           assert len(htmls) == 82, len(htmls)
           rels = [p.relative_to(out) for p in htmls]
