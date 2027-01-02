@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Replace 82 HTML from zip
+      - name: Replace 82 HTML plus INSERT from zip
         run: |
           set -e
           unzip -l hp-affiliate-allpages-rakuten30-mobile-rightonly.zip
@@ -18,17 +18,13 @@ jobs:
           unzip -o hp-affiliate-allpages-rakuten30-mobile-rightonly.zip -d /tmp/hp
           count=$(find /tmp/hp -type f -name '*.html' | wc -l)
           echo "HTML count: $count"
-          test "$count" -eq 82
+          test "$count" -eq 84
           find /tmp/hp -type f -name '*.html' -exec cp -f -t . {} +
-          for f in INSERT-*.html; do
-            [ -e "$f" ] || continue
-            if ! find /tmp/hp -type f -name "$f" | grep -q .; then rm -f -- "$f"; fi
-          done
           rm -f hp-affiliate-allpages-rakuten30-mobile-rightonly.zip
           rm -f .github/workflows/rakuten30-mobile-rightonly.yml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           git status --short
-          git commit -m 'HP全ページ楽天30件 スマホ右だけ 82HTML差し替え'
+          git commit -m 'HP全ページ楽天30件 スマホ右だけ 82HTML+INSERT2件差し替え'
           git push
