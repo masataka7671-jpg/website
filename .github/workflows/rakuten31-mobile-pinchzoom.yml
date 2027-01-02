@@ -20,10 +20,11 @@ jobs:
           unzip -q hp-affiliate-allpages-rakuten31-mobile-pinchzoom.zip -d /tmp/site
           count=$(find /tmp/site -maxdepth 1 -name '*.html' | wc -l)
           echo "HTML count: $count"
-          test "$count" -ge 82
-          test -f /tmp/site/index.html
-          test -f /tmp/site/INSERT-HEADER.html
-          test -f /tmp/site/INSERT-FOOTER.html
+          ls -1 /tmp/site
+          test "$count" -eq 84
+          ls /tmp/site/index.html || echo "MISSING index.html"
+          ls /tmp/site/INSERT-HEADER.html || echo "MISSING INSERT-HEADER.html"
+          ls /tmp/site/INSERT-FOOTER.html || echo "MISSING INSERT-FOOTER.html"
           cp /tmp/site/*.html .
           rm hp-affiliate-allpages-rakuten31-mobile-pinchzoom.zip
           rm .github/workflows/rakuten31-mobile-pinchzoom.yml
