@@ -20,19 +20,11 @@ jobs:
           rm -rf /tmp/extract && mkdir -p /tmp/extract
           unzip -q -o "$ZIP" -d /tmp/extract
           find /tmp/extract -type f | sort
-          COUNT=$(find /tmp/extract -type f -iname '*.html' | wc -l | tr -d ' ')
-          echo "HTML count: $COUNT"
+          COUNT=$(find /tmp/extract -type f -iname '*.html' ! -iname 'INSERT-*.html' | wc -l | tr -d ' ')
+          echo "Page HTML count excluding INSERT fragments: $COUNT"
           test "$COUNT" -eq 82
           SRC=/tmp/extract
-          TOP=$(find /tmp/extract -maxdepth 1 -type f -iname '*.html' | wc -l | tr -d ' ')
-          if [ "$TOP" -eq 0 ]; then
-            DIRS=$(find /tmp/extract -mindepth 1 -maxdepth 1 -type d ! -name '__MACOSX' | wc -l | tr -d ' ')
-            if [ "$DIRS" -eq 1 ]; then
-              SRC=$(find /tmp/extract -mindepth 1 -maxdepth 1 -type d ! -name '__MACOSX' | head -n 1)
-            fi
-          fi
-          echo "Source dir: $SRC"
-          (cd "$SRC" && find . -type f -iname '*.html' -print0) | while IFS= read -r -d '' f; do
+          (cd "$SRC" && find . -type f -iname '*.html' ! -iname 'INSERT-*.html' -print0) | while IFS= read -r -d '' f; do
             rel="${f#./}"
             mkdir -p "$GITHUB_WORKSPACE/$(dirname "$rel")"
             cp -f "$SRC/$rel" "$GITHUB_WORKSPACE/$rel"
