@@ -1,82 +1,86 @@
-3dgame.html	17291	protein_img=1	switch_img=1	fixed_in_aff=False
-castle.html	250741	protein_img=1	switch_img=1	fixed_in_aff=False
-church.html	166166	protein_img=1	switch_img=1	fixed_in_aff=False
-fence.html	180270	protein_img=1	switch_img=1	fixed_in_aff=False
-game-aoiharu.html	23952	protein_img=1	switch_img=1	fixed_in_aff=False
-game-arena.html	468368	protein_img=1	switch_img=1	fixed_in_aff=False
-game-glbpaint.html	25814	protein_img=1	switch_img=1	fixed_in_aff=False
-game-glbstudio.html	35210	protein_img=1	switch_img=1	fixed_in_aff=False
-game-hoshikuzu-guild.html	14506	protein_img=1	switch_img=1	fixed_in_aff=False
-game-hoshimi.html	26853	protein_img=1	switch_img=1	fixed_in_aff=False
-game-hoshimi3d.html	23956	protein_img=1	switch_img=1	fixed_in_aff=False
-game-illustworld.html	28230	protein_img=1	switch_img=1	fixed_in_aff=False
-game-kirameki.html	1927484	protein_img=1	switch_img=1	fixed_in_aff=False
-game-monster-arena-2.html	22900	protein_img=1	switch_img=1	fixed_in_aff=False
-game-ruru.html	25554	protein_img=1	switch_img=1	fixed_in_aff=False
-game-souten.html	14086	protein_img=1	switch_img=1	fixed_in_aff=False
-game-storydream.html	28831	protein_img=1	switch_img=1	fixed_in_aff=False
-game-suzu.html	24735	protein_img=1	switch_img=1	fixed_in_aff=False
-game-swordworld.html	25939	protein_img=1	switch_img=1	fixed_in_aff=False
-game-tohken.html	25701	protein_img=1	switch_img=1	fixed_in_aff=False
-game-tsukiyo.html	3860314	protein_img=1	switch_img=1	fixed_in_aff=False
-game-watashi.html	1249644	protein_img=1	switch_img=1	fixed_in_aff=False
-games.html	42825	protein_img=1	switch_img=1	fixed_in_aff=False
-genei1.html	60955	protein_img=1	switch_img=1	fixed_in_aff=False
-ground.html	70597	protein_img=1	switch_img=1	fixed_in_aff=False
-guild.html	104950	protein_img=1	switch_img=1	fixed_in_aff=False
-hakushi1.html	37921	protein_img=1	switch_img=1	fixed_in_aff=False
-hoshi1.html	35880	protein_img=1	switch_img=1	fixed_in_aff=False
-house.html	268191	protein_img=1	switch_img=1	fixed_in_aff=False
-hstairs.html	135932	protein_img=1	switch_img=1	fixed_in_aff=False
-index.html	739811	protein_img=1	switch_img=1	fixed_in_aff=False
-kamino1.html	20350	protein_img=1	switch_img=1	fixed_in_aff=False
-kioku1.html	47213	protein_img=1	switch_img=1	fixed_in_aff=False
-kotoba1.html	42965	protein_img=1	switch_img=1	fixed_in_aff=False
-makei1.html	16612	protein_img=1	switch_img=1	fixed_in_aff=False
-musai1.html	29449	protein_img=1	switch_img=1	fixed_in_aff=False
-music-studio.html	10324	protein_img=1	switch_img=1	fixed_in_aff=False
-nidome1.html	32661	protein_img=1	switch_img=1	fixed_in_aff=False
-nidome2.html	34691	protein_img=1	switch_img=1	fixed_in_aff=False
-novels.html	26222	protein_img=1	switch_img=1	fixed_in_aff=False
-props.html	90367	protein_img=1	switch_img=1	fixed_in_aff=False
-ruru1.html	35399	protein_img=1	switch_img=1	fixed_in_aff=False
-seacliff.html	115781	protein_img=1	switch_img=1	fixed_in_aff=False
-shima.html	209183	protein_img=1	switch_img=1	fixed_in_aff=False
-stairs.html	126957	protein_img=1	switch_img=1	fixed_in_aff=False
-sword.html	152957	protein_img=1	switch_img=1	fixed_in_aff=False
-tenmeibo1.html	31788	protein_img=1	switch_img=1	fixed_in_aff=False
-tenmeibo2.html	31057	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-3dgame.html	33498	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-arena.html	21526	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-armor.html	35165	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-capture.html	25334	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-castle.html	35556	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-church.html	35666	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-door.html	21083	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-dot3d.html	24174	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-fence.html	35429	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-ground.html	35940	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-guild.html	38662	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-house.html	34942	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-hstairs.html	36021	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-illust.html	24527	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-main.html	35714	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-mocap.html	25584	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-props.html	36297	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-rigging.html	36444	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-seacliff.html	34981	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-shield.html	34992	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-shima.html	36494	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-stairs.html	35502	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-sword.html	35192	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-treasure.html	35396	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-tree.html	36163	protein_img=1	switch_img=1	fixed_in_aff=False
-tool-wall.html	21080	protein_img=1	switch_img=1	fixed_in_aff=False
-tools.html	33442	protein_img=1	switch_img=1	fixed_in_aff=False
-treasure.html	124486	protein_img=1	switch_img=1	fixed_in_aff=False
-tree.html	107371	protein_img=1	switch_img=1	fixed_in_aff=False
-tsuki1.html	26326	protein_img=1	switch_img=1	fixed_in_aff=False
-word-trial.html	666472	protein_img=1	switch_img=1	fixed_in_aff=False
-wordvideo-trial.html	666478	protein_img=1	switch_img=1	fixed_in_aff=False
-works.html	21506	protein_img=1	switch_img=1	fixed_in_aff=False
-yourai.html	22227	protein_img=1	switch_img=1	fixed_in_aff=False
+pages=82
+READY: Rakuten affiliate 10 items inserted (left protein 5 / right game-books 5).
+layout=left protein 5 slots / right game-books 5 slots, top, non-fixed
+
+3dgame.html
+castle.html
+church.html
+fence.html
+game-aoiharu.html
+game-arena.html
+game-glbpaint.html
+game-glbstudio.html
+game-hoshikuzu-guild.html
+game-hoshimi.html
+game-hoshimi3d.html
+game-illustworld.html
+game-kirameki.html
+game-monster-arena-2.html
+game-ruru.html
+game-souten.html
+game-storydream.html
+game-suzu.html
+game-swordworld.html
+game-tohken.html
+game-tsukiyo.html
+game-watashi.html
+games.html
+genei1.html
+ground.html
+guild.html
+hakushi1.html
+hoshi1.html
+house.html
+hstairs.html
+index.html
+kamino1.html
+kioku1.html
+kotoba1.html
+makei1.html
+musai1.html
+music-studio.html
+nidome1.html
+nidome2.html
+novels.html
+props.html
+ruru1.html
+seacliff.html
+shima.html
+stairs.html
+sword.html
+tenmeibo1.html
+tenmeibo2.html
+tool-3dgame.html
+tool-arena.html
+tool-armor.html
+tool-capture.html
+tool-castle.html
+tool-church.html
+tool-door.html
+tool-dot3d.html
+tool-fence.html
+tool-ground.html
+tool-guild.html
+tool-house.html
+tool-hstairs.html
+tool-illust.html
+tool-main.html
+tool-mocap.html
+tool-props.html
+tool-rigging.html
+tool-seacliff.html
+tool-shield.html
+tool-shima.html
+tool-stairs.html
+tool-sword.html
+tool-treasure.html
+tool-tree.html
+tool-wall.html
+tools.html
+treasure.html
+tree.html
+tsuki1.html
+word-trial.html
+wordvideo-trial.html
+works.html
+yourai.html
