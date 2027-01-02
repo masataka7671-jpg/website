@@ -1,0 +1,34 @@
+name: affiliate-unzip
+on:
+  push:
+    paths: ['hp-affiliate-allpages.zip']
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import zipfile, pathlib
+          z = zipfile.ZipFile('hp-affiliate-allpages.zip')
+          names = [n for n in z.namelist() if n.lower().endswith('.html')]
+          print('HTML count:', len(names))
+          for n in names: print(n)
+          assert len(names) == 82, len(names)
+          tops = {n.split('/')[0] for n in names if '/' in n}
+          strip = (list(tops)[0] + '/') if all('/' in n for n in names) and len(tops) == 1 else ''
+          for n in names:
+              rel = n[len(strip):] if strip and n.startswith(strip) else n
+              p = pathlib.Path(rel)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(z.read(n))
+          PY
+          rm hp-affiliate-allpages.zip
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --stat
+          git commit -m "HP affiliate all pages (82 HTML)"
+          git push
