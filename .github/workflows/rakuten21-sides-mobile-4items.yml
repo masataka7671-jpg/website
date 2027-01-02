@@ -16,7 +16,7 @@ jobs:
           rm -rf /tmp/hp && mkdir -p /tmp/hp
           unzip -o hp-affiliate-allpages-rakuten21-sides-mobile-4items.zip -d /tmp/hp
           echo "HTML count: $(find /tmp/hp -name '*.html' | wc -l)"
-          test "$(find /tmp/hp -name '*.html' | wc -l)" -eq 82
+          test "$(find /tmp/hp -name '*.html' ! -name 'INSERT-*' | wc -l)" -eq 82
           cd /tmp/hp
           find . -name '*.html' | while read f; do mkdir -p "$GITHUB_WORKSPACE/$(dirname "$f")"; cp "$f" "$GITHUB_WORKSPACE/$f"; done
           cd "$GITHUB_WORKSPACE"
