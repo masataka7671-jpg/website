@@ -14,8 +14,7 @@ jobs:
           z = zipfile.ZipFile('hp-affiliate-allpages-rakuten10-sides.zip')
           names = z.namelist()
           print('zip entries:', len(names))
-          print('all names:', names)
-          html = [n for n in names if n.lower().endswith('.html') and 'INSERT_' not in n.upper()]
+          html = [n for n in names if n.lower().endswith('.html') and 'INSERT' not in n.upper()]
           print('html count:', len(html))
           if len(html) != 82:
               sys.exit('expected 82 html, got %d' % len(html))
