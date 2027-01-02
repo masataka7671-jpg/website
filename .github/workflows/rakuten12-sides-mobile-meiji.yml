@@ -1,0 +1,48 @@
+name: rakuten12-sides-mobile-meiji
+on:
+  push:
+    paths:
+      - '.github/workflows/rakuten12-sides-mobile-meiji.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace 82 HTML files from zip
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ZIP='hp-affiliate-allpages-rakuten12-sides-mobile-meiji.zip'
+          test -f "$ZIP"
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          unzip -q -o "$ZIP" -d /tmp/extract
+          find /tmp/extract -type f | sort
+          COUNT=$(find /tmp/extract -type f -iname '*.html' | wc -l | tr -d ' ')
+          echo "HTML count: $COUNT"
+          test "$COUNT" -eq 82
+          SRC=/tmp/extract
+          TOP=$(find /tmp/extract -maxdepth 1 -type f -iname '*.html' | wc -l | tr -d ' ')
+          if [ "$TOP" -eq 0 ]; then
+            DIRS=$(find /tmp/extract -mindepth 1 -maxdepth 1 -type d ! -name '__MACOSX' | wc -l | tr -d ' ')
+            if [ "$DIRS" -eq 1 ]; then
+              SRC=$(find /tmp/extract -mindepth 1 -maxdepth 1 -type d ! -name '__MACOSX' | head -n 1)
+            fi
+          fi
+          echo "Source dir: $SRC"
+          (cd "$SRC" && find . -type f -iname '*.html' -print0) | while IFS= read -r -d '' f; do
+            rel="${f#./}"
+            mkdir -p "$GITHUB_WORKSPACE/$(dirname "$rel")"
+            cp -f "$SRC/$rel" "$GITHUB_WORKSPACE/$rel"
+          done
+          rm -f "$ZIP" .github/workflows/rakuten12-sides-mobile-meiji.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m 'HP全ページ楽天12件サイド・モバイル・明治 82HTML差し替え'
+          git push
