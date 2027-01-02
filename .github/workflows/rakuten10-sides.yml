@@ -1,0 +1,35 @@
+name: rakuten10-sides
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract HTML files from zip
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, sys
+          z = zipfile.ZipFile('hp-affiliate-allpages-rakuten10-sides.zip')
+          names = z.namelist()
+          print('zip entries:', len(names))
+          html = [n for n in names if n.lower().endswith('.html')]
+          print('html count:', len(html))
+          for n in html:
+              base = pathlib.PurePosixPath(n).name
+              pathlib.Path(base).write_bytes(z.read(n))
+              print('wrote', base)
+          if 'MANIFEST.txt' in names:
+              pathlib.Path('MANIFEST.txt').write_bytes(z.read('MANIFEST.txt'))
+              print('wrote MANIFEST.txt')
+          if len(html) != 82:
+              sys.exit('expected 82 html, got %d' % len(html))
+          PY
+          rm -f hp-affiliate-allpages-rakuten10-sides.zip .github/workflows/rakuten10-sides.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'HP全ページ楽天10件両脇掲載（82 HTML差し替え）'
+          git push
