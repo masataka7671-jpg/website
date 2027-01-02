@@ -1,0 +1,44 @@
+name: rakuten27-sides-mobile-6items
+on:
+  push:
+    paths:
+      - '.github/workflows/rakuten27-sides-mobile-6items.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply all-pages Rakuten27 sides mobile 6items HTML
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile, pathlib, shutil
+          zip_path = pathlib.Path('hp-affiliate-allpages-rakuten27-sides-mobile-6items.zip')
+          out = pathlib.Path('/tmp/extracted')
+          shutil.rmtree(out, ignore_errors=True)
+          out.mkdir(parents=True)
+          with zipfile.ZipFile(zip_path) as z:
+              z.extractall(out)
+          html_files = [p for p in out.rglob('*.html') if 'INSERT' not in p.name]
+          print(f'HTML files excluding INSERT: {len(html_files)}')
+          for p in sorted(html_files):
+              print(p.relative_to(out))
+          assert len(html_files) == 82, f'Expected 82 HTML files, got {len(html_files)}'
+          for p in html_files:
+              dest = pathlib.Path(p.name)
+              shutil.copyfile(p, dest)
+          zip_path.unlink()
+          workflow = pathlib.Path('.github/workflows/rakuten27-sides-mobile-6items.yml')
+          workflow.unlink()
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'HP全ページ楽天27件・両サイド広告・モバイル広告（6商品）差し替え（82HTML）'
+          git push origin HEAD:main
