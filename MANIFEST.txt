@@ -1,86 +1,83 @@
-pages=82
-READY: Rakuten affiliate 10 items inserted (left protein 5 / right game-books 5).
-layout=left protein 5 slots / right game-books 5 slots, top, non-fixed
-
-3dgame.html
-castle.html
-church.html
-fence.html
-game-aoiharu.html
-game-arena.html
-game-glbpaint.html
-game-glbstudio.html
-game-hoshikuzu-guild.html
-game-hoshimi.html
-game-hoshimi3d.html
-game-illustworld.html
-game-kirameki.html
-game-monster-arena-2.html
-game-ruru.html
-game-souten.html
-game-storydream.html
-game-suzu.html
-game-swordworld.html
-game-tohken.html
-game-tsukiyo.html
-game-watashi.html
-games.html
-genei1.html
-ground.html
-guild.html
-hakushi1.html
-hoshi1.html
-house.html
-hstairs.html
-index.html
-kamino1.html
-kioku1.html
-kotoba1.html
-makei1.html
-musai1.html
-music-studio.html
-nidome1.html
-nidome2.html
-novels.html
-props.html
-ruru1.html
-seacliff.html
-shima.html
-stairs.html
-sword.html
-tenmeibo1.html
-tenmeibo2.html
-tool-3dgame.html
-tool-arena.html
-tool-armor.html
-tool-capture.html
-tool-castle.html
-tool-church.html
-tool-door.html
-tool-dot3d.html
-tool-fence.html
-tool-ground.html
-tool-guild.html
-tool-house.html
-tool-hstairs.html
-tool-illust.html
-tool-main.html
-tool-mocap.html
-tool-props.html
-tool-rigging.html
-tool-seacliff.html
-tool-shield.html
-tool-shima.html
-tool-stairs.html
-tool-sword.html
-tool-treasure.html
-tool-tree.html
-tool-wall.html
-tools.html
-treasure.html
-tree.html
-tsuki1.html
-word-trial.html
-wordvideo-trial.html
-works.html
-yourai.html
+pages=82 layout=both-sides-from-top absolute-not-fixed left=protein5 right=game-book5 card-size=original-rakuten10(img220px)
+3dgame.html	30995	cards=10
+castle.html	264442	cards=10
+church.html	179867	cards=10
+fence.html	193972	cards=10
+game-aoiharu.html	37656	cards=10
+game-arena.html	482072	cards=10
+game-glbpaint.html	39518	cards=10
+game-glbstudio.html	48914	cards=10
+game-hoshikuzu-guild.html	28210	cards=10
+game-hoshimi.html	40557	cards=10
+game-hoshimi3d.html	37660	cards=10
+game-illustworld.html	41934	cards=10
+game-kirameki.html	1941188	cards=10
+game-monster-arena-2.html	36604	cards=10
+game-ruru.html	39258	cards=10
+game-souten.html	27790	cards=10
+game-storydream.html	42535	cards=10
+game-suzu.html	38439	cards=10
+game-swordworld.html	39643	cards=10
+game-tohken.html	39405	cards=10
+game-tsukiyo.html	3874018	cards=10
+game-watashi.html	1263348	cards=10
+games.html	56529	cards=10
+genei1.html	74659	cards=10
+ground.html	84298	cards=10
+guild.html	118653	cards=10
+hakushi1.html	51625	cards=10
+hoshi1.html	49584	cards=10
+house.html	281892	cards=10
+hstairs.html	149633	cards=10
+index.html	753725	cards=10
+kamino1.html	34054	cards=10
+kioku1.html	60917	cards=10
+kotoba1.html	56669	cards=10
+makei1.html	30316	cards=10
+musai1.html	43153	cards=10
+music-studio.html	24028	cards=10
+nidome1.html	46365	cards=10
+nidome2.html	48395	cards=10
+novels.html	39926	cards=10
+props.html	104069	cards=10
+ruru1.html	49103	cards=10
+seacliff.html	129485	cards=10
+shima.html	222887	cards=10
+stairs.html	140658	cards=10
+sword.html	166658	cards=10
+tenmeibo1.html	45492	cards=10
+tenmeibo2.html	44761	cards=10
+tool-3dgame.html	47202	cards=10
+tool-arena.html	35230	cards=10
+tool-armor.html	48869	cards=10
+tool-capture.html	39038	cards=10
+tool-castle.html	49260	cards=10
+tool-church.html	49370	cards=10
+tool-door.html	34787	cards=10
+tool-dot3d.html	37878	cards=10
+tool-fence.html	49133	cards=10
+tool-ground.html	49644	cards=10
+tool-guild.html	52366	cards=10
+tool-house.html	48646	cards=10
+tool-hstairs.html	49725	cards=10
+tool-illust.html	38231	cards=10
+tool-main.html	49418	cards=10
+tool-mocap.html	39288	cards=10
+tool-props.html	50001	cards=10
+tool-rigging.html	50148	cards=10
+tool-seacliff.html	48685	cards=10
+tool-shield.html	48696	cards=10
+tool-shima.html	50198	cards=10
+tool-stairs.html	49206	cards=10
+tool-sword.html	48896	cards=10
+tool-treasure.html	49100	cards=10
+tool-tree.html	49867	cards=10
+tool-wall.html	34784	cards=10
+tools.html	47146	cards=10
+treasure.html	138188	cards=10
+tree.html	121072	cards=10
+tsuki1.html	40030	cards=10
+word-trial.html	680176	cards=10
+wordvideo-trial.html	680182	cards=10
+works.html	35210	cards=10
+yourai.html	35931	cards=10
