@@ -19,7 +19,7 @@ jobs:
           find /tmp/extracted -type f -name '*.html' | sort
           count=$(find /tmp/extracted -type f -name '*.html' | wc -l)
           echo "HTML count: $count"
-          test "$count" -eq 82
+          test "$count" -eq 84
           find /tmp/extracted -type f -name '*.html' -exec cp -f {} . \;
           rm -f hp-affiliate-allpages-rakuten30-sides-mobile-3items.zip
           rm -f .github/workflows/rakuten30-sides-mobile-3items.yml
@@ -28,5 +28,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "HP全ページ楽天30件 両サイド・スマホ3点 82HTML差し替え"
+          git commit -m "HP全ページ楽天30件 両サイド・スマホ3点 82HTML+INSERT2件差し替え"
           git push
