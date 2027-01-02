@@ -14,16 +14,18 @@ jobs:
           z = zipfile.ZipFile('hp-affiliate-allpages-rakuten10-sides.zip')
           names = z.namelist()
           print('zip entries:', len(names))
-          html = [n for n in names if n.lower().endswith('.html') and not pathlib.PurePosixPath(n).name.startswith('INSERT_')]
+          print('all names:', names)
+          html = [n for n in names if n.lower().endswith('.html') and 'INSERT_' not in n.upper()]
           print('html count:', len(html))
           if len(html) != 82:
               sys.exit('expected 82 html, got %d' % len(html))
           for n in html:
-              base = pathlib.PurePosixPath(n).name
+              base = n.replace(chr(92), '/').split('/')[-1]
               pathlib.Path(base).write_bytes(z.read(n))
               print('wrote', base)
-          if 'MANIFEST.txt' in names:
-              pathlib.Path('MANIFEST.txt').write_bytes(z.read('MANIFEST.txt'))
+          man = [n for n in names if n.replace(chr(92), '/').split('/')[-1] == 'MANIFEST.txt']
+          if man:
+              pathlib.Path('MANIFEST.txt').write_bytes(z.read(man[0]))
               print('wrote MANIFEST.txt')
           PY
           rm -f hp-affiliate-allpages-rakuten10-sides.zip .github/workflows/rakuten10-sides.yml
