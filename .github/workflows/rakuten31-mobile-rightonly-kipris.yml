@@ -1,0 +1,30 @@
+name: rakuten31-mobile-rightonly-kipris
+on:
+  push:
+    paths:
+      - '.github/workflows/rakuten31-mobile-rightonly-kipris.yml'
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace 82 HTML files
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/html
+          unzip -q -o "hp-affiliate-allpages-rakuten31-mobile-rightonly-kipris.zip" -d /tmp/html
+          count=$(find /tmp/html -name '*.html' | wc -l)
+          echo "HTML count: $count"
+          find /tmp/html -name '*.html' -print
+          test "$count" -eq 82
+          find /tmp/html -name '*.html' -exec cp -v {} . \;
+          rm "hp-affiliate-allpages-rakuten31-mobile-rightonly-kipris.zip"
+          rm -f hp-affiliate-allpages-rakuten30-*.zip
+          rm .github/workflows/rakuten31-mobile-rightonly-kipris.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "HP全ページ楽天31件 スマホ右だけ KIPRIS 82HTML差し替え"
+          git push
