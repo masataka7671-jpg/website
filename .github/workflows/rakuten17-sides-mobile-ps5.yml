@@ -1,0 +1,25 @@
+name: rakuten17-sides-mobile-ps5
+on:
+  push:
+    paths:
+      - '.github/workflows/rakuten17-sides-mobile-ps5.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and apply
+        run: |
+          set -e
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -q hp-affiliate-allpages-rakuten17-sides-mobile-ps5.zip -d /tmp/pkg
+          echo "HTML in zip: $(find /tmp/pkg -name '*.html' | wc -l)"
+          find /tmp/pkg -type f -name '*.html' | while read f; do rel="${f#/tmp/pkg/}"; mkdir -p "$(dirname "$rel")"; cp "$f" "$rel"; done
+          rm hp-affiliate-allpages-rakuten17-sides-mobile-ps5.zip .github/workflows/rakuten17-sides-mobile-ps5.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "HP全ページ楽天17件・両サイド広告・モバイル広告（PS5）差し替え（82HTML）"
+          git push
