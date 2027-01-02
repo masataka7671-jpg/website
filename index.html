@@ -263,6 +263,38 @@
     </nav>
   </header>
 
+<style>
+/* 楽天PR 両脇配置・通常PC幅対応 (2027-01-02修正)
+   1280px以上: 左右固定（本文幅を960pxにし、両脇の場所を確保）
+   1280px未満: ヘッダー直下の上部に2列で表示（スマホは1列） */
+.side-pr-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0 22px}
+.side-pr{box-sizing:border-box;background:rgba(2,6,23,.94);border:1px solid rgba(255,255,255,.35);border-radius:18px;padding:16px 18px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.side-pr h3{font-size:17px;margin:8px 0;line-height:1.4}
+.side-pr p{color:#e2e8f0;font-size:13px;line-height:1.7;margin:6px 0}
+.side-pr a{display:inline-block;margin-top:6px;padding:9px 13px;border-radius:999px;background:#bf0000;color:#fff!important;font-weight:700;font-size:13px;line-height:1.4;text-decoration:none}
+@media (min-width:1280px){
+  .wrap{max-width:960px}
+  .side-pr-wrap{display:block;margin:0}
+  .side-pr{position:fixed;top:110px;width:158px;z-index:60;padding:16px 14px}
+  .side-pr.left{left:14px}
+  .side-pr.right{right:14px}
+}
+@media (max-width:700px){.side-pr-wrap{grid-template-columns:1fr}}
+</style>
+<!-- 楽天アフィリエイト 両脇配置: 左=プロテイン 右=ゲーム。1280px未満は上部表示 -->
+<div class="side-pr-wrap">
+  <aside class="side-pr left"><div class="tag">PR</div>
+    <h3>楽天市場 プロテイン</h3>
+    <p>楽天市場のプロテイン売れ筋です。</p>
+    <p><a href="https://hb.afl.rakuten.co.jp/ichiba/5bd80754.6e80fa9d.5bd80755.20e7538a/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fvalx%2Fp-hybrid-1kg%2F&link_type=picttext" target="_blank" rel="nofollow sponsored noopener">楽天市場でプロテインを見る</a></p>
+  </aside>
+  <aside class="side-pr right"><div class="tag">PR</div>
+    <h3>楽天市場 ゲーム</h3>
+    <p>楽天市場のゲーム売れ筋です。</p>
+    <p><a href="https://hb.afl.rakuten.co.jp/ichiba/5bd8076f.fcb6bcbc.5bd80770.1b7dcdf8/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fbook%2F18210481%2F%3FvariantId%3D18210481&link_type=picttext" target="_blank" rel="nofollow sponsored noopener">楽天市場でゲームを見る</a></p>
+  </aside>
+</div>
+
   <div class="bgm-player" style="max-width:880px;margin:14px auto 0;padding:0 16px;display:flex;align-items:center;gap:10px;">
     <span style="font-size:14px;white-space:nowrap;">♪ サイトBGM</span>
     <button id="bgmBtn" type="button" style="padding:6px 16px;border-radius:999px;border:1px solid #7a4dff;background:#232636;color:#fff;cursor:pointer;">▶ 再生</button>
@@ -1064,34 +1096,6 @@
       <p style="font-size:13px;opacity:.85">Amazonのアソシエイトとして、DREM PLAYは適格販売により収入を得ています。</p></div>
     </div>
   </div>
-
-<style>
-/* 楽天PR 両脇配置 (2027-01-02) */
-.side-pr-wrap{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:22px 0}
-.side-pr{background:rgba(2,6,23,.9);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:20px 22px}
-.side-pr h3{font-size:17px;margin:8px 0}
-.side-pr p{color:#cbd5e1;font-size:13px;line-height:1.8}
-@media (min-width:1600px){
-  .side-pr-wrap{display:block;margin:0}
-  .side-pr{position:fixed;top:120px;width:170px;z-index:50}
-  .side-pr.left{left:16px}
-  .side-pr.right{right:16px}
-}
-@media (max-width:700px){.side-pr-wrap{grid-template-columns:1fr}}
-</style>
-<!-- 楽天アフィリエイト 両脇配置: 左=プロテイン 右=ゲーム。href差し替え済み -->
-<div class="side-pr-wrap">
-  <aside class="side-pr left"><div class="tag">PR</div>
-    <h3>楽天市場 プロテイン</h3>
-    <p>楽天市場のプロテイン売れ筋です。</p>
-    <p><a href="https://hb.afl.rakuten.co.jp/ichiba/5bd80754.6e80fa9d.5bd80755.20e7538a/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fvalx%2Fp-hybrid-1kg%2F&link_type=picttext" target="_blank" rel="nofollow sponsored noopener">楽天市場でプロテインを見る</a></p>
-  </aside>
-  <aside class="side-pr right"><div class="tag">PR</div>
-    <h3>楽天市場 ゲーム</h3>
-    <p>楽天市場のゲーム売れ筋です。</p>
-    <p><a href="https://hb.afl.rakuten.co.jp/ichiba/5bd8076f.fcb6bcbc.5bd80770.1b7dcdf8/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fbook%2F18210481%2F%3FvariantId%3D18210481&link_type=picttext" target="_blank" rel="nofollow sponsored noopener">楽天市場でゲームを見る</a></p>
-  </aside>
-</div>
 
 <footer>
     <div>DREM PLAY ― 夢芝居 × StoryVerse</div>
