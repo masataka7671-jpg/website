@@ -1,0 +1,29 @@
+name: rakuten28-mobile-rightonly
+on:
+  push:
+    paths:
+      - '.github/workflows/rakuten28-mobile-rightonly.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply zip
+        run: |
+          set -e
+          mkdir -p /tmp/pkg
+          unzip -o hp-affiliate-allpages-rakuten28-mobile-rightonly-no-goldstandard.zip -d /tmp/pkg
+          count=$(find /tmp/pkg -type f -name '*.html' | wc -l)
+          echo "HTML_COUNT=$count"
+          test "$count" -eq 82
+          find /tmp/pkg -type f -name '*.html' -exec cp -f {} . \;
+          rm -f hp-affiliate-allpages-rakuten28-mobile-rightonly-no-goldstandard.zip
+          rm -f .github/workflows/rakuten28-mobile-rightonly.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "HP全ページ楽天28件 スマホ右だけ 82HTML差し替え"
+          git push
