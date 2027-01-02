@@ -1,0 +1,42 @@
+name: goldeneggs
+on:
+  push:
+    paths:
+      - 'hp-affiliate-allpages-rakuten10-sides-mobile-goldeneggs.zip'
+      - '.github/workflows/goldeneggs.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip over repo
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib
+          z=zipfile.ZipFile('hp-affiliate-allpages-rakuten10-sides-mobile-goldeneggs.zip')
+          names=[n for n in z.namelist() if not n.endswith('/') and not pathlib.PurePosixPath(n).name.startswith('.') and '__MACOSX' not in n]
+          html=[n for n in names if n.lower().endswith('.html')]
+          print('files',len(names),'html',len(html))
+          assert len(html)==82, len(html)
+          golden=0
+          belegend=0
+          for n in names:
+              data=z.read(n)
+              if n.lower().endswith('.html'):
+                  t=data.decode('utf-8','ignore')
+                  golden+=t.count('Golden Eggs')
+                  belegend+=t.count('be LEGEND')
+              p=pathlib.Path(n)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(data)
+          print('Golden Eggs occurrences',golden,'be LEGEND occurrences',belegend)
+          assert golden>0
+          PY
+          rm -f hp-affiliate-allpages-rakuten10-sides-mobile-goldeneggs.zip .github/workflows/goldeneggs.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'HP全ページbe LEGENDをGolden Eggsに差し替え（82 HTML差し替え）'
+          git push
